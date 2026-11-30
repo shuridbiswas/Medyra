@@ -1,0 +1,157 @@
+# Development status
+
+Last updated: 2026-11-30. This file records what is **actually true and verified**, and
+what is not. It is written to be contradicted by evidence, not to look complete. Where
+something was not checked, it says so.
+
+## Product
+
+Shipped and described in `CLAUDE.md`: public welcome pages; Supabase email/password auth
+and onboarding; professional profiles; the member home feed; the professional network
+(connections, follows, saved items, notifications); production-readiness, security and
+trust work (two-step email sign-in, reports and moderation, privacy export and deletion);
+communities and forums with anonymous posting; private messaging and mentorship; and
+Quebec student verification with optional external providers.
+
+Roughly 526 tests pass locally. Verification status per epic (live-verified, unit-verified,
+or not activated) is tracked in `docs/engineering/ROADMAP.md`, which is more precise than
+this summary.
+
+Not built: careers and employer features, professional verification, articles and research,
+stories, nearby communities and events, peer-support spaces. Automated or AI moderation
+does not exist and is not claimed anywhere in the product.
+
+## Automation that already existed before this pull request
+
+This is the inventory, so that it is clear what the GitHub-side system adds and what it
+leaves alone.
+
+**Local autonomous engineering system** — works, stays, untouched:
+
+- Ten `medyra-*` agents in `.claude/agents/` and seventeen `medyra-*` skills in
+  `.claude/skills/`. **`.claude/` is git-ignored** (`.gitignore:43`), so none of this
+  exists in the GitHub repository. It is local to the owner machine.
+- A deterministic orchestrator in `scripts/engineering/` run as
+  `npm run eng -- status|report|next|cycle|validate|preflight`.
+- A task backlog in `engineering/backlog.json`, with states, approvals, dependencies,
+  file scopes and required gates.
+- A roadmap with stable epic ids in `docs/engineering/ROADMAP.md`.
+- A usage governor (`scripts/engineering/lib/governor.ts`,
+  `docs/engineering/USAGE_GOVERNOR.md`) that admits or refuses every AI run against 25% of
+  the weekly subscription allowance and 10% of each five-hour allowance, fails closed
+  without fresh telemetry, and is subscription-only.
+- Owner-only files: `engineering/{control,approvals,policy}.json`, `.claude/settings.json`,
+  `.claude/hooks/`. A guard hook blocks secret reads and destructive commands for every
+  session.
+- Unattended execution is **off**, pending the activation checklist in
+  `docs/engineering/AUTONOMOUS_ENGINEERING.md`.
+
+**GitHub Actions workflows** — six, all on the `eng/autonomous-bootstrap` branch:
+
+| Workflow | What it does | AI |
+|---|---|---|
+| `ci.yml` | lint, typecheck, tests, `eng validate`, secret scan, migration lock, production build, dependency advisories | no |
+| `autonomous-development.yml` | the local orchestrator in Actions, Claude via `claude-code-action`, manual dispatch only, schedule commented out | yes, Claude |
+| `maintenance.yml` | scheduled maintenance checks | no |
+| `preview-validation.yml` | Netlify preview validation | no |
+| `dev-migration.yml` | development migration helper | no |
+| `production-release.yml` | release sequencing | no |
+
+`autonomous-development.yml` is currently refused by its own usage governor: the governor
+telemetry comes from the Claude Code status line on the owner machine, which a GitHub
+runner does not have, so the job fails closed with a `TELEMETRY` code. That is intended
+behaviour, and it is a large part of why a Copilot-based path is worth having.
+
+### Branch reality, which affects everything below
+
+**Verified by `git ls-tree` on 2026-11-30:**
+
+- `origin/dev` contains **no** `.github/`, **no** `engineering/`, **no**
+  `scripts/engineering/`, **no** `docs/engineering/`.
+- `origin/main` contains **no** `.github/`.
+- All of the above exist only on `origin/eng/autonomous-bootstrap`, which is 4 commits
+  ahead of `dev`.
+- The repository default branch is `main`.
+
+Consequences, which the owner needs to act on:
+
+1. **A scheduled workflow only runs from the default branch.** Merging this pull request
+   into `dev` does not make the daily workflow fire, and does not make it appear in the
+   Actions UI for manual dispatch. It must reach `main` for the schedule to run.
+2. The backlog and roadmap that the orchestrator agent is told to read are not on `dev` or
+   `main`. Until `eng/autonomous-bootstrap` merges, the agent will correctly report them as
+   absent and fall back to issues labelled `agent-ready`. It is instructed to say so
+   plainly rather than invent a roadmap.
+3. The deterministic `ci.yml` does not exist on `dev` either, so a pull request to `dev`
+   gets no automatic gate today. Merging `eng/autonomous-bootstrap` fixes that and is worth
+   doing before Phase C2.
+
+## What this pull request adds
+
+Additive only. No existing file is modified, renamed or deleted. `git status` on this
+branch shows new files and nothing else.
+
+- `.github/copilot-instructions.md` — repo-wide instructions for Copilot: stack,
+  absolute rules, security patterns, the approval-gated categories, design and
+  accessibility requirements, quality gates, scope discipline, honesty.
+- `.github/agents/` — six agent definitions: `orchestrator`, `frontend-developer`,
+  `backend-developer`, `security-reviewer`, `qa-engineer`, `devops-engineer`.
+- `.github/workflows/daily-status-review.md` and its compiled
+  `daily-status-review.lock.yml` — one read-only scheduled agentic workflow.
+- `DEVELOPMENT_ROADMAP.md`, `DEVELOPMENT_STATUS.md`, `AGENT_OPERATIONS.md`.
+
+## Verified
+
+Run locally on 2026-11-30 against the files in this branch:
+
+- `gh aw compile daily-status-review --validate --strict` — exit code 0,
+  `1 succeeded, 0 warnings`.
+- `gh aw validate daily-status-review --strict` — exit code 0,
+  `1 succeeded, 0 warnings`. Per the gh-aw CLI reference this is equivalent to
+  `compile --validate --no-emit --zizmor --actionlint --poutine`, so schema, strict mode,
+  actionlint, zizmor and poutine all passed. gh-aw version v1.2.2. A standalone
+  `actionlint` binary is not installed on this machine; the one that ran is the one gh-aw
+  invokes.
+- The compiled lock file records `"strict":true`, a materialised
+  `"stop_time":"2026-12-30 ..."` from `stop-after: "+30d"`, `GH_AW_MAX_AI_CREDITS: "15"`,
+  `GH_AW_MAX_DAILY_AI_CREDITS: "20"`, `"models":{"allowed":[],"blocked":["opus"]}` and
+  `"threat_detection":{"mode":"enabled"}`.
+- The GitHub MCP tool list in the lock file contains only read operations
+  (`issue_read`, `list_*`, `get_*`, `search_*`). The only write capability is the
+  `safeoutputs` server exposing `create_issue`.
+- All six agent files parse as YAML, carry the required `description`, use only keys
+  documented in the GitHub custom-agent configuration reference, and have bodies well
+  under the 30,000-character limit.
+
+## Not verified
+
+Stated plainly, because none of it can be checked from this machine:
+
+- **The workflow has never run.** It has been compiled and validated, not executed. No
+  issue has been produced by it.
+- **Copilot inference is not configured.** The lock file requires a
+  `COPILOT_GITHUB_TOKEN` secret, which does not exist yet. Until the owner creates it, the
+  workflow will fail at its secret-validation step. See `AGENT_OPERATIONS.md`.
+- **Actual credit cost per run is unknown.** 15 credits is a cap, not a measurement.
+- **Whether the Copilot coding agent picks up `.github/agents/` on this repository** has
+  not been observed. The GitHub documentation states that the cloud agent reads custom
+  agents for the agents tab, the panel, issue assignment and pull requests, but that is
+  documentation, not an observation on this repository.
+- **GitHub Mobile and custom agents.** The documentation lists the surfaces that honour
+  `.github/agents/` and GitHub Mobile is not among them. Mobile is documented for
+  assigning work, reviewing and merging, not for choosing a custom agent. The mobile
+  procedure in `AGENT_OPERATIONS.md` is written accordingly.
+- **Model aliases.** `models.blocked: [opus]` compiles, but model catalogues vary by
+  account, so whether `opus` is the right alias for this account has not been confirmed.
+  `gh aw compile --models` warns about aliases absent from the active inventory; it has not
+  been run against an authenticated account.
+- **No project quality gate was run**, because this branch changes no application code:
+  no `src/`, no `supabase/`, no `package.json`. `npm run lint`, `npm run typecheck`,
+  `npm test` and `npm run build` were **not executed** for this change.
+
+## Blocked on the owner
+
+The GitHub-side system cannot work until the manual steps in `AGENT_OPERATIONS.md` are
+done. They involve billing, secrets and repository settings, which are not available to an
+agent and were not attempted. The two that block everything are the
+`COPILOT_GITHUB_TOKEN` secret and getting the workflow onto the default branch.
