@@ -147,13 +147,22 @@ Stated plainly, because none of it can be checked from this machine:
   workflow will fail at its secret-validation step. See `AGENT_OPERATIONS.md`.
 - **Actual credit cost per run is unknown.** 15 credits is a cap, not a measurement.
 - **Whether the Copilot coding agent picks up `.github/agents/` on this repository** has
-  not been observed. The GitHub documentation states that the cloud agent reads custom
-  agents for the agents tab, the panel, issue assignment and pull requests, but that is
-  documentation, not an observation on this repository.
+  not been observed. It is now better supported than documentation alone: `gh` v2.106.0
+  exposes `gh agent-task create --custom-agent <name>`, whose own help states the flag
+  resolves `my-agent` to `my-agent.md`. So the mechanism is addressable by name. Still not
+  an observation of a run on this repository.
+- **Copilot entitlement is unconfirmed, and there is evidence against it.**
+  `gh agent-task list` returns **403 Forbidden** on this machine. That is either no Copilot
+  coding-agent entitlement on the account or a token missing the required scope; the error
+  does not distinguish them. `AGENT_OPERATIONS.md` §2.4 is therefore the first thing to
+  settle, ahead of the token and the merges. Copilot Free is not sufficient for the cloud
+  agent.
 - **GitHub Mobile and custom agents.** The documentation lists the surfaces that honour
-  `.github/agents/` and GitHub Mobile is not among them. Mobile is documented for
-  assigning work, reviewing and merging, not for choosing a custom agent. The mobile
-  procedure in `AGENT_OPERATIONS.md` is written accordingly.
+  `.github/agents/` and GitHub Mobile is not among them, so *choosing a custom agent* on a
+  phone is unconfirmed. Mobile is documented for assigning work, watching agent sessions
+  (Copilot button → "Agent sessions"), sending follow-ups, reviewing and merging. The
+  mobile procedure in `AGENT_OPERATIONS.md` is written to that distinction.
+- **`gh agent-task` is in preview**, by its own help text, and may change without notice.
 - **Model aliases.** `models.blocked: [opus]` compiles, but model catalogues vary by
   account, so whether `opus` is the right alias for this account has not been confirmed.
   `gh aw compile --models` warns about aliases absent from the active inventory; it has not

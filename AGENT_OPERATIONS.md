@@ -44,7 +44,9 @@ Those steps need billing access or secret creation, which an agent does not have
 not have. Until the step marked **BLOCKING** is done, the daily workflow fails at its
 secret-validation step.
 
-Work through them in order. Each step says where to click and how to tell it worked.
+**Start with §2.4**, which is numbered where it is only to keep the section stable: if the
+account has no Copilot coding-agent entitlement, nothing else here is worth doing. Then
+work through the rest in order. Each step says where to click and how to tell it worked.
 
 ### 2.1 BLOCKING — Create `COPILOT_GITHUB_TOKEN`
 
@@ -121,7 +123,12 @@ issues labelled `agent-ready` as its only task source.
 Pull requests #1 and #2 share no files — the two changed-file lists were compared and the
 overlap is empty — so they merge cleanly in either order.
 
-### 2.4 Confirm Copilot is available for this repository
+### 2.4 FIRST — Confirm Copilot is available for this repository
+
+**Do this before §2.1 and before merging anything.** On 2026-11-30
+`gh agent-task list` returned **403 Forbidden** against this account, which is either a
+missing Copilot coding-agent entitlement or a token without the needed scope. Everything
+else in this section is wasted effort if the entitlement is absent.
 
 A paid Copilot plan is required for the current GitHub.com cloud agent experience; Copilot
 Free is not enough. Check **your profile → Settings → Copilot**, and for the repository
@@ -256,6 +263,40 @@ gh extension install github/gh-aw
 Do not pin a gh-aw version between 0.83.3 and 0.85.4; those were retired for a security
 advisory (GHSA-8h78-hpm7-29gg). This repository was compiled with v1.2.2.
 
+### 2.12 Watching a coding agent from the terminal
+
+`gh` ships `gh agent-task` (aliases `gh agent`, `gh agents`). It is **in preview and
+subject to change without notice**, so do not build a routine on it you would mind
+rewriting. Verified present in gh v2.106.0.
+
+```powershell
+& "$env:ProgramFiles\GitHub CLI\gh.exe" agent-task list
+```
+
+```powershell
+& "$env:ProgramFiles\GitHub CLI\gh.exe" agent-task view 3 --follow
+```
+
+`--follow` streams the session log into your terminal as the agent works; `--log` prints it
+without following, `--web` opens it in a browser, and `--json` makes it scriptable. A task
+is addressed by pull request number, session id, or session URL.
+
+Starting a task this way lets you name the agent and the base branch explicitly, rather
+than relying on a dropdown being present:
+
+```powershell
+& "$env:ProgramFiles\GitHub CLI\gh.exe" agent-task create --base dev --custom-agent frontend-developer --from-file task.md
+```
+
+`--custom-agent` takes the file name without its extension, so `frontend-developer`
+resolves to `.github/agents/frontend-developer.md`. This is the clearest confirmation that
+the six agent definitions in this pull request are addressable rather than merely
+documented.
+
+**Known state on this machine:** `gh agent-task list` returns **403 Forbidden**. That means
+either the account has no Copilot entitlement for the coding agent or the token lacks the
+scope it needs — the error does not distinguish the two. Settle §2.4 first.
+
 ---
 
 ## 3. The daily status workflow
@@ -317,23 +358,46 @@ All of this is GitHub-native: the GitHub Mobile app, or github.com in a mobile b
    `frontend-developer`, `backend-developer`, `qa-engineer` or `devops-engineer`.
 4. Copilot opens a draft pull request against `dev` and works there.
 
-A caution worth having: the GitHub documentation lists the surfaces that honour
-`.github/agents/`, and **GitHub Mobile is not among them**. Mobile is documented for
-assigning work, reviewing, commenting and merging. If the agent dropdown is not available
-on your phone, assign the issue to Copilot without choosing an agent — it will still read
-`.github/copilot-instructions.md` — or pick the agent from github.com in a mobile browser.
-Copilot notes in the pull request description which custom agent it used, so you can check
-afterwards which one you got.
+A caution worth having, narrowed to what is actually unconfirmed: the GitHub documentation
+lists the surfaces that honour `.github/agents/`, and **GitHub Mobile is not among them**.
+That is about *choosing a custom agent*, not about Mobile generally — Mobile is documented
+for assigning work, watching sessions, commenting, reviewing and merging (see "Check
+progress" below). If the agent dropdown is not available on your phone, you have three
+ways out: assign the issue to Copilot without choosing an agent, and it will still read
+`.github/copilot-instructions.md`; pick the agent from github.com in a mobile browser; or
+start the task from a terminal with `gh agent-task create --custom-agent <name>` (§2.12),
+which names the agent explicitly. Copilot notes in the pull request description which
+custom agent it used, so you can check afterwards which one you got.
 
 ### Check progress
 
-- The **Agents** tab, or github.com/copilot, lists active and past sessions with their
-  logs, the tools used and the token usage.
-- Each session has a prompt box: type a correction there to steer a run that is going
-  wrong. **Each steering comment costs credits**, so one clear instruction beats five
-  small ones.
-- The daily status issue is the other view: one issue a day, labelled `agent-report`, with
-  CI, open pull requests, what is blocked and the one nomination.
+There are four views, and they answer different questions.
+
+- **What it is thinking:** the agents panel (reachable from any page on GitHub), the
+  repository's **Agents** tab, or github.com/copilot. Open a session to get the log and
+  overview — GitHub documents it as showing Copilot's internal reasoning and the tools it
+  used, plus token usage and session length, updating as the agent works. Cloud sessions
+  are shared by default, so they appear under "All sessions" for anyone with repository
+  access.
+- **What it actually wrote:** the pull request. Commits are authored by Copilot with you as
+  co-author, are signed and show as Verified, and **each commit message links back to the
+  session log**. Copilot keeps the pull request title and body up to date as it goes, so
+  the body is a running summary rather than a stale first draft. Read the diff; the log
+  explains the diff but is not evidence about it.
+- **On your phone:** tap **Copilot** in the bottom-right of GitHub Mobile and sessions are
+  listed under "Agent sessions". You can open one to check progress and send a follow-up to
+  redirect it.
+- **In a terminal:** `gh agent-task view <pr> --follow` streams the log (§2.12).
+
+To steer a run that is going wrong, either type into the prompt box below the session log —
+it takes effect after the current tool call finishes — or comment `@copilot` on the pull
+request, which it obeys only from people with write access. Batch review comments with
+**Start a review** so it acts on them together. **Every steering message costs credits**, so
+one clear instruction beats five small ones.
+
+The daily status issue is a separate thing entirely: one issue a day, labelled
+`agent-report`, written by the gh-aw workflow in Actions, not by a Copilot session. It has
+no session log — you read its Actions run instead.
 
 ### Inspect a failed build
 
