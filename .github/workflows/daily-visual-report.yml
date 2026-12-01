@@ -1,0 +1,68 @@
+name: Daily visual report
+
+# Posts one dashboard PNG to a private Discord channel every evening.
+#
+# GitHub cron is UTC only and does not follow daylight saving, so this fires at both
+# candidate hours and the script keeps only the run that is 21:00 in America/Toronto.
+# 01:00 UTC is 21:00 EDT (summer); 02:00 UTC is 21:00 EST (winter).
+#
+# No AI is involved. No secret other than the Discord webhook, which is never printed.
+
+on:
+  schedule:
+    - cron: "0 1 * * *"
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+  deployments: read
+  statuses: read
+
+concurrency:
+  group: daily-visual-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Build and send the dashboard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+
+      - name: Install Pillow
+        run: python -m pip install --disable-pip-version-check --quiet "pillow==11.*"
+
+      - name: Generate the report
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          DISCORD_WEBHOOK_DAILY: ${{ secrets.DISCORD_WEBHOOK_DAILY }}
+          REPORT_BRANCH: dev
+          REPORT_TZ: America/Toronto
+          REPORT_OUT: daily-report.png
+          # Only the scheduled runs are gated on the local hour. A manual run should
+          # produce a report whenever you ask for one.
+          REPORT_REQUIRE_LOCAL_HOUR: ${{ github.event_name == 'schedule' && '21' || '' }}
+        run: python scripts/generate-daily-report.py
+
+      # Runs even when the report step failed, and ignores a missing file, so a skipped
+      # off-hour run does not turn the job red.
+      - name: Keep the image on the run
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: daily-report
+          path: daily-report.png
+          retention-days: 7
+          if-no-files-found: ignore
