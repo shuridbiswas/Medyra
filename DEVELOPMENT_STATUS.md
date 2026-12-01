@@ -68,23 +68,36 @@ behaviour, and it is a large part of why a Copilot-based path is worth having.
 
 - `origin/dev` contains **no** `.github/`, **no** `engineering/`, **no**
   `scripts/engineering/`, **no** `docs/engineering/`.
-- `origin/main` contains **no** `.github/`.
-- All of the above exist only on `origin/eng/autonomous-bootstrap`, which is 4 commits
-  ahead of `dev`.
-- The repository default branch is `main`.
+- `origin/main` contains **no** `.github/`. In fact it contains nothing but `README.md`:
+  two commits, `Initial commit` and `Update README.md`.
+- **`main` and `dev` have no common ancestor.** The GitHub compare API returns HTTP 404
+  "No common ancestor between main and dev". They are unrelated histories, so no ordinary
+  merge between them is possible.
+- All of the engineering directories exist only on `origin/eng/autonomous-bootstrap`, which
+  is open as pull request #1 against `dev` (98 files, MERGEABLE / CLEAN when last checked).
+- The repository is **public**.
+- The default branch **was** `main`. It was **changed to `dev` on 2026-11-30**, because the
+  two consequences below made `main` unusable as a default.
 
-Consequences, which the owner needs to act on:
+Consequences:
 
-1. **A scheduled workflow only runs from the default branch.** Merging this pull request
-   into `dev` does not make the daily workflow fire, and does not make it appear in the
-   Actions UI for manual dispatch. It must reach `main` for the schedule to run.
-2. The backlog and roadmap that the orchestrator agent is told to read are not on `dev` or
-   `main`. Until `eng/autonomous-bootstrap` merges, the agent will correctly report them as
-   absent and fall back to issues labelled `agent-ready`. It is instructed to say so
-   plainly rather than invent a roadmap.
-3. The deterministic `ci.yml` does not exist on `dev` either, so a pull request to `dev`
-   gets no automatic gate today. Merging `eng/autonomous-bootstrap` fixes that and is worth
-   doing before Phase C2.
+1. **A scheduled workflow only runs from the default branch.** With `main` as the default
+   this could never have worked, since the workflow cannot be merged there. Now that `dev`
+   is the default, merging this pull request is what arms the daily schedule — and it will
+   then fail every weekday until `COPILOT_GITHUB_TOKEN` exists, so read
+   `AGENT_OPERATIONS.md` §2.2 before merging.
+2. **The Copilot coding agent branches from the default branch.** Before the change it
+   would have started from a repository containing one README and no source at all, so
+   Phase C2 could not have worked either. This was the sharpest reason to change it.
+3. The backlog and roadmap that the orchestrator agent is told to read are still not on
+   `dev`. Until pull request #1 merges, the agent will correctly report them as absent and
+   fall back to issues labelled `agent-ready`. It is instructed to say so plainly rather
+   than invent a roadmap. Issue #3 (FEAT-001) was written as a self-contained spec for
+   exactly this reason.
+4. The deterministic `ci.yml` does not exist on `dev` either, so a pull request to `dev`
+   gets no automatic gate today — including this one. Merging pull request #1 fixes that
+   and is worth doing before Phase C2. Pull requests #1 and #2 share no files, so they
+   merge cleanly in either order.
 
 ## What this pull request adds
 
@@ -152,6 +165,14 @@ Stated plainly, because none of it can be checked from this machine:
 ## Blocked on the owner
 
 The GitHub-side system cannot work until the manual steps in `AGENT_OPERATIONS.md` are
-done. They involve billing, secrets and repository settings, which are not available to an
-agent and were not attempted. The two that block everything are the
-`COPILOT_GITHUB_TOKEN` secret and getting the workflow onto the default branch.
+done. Most involve billing and account settings, which are not available to an agent and
+were not attempted.
+
+Done since this file was first written: the default branch is now `dev` (§2.2), and the
+`agent-ready`, `agent-report` and `automation` labels exist (§2.5).
+
+**`COPILOT_GITHUB_TOKEN` is now the one blocker** for the scheduled workflow. Note that it
+is *not* needed for Phase C2 — a human assigning an issue to Copilot uses the account's own
+Copilot entitlement, not an Actions secret. Still outstanding: the spending budget with
+"Stop usage when budget limit is reached" ticked (§2.6), branch protection on `dev` (§2.8),
+and the coding-agent firewall allowlist (§2.9).

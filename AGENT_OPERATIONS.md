@@ -38,10 +38,11 @@ the Claude subscription is for interactive owner sessions only.
 
 ## 2. Manual setup — only the owner can do these
 
-**None of the steps in this section were performed.** They need billing access, secret
-creation or repository settings, which an agent does not have and must not have. Until the
-two steps marked **BLOCKING** are done, the daily workflow fails at its secret-validation
-step.
+**Two steps were since performed on your instruction** and are marked **DONE**: the default
+branch (§2.2) and the labels (§2.5). Everything else in this section is still untouched.
+Those steps need billing access or secret creation, which an agent does not have and must
+not have. Until the step marked **BLOCKING** is done, the daily workflow fails at its
+secret-validation step.
 
 Work through them in order. Each step says where to click and how to tell it worked.
 
@@ -74,38 +75,51 @@ The workflow sets `copilot-requests: none` to make that explicit.
 different store used by the Copilot coding agent environment. Copilot cannot read Actions
 secrets, and Actions cannot read Agents secrets. This token goes in **Actions**.
 
-### 2.2 BLOCKING — Get the workflow onto the default branch
+### 2.2 DONE — The default branch is `dev`
 
-A scheduled workflow runs **only from the repository default branch**, which here is
-`main`. It also has to be on the default branch to appear in the Actions UI for manual
-dispatch. Merging this pull request into `dev` is therefore not enough to make the daily
-review run.
+A scheduled workflow runs **only from the repository default branch**, and it has to be
+there to appear in the Actions UI for manual dispatch.
 
-Decide which you want:
+**Changed on 2026-11-30: the default branch is now `dev`** (it was `main`). So merging this
+pull request into `dev` is what arms the daily schedule — nothing further is needed.
 
-- **Promote through the normal path.** Merge to `dev`, then merge `dev` to `main` when you
-  next release. The schedule starts working at that point. This is the honest default and
-  needs no setting changed.
-- **Change the default branch to `dev`** (**Settings → General → Default branch**). This
-  makes schedules run from `dev`, which matches how the repository is actually developed.
-  It changes where new pull requests default to and where forks start, so it is a real
-  decision, not a shortcut.
+An earlier draft of this file told you to merge `dev` into `main` instead. That was wrong,
+and it is worth recording why: **`main` and `dev` have no common ancestor.**
+`GET /repos/<owner>/<repo>/compare/main...dev` returns HTTP 404 "No common ancestor". `main`
+was a two-commit placeholder containing only `README.md`; the real application has always
+lived on `dev`. A normal merge between them is impossible, and forcing one with
+`--allow-unrelated-histories` would have produced a mess. Changing the default branch was
+the correct fix.
 
-Until then you can still exercise everything by hand: see §5.
+The same fact matters for the Copilot coding agent, which branches from the default branch:
+before this change it would have started from a repository containing one README and no
+source at all.
+
+**Consequence to decide on.** Because `dev` is now the default, merging this pull request
+starts the weekday schedule immediately. Without the §2.1 token every run fails at secret
+validation, so you would get a failed-run notification each weekday. Pick one: create the
+token before merging; or merge and disable the workflow in the **Actions** tab until the
+token exists. The `stop-after` guard expires the workflow on 2026-12-30 either way, so it
+cannot fail indefinitely.
+
+You can also exercise everything by hand first: see §5.
 
 ### 2.3 Merge the engineering branch, so there is a task source and a CI gate
 
 `origin/dev` has no `.github/`, no `engineering/`, no `scripts/engineering/` and no
-`docs/engineering/`. They exist only on `eng/autonomous-bootstrap`, which is 4 commits
-ahead of `dev`.
+`docs/engineering/`. They exist only on `eng/autonomous-bootstrap`.
 
 Two things follow. The orchestrator agent has no backlog or roadmap to read on `dev` and
 will correctly report them as missing. And `ci.yml` is not on `dev`, so a pull request to
-`dev` gets no automatic gate.
+`dev` gets no automatic gate — including this one.
 
-Merging `eng/autonomous-bootstrap` into `dev` fixes both. Worth doing before Phase C2.
-Until then the system still works, just with issues labelled `agent-ready` as its only
-task source.
+**Pull request #1 (`eng/autonomous-bootstrap` → `dev`, 98 files) already does this** and
+was MERGEABLE / CLEAN when last checked. Merging it gives `dev` the backlog, the roadmap
+and `ci.yml`. Worth doing before Phase C2. Until then the system still works, just with
+issues labelled `agent-ready` as its only task source.
+
+Pull requests #1 and #2 share no files — the two changed-file lists were compared and the
+overlap is empty — so they merge cleanly in either order.
 
 ### 2.4 Confirm Copilot is available for this repository
 
@@ -119,9 +133,10 @@ Settings → AI controls → Copilot → Features & clients**. The exact enable 
 personal repository is not stated on the documentation page that covers it (the page
 returns 404 as of 2026-11-30), so treat this step as "verify in the UI", not as a recipe.
 
-### 2.5 Create the labels the agents rely on
+### 2.5 DONE — The labels the agents rely on
 
-**Issues → Labels → New label**:
+All three were created on 2026-11-30 and need no action. They are listed here so you know
+what they mean (**Issues → Labels** to change them):
 
 | Label | Used for |
 |---|---|
@@ -187,11 +202,13 @@ for its pull request.
 
 **Settings → Rules → Rulesets** (or Branches → branch protection):
 
-- On `main`: require a pull request, require review, and do not grant any bypass to
-  Copilot. Nothing in this system targets `main`, and this makes that structural rather
-  than a promise.
-- On `dev`: require a pull request and require status checks once `ci.yml` is on `dev`.
-  **Do not enable auto-merge.** No agent here may merge.
+- On `dev`, now the default branch and the one that matters: require a pull request,
+  require review, and require status checks once `ci.yml` is on `dev`. Do not grant any
+  bypass to Copilot. **Do not enable auto-merge.** No agent here may merge.
+- `main` is a two-commit placeholder holding only `README.md`, with no shared history with
+  `dev` (see §2.2). Nothing in this system targets it. Protecting it costs nothing, but it
+  is no longer the branch to worry about. Decide separately whether to keep it at all —
+  that is a repository-hygiene question, not an automation one.
 - Leave **Settings → Actions → General → Allow GitHub Actions to create and approve pull
   requests** **off** for now. Phase C1 only creates issues and does not need it. You will
   need to revisit it at Phase C4, when the scheduler starts opening pull requests. The
@@ -373,10 +390,11 @@ Then **Merge pull request** from the mobile app. Squash is fine.
 
 ---
 
-## 5. Exercising it before the default-branch change
+## 5. Exercising it before you merge
 
-Until the workflow is on `main` (§2.2) the schedule will not fire and the manual-dispatch
-button will not appear. You can still check the parts that matter:
+Until this pull request lands on `dev` the schedule will not fire and the manual-dispatch
+button will not appear, because the workflow is not yet on the default branch. You can
+still check the parts that matter:
 
 - **The agent definitions and instructions work from any branch.** Assign an issue to
   Copilot and point the task at this branch; `.github/agents/` and
