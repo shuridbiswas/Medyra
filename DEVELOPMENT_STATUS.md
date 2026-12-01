@@ -151,12 +151,14 @@ Stated plainly, because none of it can be checked from this machine:
   exposes `gh agent-task create --custom-agent <name>`, whose own help states the flag
   resolves `my-agent` to `my-agent.md`. So the mechanism is addressable by name. Still not
   an observation of a run on this repository.
-- **Copilot entitlement is unconfirmed, and there is evidence against it.**
-  `gh agent-task list` returns **403 Forbidden** on this machine. That is either no Copilot
-  coding-agent entitlement on the account or a token missing the required scope; the error
-  does not distinguish them. `AGENT_OPERATIONS.md` §2.4 is therefore the first thing to
-  settle, ahead of the token and the merges. Copilot Free is not sufficient for the cloud
-  agent.
+- **The account cannot start a coding agent. This is measured, not inferred.** With the
+  `copilot` scope on the token, `gh agent-task list` succeeds and returns `[]`, while
+  `gh agent-task create` fails with `403 Forbidden`. Reading is permitted and creating is
+  not, so it is not a scope problem. **Settings → Copilot** shows the plan as **Free**, and
+  the GitHub.com cloud coding agent needs a paid plan. Phase C2 is blocked until that
+  changes, and so is inference for the Phase C1 workflow, which bills the same allowance.
+  See `AGENT_OPERATIONS.md` §2.4. The Discord daily report is unaffected: no AI is involved
+  in it.
 - **GitHub Mobile and custom agents.** The documentation lists the surfaces that honour
   `.github/agents/` and GitHub Mobile is not among them, so *choosing a custom agent* on a
   phone is unconfirmed. Mobile is documented for assigning work, watching agent sessions

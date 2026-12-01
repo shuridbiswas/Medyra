@@ -123,16 +123,30 @@ issues labelled `agent-ready` as its only task source.
 Pull requests #1 and #2 share no files — the two changed-file lists were compared and the
 overlap is empty — so they merge cleanly in either order.
 
-### 2.4 FIRST — Confirm Copilot is available for this repository
+### 2.4 BLOCKING — The account cannot run a coding agent yet
 
-**Do this before §2.1 and before merging anything.** On 2026-11-30
-`gh agent-task list` returned **403 Forbidden** against this account, which is either a
-missing Copilot coding-agent entitlement or a token without the needed scope. Everything
-else in this section is wasted effort if the entitlement is absent.
+**This blocks Phase C2 outright.** Measured on 2026-12-01, with the `copilot` scope on the
+token (`gh auth refresh -h github.com -s copilot`):
 
-A paid Copilot plan is required for the current GitHub.com cloud agent experience; Copilot
-Free is not enough. Check **your profile → Settings → Copilot**, and for the repository
-**Settings → Copilot**.
+| Command | Result |
+|---|---|
+| `gh agent-task list` | exit 0, returns `[]` — reading sessions works |
+| `gh agent-task create --base dev --custom-agent frontend-developer --from-file <brief>` | **`failed to create job: 403 Forbidden`** |
+
+Reading is allowed and creating is not, so this is not a token-scope problem.
+**Settings → Copilot** shows the plan badge as **Free**, and a paid plan — Pro, Pro+,
+Business or Enterprise — is required for the GitHub.com cloud coding agent. A second
+possible cause is the coding agent not being enabled for this repository under
+**Settings → Copilot**; both are worth checking, but the Free badge is the likely one.
+
+Until that changes: Phase C2 cannot start, no issue can be assigned to Copilot, and the
+Phase C1 workflow in this pull request cannot do inference either, since it bills the same
+Copilot allowance. The Discord daily report (`docs/DAILY-DISCORD-REPORT.md`) is unaffected
+— it uses no AI at all.
+
+The same page carries **Cloud Sandbox paid usage**, which was **Disabled**. That is the
+environment the coding agent runs in. If you enable it, set a spending budget on that page
+in the same visit (§2.6); without one there is no ceiling.
 
 If you belong to an organisation that applies Copilot policies, an org owner can block
 specific repositories, and the relevant enterprise control sits under **enterprise
@@ -293,9 +307,10 @@ resolves to `.github/agents/frontend-developer.md`. This is the clearest confirm
 the six agent definitions in this pull request are addressable rather than merely
 documented.
 
-**Known state on this machine:** `gh agent-task list` returns **403 Forbidden**. That means
-either the account has no Copilot entitlement for the coding agent or the token lacks the
-scope it needs — the error does not distinguish the two. Settle §2.4 first.
+**Known state on this machine:** `gh agent-task list` succeeds and returns `[]`, but
+`gh agent-task create` fails with `403 Forbidden`, so no session can be started on this
+account today. See §2.4 — the plan is Free, and the cloud coding agent needs a paid one.
+Add the scope with `gh auth refresh -h github.com -s copilot` if `list` itself is refused.
 
 ---
 
