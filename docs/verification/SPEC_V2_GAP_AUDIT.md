@@ -30,8 +30,8 @@ Status words used below mean exactly this:
 | 15 | UX, bilingual, resumable | **Shipped** — 8-step resumable wizard, EN/FR via `?lang=fr` |
 | 16 | Database and security | **Shipped** — RLS, security-definer RPCs, append-only audit |
 | 17 | Automated testing | **Shipped** — PGlite policy suites + unit suites |
-| 3, 20 | Cloud scheduling | **Blocked** — see §3 |
-| 4 | 40% Claude reserve | **Blocked / unverifiable** — see §2 |
+| 3, 20 | Cloud scheduling | **Decided, not yet armed** — see §3 |
+| 4 | 40% Claude reserve | **Measurable where Claude Code runs** — see §2 |
 | 19 | Daily Discord visual report | **Shipped** — `daily-visual-report.yml`, deterministic, no AI |
 
 So the specification's "highest-priority product development objective" is, in the main, already
@@ -40,84 +40,145 @@ specific than the specification implies.
 
 ---
 
-## 2. Section 4 — the 40% Claude reserve is not enforceable, and must not be claimed
+## 2. Section 4 — the reserve is measurable where Claude Code runs, and nowhere else
 
 Section 4 requires that at least 40% of the owner's Claude allowance stay unused in both the
-rolling five-hour window and the weekly window, and requires that this be read "only through
-supported mechanisms" and never estimated from token counts or elapsed time.
+rolling five-hour window and the weekly window, read "only through supported mechanisms" and
+never estimated from token counts or elapsed time.
 
-**Finding: no such mechanism exists.** Checked against the current Claude API reference:
+**Finding: partly available. The Anthropic API has no such endpoint; Claude Code itself does.**
 
-- The Admin API does expose **organization** usage and cost analytics
+- The Anthropic Admin API reports **organization API** usage and cost
   (`client.beta.organization.analytics.usage`, `.analytics.cost`) and, for Console
-  organizations, spend limits in early-access preview.
-- Those cover **API** consumption billed to a Console organization. There is **no documented,
-  machine-readable interface that reports Claude Code / Pro / Max subscription quota** — not the
-  five-hour window, not the weekly window, not the reset time.
+  organizations, spend limits in early-access preview. None of that covers a claude.ai
+  subscription, and no API endpoint reports subscription quota.
+- **Claude Code's own status line does.** It exposes documented `rate_limits.five_hour` and
+  `rate_limits.seven_day` fields carrying `used_percentage` (0–100) and `resets_at` (epoch
+  seconds). This repository's usage governor already consumes exactly those, captured by
+  `scripts/engineering/usage/statusline-capture.mjs`.
 
-The repository already reached the same conclusion independently: the existing usage governor
-(`scripts/engineering/lib/governor.ts`, on `eng/autonomous-bootstrap`) reads the Claude Code
-status line on the owner's own machine, because there is nothing else to read. A GitHub runner
-has no status line, so the governor fails closed with a `TELEMETRY` code. That is correct
-behaviour, not a defect.
+So the reserve is measurable **wherever Claude Code itself is running**, and nowhere else. That
+single fact decides where automation may live:
 
-Per Section 4's own fail-closed rule, the reserve is therefore recorded as:
+| Where the run happens | Can the reserve be enforced? |
+|---|---|
+| Claude Code on the owner's machine | **Yes.** Works today. |
+| Claude Code **cloud session** | **Probably — untested.** It is a Claude Code session, so the fields should exist; whether the capture script runs there and can write its snapshot has **not** been checked. |
+| GitHub Actions runner (`claude-code-action`) | **No.** No status line, which is why `autonomous-development.yml` correctly fails closed with a `TELEMETRY` code. |
 
-> **UNVERIFIABLE.**
+Consequences:
 
-Consequences that follow from the specification's own text, not from preference:
-
-1. Unattended subscription-based coding **must not** be activated while presenting a 40%
-   guarantee, because the guarantee cannot be measured.
-2. The honest alternatives are the three the specification itself lists, and they are the three
-   options in §3.
-3. Nothing in this repository should state or imply that a subscription reserve is enforced.
+1. A 40% reserve must never be claimed for a run on a plain CI runner. The existing fail-closed
+   behaviour there is correct and stays.
+2. For cloud sessions the honest state is **untested, not impossible**. Test it before arming
+   anything: start one cloud session and check whether the governor sees fresh telemetry.
+3. An earlier version of this file said flatly that no machine-readable interface exists. That
+   was too strong, and this section corrects it.
 
 ---
 
-## 3. Section 3 and 20 — the execution engine is an open decision, and it contradicts the earlier instruction
+## 3. Sections 3 and 20 — the engine is decided: Claude Code, not Copilot
 
-This is the one thing that genuinely blocks progress, and it needs the owner's answer.
+**Decision, 2026-12-05, by the owner: no Copilot. Development continues through Claude Code with
+its own agents and skills.** The rest of this section records what that requires and what still
+blocks it. The earlier Copilot analysis is kept below because it explains why a built-and-merged
+Copilot layer now sits unused on `dev`.
 
-**The earlier instruction** (acted on last week, shipped as pull request #2) said: do **not** use
-the Anthropic subscription for scheduled work; use GitHub Copilot's separate credit allowance.
-That system was built: `.github/copilot-instructions.md`, six agent definitions in
-`.github/agents/`, and one read-only scheduled `gh-aw` workflow, compiled and validated clean.
+### 3.1 What the decision needs
 
-**It is now measured as blocked.** With the `copilot` scope present on the token,
+This account **can** run Claude Code in the cloud. Verified 2026-12-05: one hosted cloud
+environment exists (`Default`, the account default) and it accepts this project's repository,
+`shuridbiswas/Medyra`. So "runs when the owner's computer is off" is achievable without Copilot
+and without a GitHub Actions runner.
+
+**But a cloud session clones a branch, and the branch it would clone does not contain the
+agents or the skills.**
+
+The `.gitignore` on `eng/autonomous-bootstrap` is deliberately written to version exactly the
+project engineering configuration and nothing else:
+
+```
+.claude/*
+!.claude/settings.json
+!.claude/agents/
+!.claude/hooks/
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/medyra-*/
+.claude/settings.local.json
+```
+
+That is the right design. The consequence is that all 29 of those files — ten `medyra-*` agents,
+seventeen `medyra-*` skills, the guard hook and `settings.json` — exist on
+`origin/eng/autonomous-bootstrap` (pull request #1) and **not on `dev`**. A cloud session started
+from `dev` today gets none of them.
+
+**Therefore pull request #1 is the critical path**, and it is the owner's to merge. It is
+`MERGEABLE` / `CLEAN`, 98 files, and merging it does four things at once:
+
+1. Puts the agents, skills, guard hook and `settings.json` on `dev`, so a cloud session inherits
+   them — which is the whole of "Claude Code with all its skills".
+2. Adds `.github/workflows/ci.yml`, the deterministic gate. **`dev` has no CI today**, so every
+   pull request to it — including #6, which carries a migration — is currently ungated.
+3. Puts `engineering/backlog.json` and `docs/engineering/ROADMAP.md` on `dev`, so the
+   orchestrator has something real to read instead of falling back to issue labels.
+4. Brings the usage governor and its status-line capture, without which §2 cannot be tested.
+
+A note on an earlier error: `DEVELOPMENT_STATUS.md` stated that `.claude/` is git-ignored and so
+"none of this exists in the GitHub repository. It is local to the owner machine." That is true of
+`dev` and false of the repository. It is corrected there.
+
+### 3.2 Order of work, and what must not be armed yet
+
+1. **Merge pull request #1.** Nothing else is worth doing first.
+2. **Then test §2 once**: start a single cloud session and check whether the governor receives
+   fresh status-line telemetry. This is one run, and it decides whether a reserve can be enforced
+   in the cloud at all.
+3. **Only then** consider a schedule. A recurring cloud task armed before steps 1 and 2 would run
+   an agent with no skills, no backlog, no governor and no CI, on the owner's allowance. The
+   specification's own rule — do not claim autonomous operation until a scheduled run has been
+   tested — forbids it, and so does ordinary care.
+
+No schedule has been created. `list_scheduled_tasks` reports none, and none was added.
+
+### 3.3 The Copilot path, kept for the record
+
+Retained because it is merged and therefore visible on `dev`, and someone will wonder why.
+
+The earlier instruction said: do **not** use the Anthropic subscription for scheduled work; use
+GitHub Copilot's separate credit allowance. That system was built and merged —
+`.github/copilot-instructions.md`, six agent definitions in `.github/agents/`, and one read-only
+scheduled `gh-aw` workflow, compiled and validated clean.
+
+It is blocked and now also unwanted. With the `copilot` scope present on the token,
 `gh agent-task list` succeeds and returns `[]`, while `gh agent-task create` returns
-`403 Forbidden`. Reading is permitted and creating is not, so it is not a scope problem. The
-account's Copilot plan is **Free**, and the GitHub.com cloud coding agent requires a paid plan.
-The same allowance bills inference for the scheduled workflow, so both are blocked.
+`403 Forbidden` — reading permitted, creating not, so not a scope problem. The account's Copilot
+plan is **Free**, and the GitHub.com cloud coding agent requires a paid plan.
 
-**Specification v2.0 reverses the earlier instruction.** Section 2 names "Claude Code Cloud" as
-the AI coding surface, and Section 4 asks to preserve 40% of the *Claude* allowance — which only
-makes sense if Claude is the engine. These two instructions cannot both be followed.
+Since the engine decision is Claude Code, that layer should be removed rather than left to look
+like working automation. It is **not** removed in this pull request; it is named here as cleanup
+so the next person does not mistake it for a live path. The deterministic
+`daily-visual-report.yml` is unaffected and should stay: it uses no AI.
 
-Three real options. Each is viable; none is free.
+### 3.4 The seven-day window
 
-| | Option A — pay for Copilot | Option B — Claude on the subscription | Option C — separately billed Anthropic API |
-|---|---|---|---|
-| What it costs | Copilot Pro, ~$10/month | nothing extra | metered API spend |
-| What it unblocks | everything already built in PR #2 | `claude-code-action` in Actions | the same, on a different credential |
-| Budget enforcement | real: GitHub spending limits with "stop usage when budget reached" | **none that can be verified** (§2) | real: a hard monetary cap |
-| Keeps the Claude allowance intact | yes | no — consumes it, unmeasured | yes |
-| Honest activation state | can be armed | must ship **paused**, manual-only | can be armed |
-| Contradicts the earlier instruction | no | yes | yes (it forbade `ANTHROPIC_API_KEY`) |
+Not something that can be promised, and the specification is right to ask for GitHub-backed state
+rather than a long-lived session. A Claude Code session does not survive seven days. How
+continuous the work actually is depends on the allowance and on §2 — and the clock has not
+started, because step 1 of §3.2 is not done.
 
-**Recommendation: Option A.** It is the cheapest, it is the only one that both leaves the Claude
-allowance untouched and has a budget control that actually enforces, and the system it unblocks
-is already written, compiled and validated. Options B and C are the specification's own
-fallbacks and remain available.
+### 3.5 Options not taken
 
-Until this is answered, Sections 3, 4 and 20 cannot be implemented honestly, and no scheduled
-AI run should be armed.
+Two alternatives were weighed and declined, recorded so they are not re-proposed:
 
-**The seven-day autonomous window of Section 3 is also not something that can be promised.** A
-Claude Code session does not survive seven days; the specification acknowledges this and asks for
-GitHub-backed state instead, which is the right design. But "seven days of autonomous
-development" will only be as continuous as the chosen engine and its budget allow, and with the
-engine undecided the clock has not started.
+- **Pay for Copilot Pro (~$10/month).** Would have unblocked the merged layer in §3.3 and left
+  the Claude allowance untouched. Declined by the owner: it would not use the `medyra-*` agents
+  and skills, which are the point.
+- **A separately billed Anthropic API key with a hard monetary cap.** This is Section 4's own
+  listed fallback and gives genuinely enforceable spend limits. Not taken, because it means
+  metered charges on top of the subscription and the earlier instruction forbade setting
+  `ANTHROPIC_API_KEY` in this project. It remains the escape hatch if §2's cloud test fails and a
+  verifiable budget becomes a requirement.
 
 ---
 
@@ -192,7 +253,11 @@ duplicates.
 
 ## 6. Changed in this pull request
 
-Only §4.3, the one item small enough to complete and verify in a single pass:
+Documentation: this audit, §2 revised after finding that the status line does expose the quota
+fields, and §3 rewritten to record the owner's engine decision and the pull-request-#1 blocker.
+No automation was armed and no workflow was added or removed.
+
+Code: only §4.3, the one item small enough to complete and verify in a single pass:
 
 - Migration `20261110000001_verification_submission_grace.sql` adds
   `verification_policy.submission_grace_days` (default 60, range 7–365) with a range check.
@@ -214,6 +279,18 @@ abandoned half-done.
 - The Copilot findings in §3 are quoted from `DEVELOPMENT_STATUS.md`, which recorded them on
   2026-12-01. They were **not** re-measured in this pass; the plan may have changed since.
 - No scheduled workflow has ever executed. Compilation and validation are not execution.
-- The claim in §2 that no subscription-quota interface exists was checked against the Claude API
-  reference available in this session. It is a negative finding about documented interfaces, and
-  it should be re-checked before anyone relies on it for a budget decision.
+- §2's statement that **no API endpoint** reports subscription quota is a negative finding about
+  documented interfaces, checked against the Claude API reference available in this session.
+  Re-check it before relying on it for a budget decision.
+- §2's row for cloud sessions is explicitly **untested**. That the status line exposes
+  `rate_limits.five_hour` / `seven_day` is documented and the governor consumes it; that the
+  capture script works inside a cloud session is an assumption, and it is the one thing to test
+  before any schedule is armed.
+- The cloud environment in §3.1 was read from this account's start targets on 2026-12-05. **No
+  cloud session has been started**, so nothing about how one behaves on this repository has been
+  observed.
+- The Copilot `403` in §3.3 is quoted from `DEVELOPMENT_STATUS.md` as recorded on 2026-12-01. It
+  was **not** re-measured here, and the plan may have changed since.
+- Pull request #1 was reported `MERGEABLE` / `CLEAN` by the GitHub API on 2026-12-05. Its 98 files
+  were **not** reviewed in this pass; only the presence of `.claude/`, `scripts/engineering/`,
+  `engineering/`, `docs/engineering/` and `ci.yml` was confirmed by listing the tree.

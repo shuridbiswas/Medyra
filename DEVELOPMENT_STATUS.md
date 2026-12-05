@@ -19,12 +19,21 @@ or not activated) is tracked in `docs/engineering/ROADMAP.md`, which is more pre
 this summary.
 
 **Specification v2.0 gap audit (2026-12-05):** most of the v2.0 master specification's
-verification sections are already shipped, and the two things that block its automation sections
-are recorded with evidence in `docs/verification/SPEC_V2_GAP_AUDIT.md`. In short: the 40% Claude
-subscription reserve is **unverifiable** because no documented machine-readable subscription-quota
-interface exists, and the execution engine is an open decision because the Copilot path built in
-pull request #2 is blocked by a Free plan while v2.0 names Claude as the engine instead. Read that
-file before implementing anything from Sections 3, 4 or 20.
+verification sections are already shipped. What exists, what is missing and what is blocked is
+recorded with evidence in `docs/verification/SPEC_V2_GAP_AUDIT.md`; read it before implementing
+anything from Sections 3, 4 or 20. In short:
+
+- **Engine decided by the owner on 2026-12-05: Claude Code with its own agents and skills, not
+  Copilot.** The merged Copilot layer on `dev` is blocked (Free plan) and now unwanted; §3.3
+  names it as cleanup.
+- **The 40% reserve is measurable wherever Claude Code runs**, through the status line's
+  documented `rate_limits.five_hour` / `seven_day` fields — which the governor already consumes.
+  It is **not** measurable on a plain CI runner. Whether it works in a **cloud session** is
+  untested and is the one experiment worth running.
+- **Pull request #1 is the critical path.** It is `MERGEABLE` / `CLEAN` and it alone puts the
+  agents, skills, guard hook, backlog, roadmap, governor and `ci.yml` on `dev`. Until it merges, a
+  cloud session has no skills and `dev` has no CI gate at all.
+- **No schedule has been armed**, deliberately. Merge #1, test the telemetry once, then schedule.
 
 Not built: careers and employer features, professional verification, articles and research,
 stories, nearby communities and events, peer-support spaces. Automated or AI moderation
@@ -38,8 +47,14 @@ leaves alone.
 **Local autonomous engineering system** — works, stays, untouched:
 
 - Ten `medyra-*` agents in `.claude/agents/` and seventeen `medyra-*` skills in
-  `.claude/skills/`. **`.claude/` is git-ignored** (`.gitignore:43`), so none of this
-  exists in the GitHub repository. It is local to the owner machine.
+  `.claude/skills/`. **Corrected 2026-12-05:** an earlier version of this file said `.claude/`
+  is git-ignored and therefore local to the owner's machine. That is true of `dev` and false of
+  the repository. The `.gitignore` on `eng/autonomous-bootstrap` deliberately versions the
+  project engineering configuration — `!.claude/settings.json`, `!.claude/agents/`,
+  `!.claude/hooks/`, `!.claude/skills/medyra-*/` — and all 29 of those files are on
+  `origin/eng/autonomous-bootstrap` (pull request #1). They are **not** on `dev`, which is why a
+  cloud session started from `dev` would inherit none of them. See
+  `docs/verification/SPEC_V2_GAP_AUDIT.md` §3.1.
 - A deterministic orchestrator in `scripts/engineering/` run as
   `npm run eng -- status|report|next|cycle|validate|preflight`.
 - A task backlog in `engineering/backlog.json`, with states, approvals, dependencies,
