@@ -104,10 +104,15 @@ export async function getMyCredentials(userId: string): Promise<CredentialRow[]>
   return (data ?? []) as CredentialRow[];
 }
 
-export async function getPolicy(): Promise<{ consent_version: string; evidence_retention_days: number }> {
+type Policy = { consent_version: string; evidence_retention_days: number; submission_grace_days: number };
+
+export async function getPolicy(): Promise<Policy> {
   const supabase = await db();
-  const { data } = await supabase.from("verification_policy").select("consent_version, evidence_retention_days").maybeSingle();
-  return (data as { consent_version: string; evidence_retention_days: number } | null) ?? { consent_version: "", evidence_retention_days: 90 };
+  const { data } = await supabase
+    .from("verification_policy")
+    .select("consent_version, evidence_retention_days, submission_grace_days")
+    .maybeSingle();
+  return (data as Policy | null) ?? { consent_version: "", evidence_retention_days: 90, submission_grace_days: 60 };
 }
 
 /**

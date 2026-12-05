@@ -13,9 +13,18 @@ trust work (two-step email sign-in, reports and moderation, privacy export and d
 communities and forums with anonymous posting; private messaging and mentorship; and
 Quebec student verification with optional external providers.
 
-Roughly 526 tests pass locally. Verification status per epic (live-verified, unit-verified,
+1152 tests across 72 files pass locally, measured on 2026-12-05 (an earlier version of this file
+said ~526, which had gone stale). Verification status per epic (live-verified, unit-verified,
 or not activated) is tracked in `docs/engineering/ROADMAP.md`, which is more precise than
 this summary.
+
+**Specification v2.0 gap audit (2026-12-05):** most of the v2.0 master specification's
+verification sections are already shipped, and the two things that block its automation sections
+are recorded with evidence in `docs/verification/SPEC_V2_GAP_AUDIT.md`. In short: the 40% Claude
+subscription reserve is **unverifiable** because no documented machine-readable subscription-quota
+interface exists, and the execution engine is an open decision because the Copilot path built in
+pull request #2 is blocked by a Free plan while v2.0 names Claude as the engine instead. Read that
+file before implementing anything from Sections 3, 4 or 20.
 
 Not built: careers and employer features, professional verification, articles and research,
 stories, nearby communities and events, peer-support spaces. Automated or AI moderation
