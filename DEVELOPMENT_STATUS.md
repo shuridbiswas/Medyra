@@ -24,8 +24,8 @@ recorded with evidence in `docs/verification/SPEC_V2_GAP_AUDIT.md`; read it befo
 anything from Sections 3, 4 or 20. In short:
 
 - **Engine decided by the owner on 2026-12-05: Claude Code with its own agents and skills, not
-  Copilot.** The merged Copilot layer on `dev` is blocked (Free plan) and now unwanted; §3.3
-  names it as cleanup.
+  Copilot.** The merged Copilot layer on `dev` is blocked (Free plan) and now unwanted; it is
+  deleted by a separate pull request on `eng/retire-copilot-layer`, and §3.3 records why.
 - **The 40% reserve is measurable wherever Claude Code runs**, through the status line's
   documented `rate_limits.five_hour` / `seven_day` fields — which the governor already consumes.
   It is **not** measurable on a plain CI runner. Whether it works in a **cloud session** is

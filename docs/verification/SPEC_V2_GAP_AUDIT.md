@@ -156,9 +156,10 @@ It is blocked and now also unwanted. With the `copilot` scope present on the tok
 plan is **Free**, and the GitHub.com cloud coding agent requires a paid plan.
 
 Since the engine decision is Claude Code, that layer should be removed rather than left to look
-like working automation. It is **not** removed in this pull request; it is named here as cleanup
-so the next person does not mistake it for a live path. The deterministic
-`daily-visual-report.yml` is unaffected and should stay: it uses no AI.
+like working automation. It is not removed in *this* pull request; it is removed in a separate one
+(`eng/retire-copilot-layer`, opened 2026-12-05), which deletes the instructions file, the six agent
+definitions, the `gh-aw` workflow and its lock file. The deterministic `daily-visual-report.yml` is
+unaffected and stays: it uses no AI.
 
 ### 3.4 The seven-day window
 
