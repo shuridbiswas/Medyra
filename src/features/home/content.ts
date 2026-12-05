@@ -1,34 +1,7 @@
 import type { PostCategory } from "@/features/feed/options";
 
-/** Planned work, shown in the right rail. Nothing here is available yet, and the UI says so. */
-export const UPCOMING_FEATURES = [
-  { title: "Communities", detail: "Topic and discipline spaces to join." },
-  { title: "Mentorship matching", detail: "Find and offer guidance." },
-  { title: "Careers and internships", detail: "Roles from verified employers." },
-] as const;
-
 /** Informational pages for modules that are not built. */
 export const FUTURE_MODULES = {
-  communities: {
-    title: "Communities",
-    summary:
-      "Discipline and interest communities, local groups and study spaces are planned for Medyra.",
-    bullets: [
-      "Join spaces for your field, program or region.",
-      "Start discussions alongside people at your career stage.",
-      "Clear rules, reporting and moderation before spaces open.",
-    ],
-  },
-  mentorship: {
-    title: "Mentorship",
-    summary:
-      "Matching students and early-career members with experienced professionals is planned.",
-    bullets: [
-      "Members can already say on their profile that they are looking for, or open to offering, mentorship. This is self-reported.",
-      "Matching, requests and messaging are not built yet.",
-      "Mentors will not be shown as verified until a real verification process exists.",
-    ],
-  },
   careers: {
     title: "Careers",
     summary:
@@ -42,6 +15,24 @@ export const FUTURE_MODULES = {
 } as const;
 
 export type FutureModuleKey = keyof typeof FUTURE_MODULES;
+
+/**
+ * Modules that genuinely are not built, listed in the right rail under "Planned. Not available
+ * yet." Each entry names the placeholder route it belongs to, so `upcoming-features.test.ts` can
+ * fail the moment one of those routes stops being a placeholder — that is, once the module ships.
+ * Never list a built module here, and never leave a built module's copy in `FUTURE_MODULES`.
+ */
+export const UPCOMING_FEATURES = [
+  {
+    module: "careers",
+    title: "Careers and internships",
+    detail: "Roles from verified employers.",
+  },
+] as const satisfies readonly {
+  module: FutureModuleKey;
+  title: string;
+  detail: string;
+}[];
 
 /** Short helper copy for the categories shown on the home page. */
 export const CATEGORY_NOTE: Partial<Record<PostCategory, string>> = {
