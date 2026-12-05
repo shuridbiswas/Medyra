@@ -252,7 +252,7 @@ export async function RightSidebar({ profile }: { profile: ProfileRow }) {
       <Card id="rail-upcoming" title="Coming to Medyra" note="Planned. Not available yet.">
         <ul className="space-y-2">
           {UPCOMING_FEATURES.map((f) => (
-            <li key={f.title} className="text-sm">
+            <li key={f.module} className="text-sm">
               <span className="font-medium text-maroon-900">{f.title}</span>
               <span className="block text-xs text-muted-foreground">{f.detail}</span>
             </li>
