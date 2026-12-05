@@ -157,6 +157,16 @@ export const t = {
 
 export const text = (p: Pair, lang: Lang) => pick(p, lang);
 
+/**
+ * States the submission window and, just as importantly, that nothing is lost when it passes.
+ * Keep the second half: it is the honest-limits promise, not decoration.
+ */
+export function submissionWindowNote(days: number, lang: Lang): string {
+  return lang === "fr"
+    ? `Vous avez ${days} jours à partir de votre inscription pour ajouter votre preuve. Rien n'est supprimé si ce délai passe : vous conservez votre compte et vos publications, et votre profil reste « Non vérifié » jusqu'à la soumission.`
+    : `You have ${days} days from joining to add your evidence. Nothing is removed if that passes: you keep your account and your posts, and your profile stays Not Verified until you submit.`;
+}
+
 const STUDENT_NOUN: Record<string, Pair> = {
   nursing: { en: "Nursing Student", fr: "Étudiant en sciences infirmières" },
   medicine: { en: "Medical Student", fr: "Étudiant en médecine" },

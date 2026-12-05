@@ -628,4 +628,30 @@ describe("evidence files", () => {
     await h.asOwner();
     expect((await h.rows<{ private_storage_path: string | null }>("select private_storage_path from public.student_verification_evidence"))[0].private_storage_path).toBeNull();
   });
+
+  it("submission grace: defaults to 60, is range-checked, and only staff can change it", async () => {
+    const graceDays = async () =>
+      (await h.rows<{ submission_grace_days: number }>("select submission_grace_days from public.verification_policy"))[0].submission_grace_days;
+
+    await h.asUser(alice);
+    expect(await graceDays()).toBe(60);
+
+    // The range check holds even for the owner, so a bad policy value cannot be written at all.
+    await h.asOwner();
+    await expect(h.db.exec("update public.verification_policy set submission_grace_days = 6")).rejects.toThrow();
+    await expect(h.db.exec("update public.verification_policy set submission_grace_days = 366")).rejects.toThrow();
+
+    // An ordinary member's update is filtered out by RLS: no error raised, nothing changed.
+    await h.asUser(alice);
+    await h.db.exec("update public.verification_policy set submission_grace_days = 90");
+    expect(await graceDays()).toBe(60);
+
+    // Staff can change it.
+    await h.asUser(admin);
+    await h.db.exec("update public.verification_policy set submission_grace_days = 90");
+    expect(await graceDays()).toBe(90);
+
+    // Restore, because the single policy row outlives the per-test reset.
+    await h.db.exec("update public.verification_policy set submission_grace_days = 60");
+  });
 });

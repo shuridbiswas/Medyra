@@ -13,9 +13,27 @@ trust work (two-step email sign-in, reports and moderation, privacy export and d
 communities and forums with anonymous posting; private messaging and mentorship; and
 Quebec student verification with optional external providers.
 
-Roughly 526 tests pass locally. Verification status per epic (live-verified, unit-verified,
+1152 tests across 72 files pass locally, measured on 2026-12-05 (an earlier version of this file
+said ~526, which had gone stale). Verification status per epic (live-verified, unit-verified,
 or not activated) is tracked in `docs/engineering/ROADMAP.md`, which is more precise than
 this summary.
+
+**Specification v2.0 gap audit (2026-12-05):** most of the v2.0 master specification's
+verification sections are already shipped. What exists, what is missing and what is blocked is
+recorded with evidence in `docs/verification/SPEC_V2_GAP_AUDIT.md`; read it before implementing
+anything from Sections 3, 4 or 20. In short:
+
+- **Engine decided by the owner on 2026-12-05: Claude Code with its own agents and skills, not
+  Copilot.** The merged Copilot layer on `dev` is blocked (Free plan) and now unwanted; it is
+  deleted by a separate pull request on `eng/retire-copilot-layer`, and §3.3 records why.
+- **The 40% reserve is measurable wherever Claude Code runs**, through the status line's
+  documented `rate_limits.five_hour` / `seven_day` fields — which the governor already consumes.
+  It is **not** measurable on a plain CI runner. Whether it works in a **cloud session** is
+  untested and is the one experiment worth running.
+- **Pull request #1 is the critical path.** It is `MERGEABLE` / `CLEAN` and it alone puts the
+  agents, skills, guard hook, backlog, roadmap, governor and `ci.yml` on `dev`. Until it merges, a
+  cloud session has no skills and `dev` has no CI gate at all.
+- **No schedule has been armed**, deliberately. Merge #1, test the telemetry once, then schedule.
 
 Not built: careers and employer features, professional verification, articles and research,
 stories, nearby communities and events, peer-support spaces. Automated or AI moderation
@@ -29,8 +47,14 @@ leaves alone.
 **Local autonomous engineering system** — works, stays, untouched:
 
 - Ten `medyra-*` agents in `.claude/agents/` and seventeen `medyra-*` skills in
-  `.claude/skills/`. **`.claude/` is git-ignored** (`.gitignore:43`), so none of this
-  exists in the GitHub repository. It is local to the owner machine.
+  `.claude/skills/`. **Corrected 2026-12-05:** an earlier version of this file said `.claude/`
+  is git-ignored and therefore local to the owner's machine. That is true of `dev` and false of
+  the repository. The `.gitignore` on `eng/autonomous-bootstrap` deliberately versions the
+  project engineering configuration — `!.claude/settings.json`, `!.claude/agents/`,
+  `!.claude/hooks/`, `!.claude/skills/medyra-*/` — and all 29 of those files are on
+  `origin/eng/autonomous-bootstrap` (pull request #1). They are **not** on `dev`, which is why a
+  cloud session started from `dev` would inherit none of them. See
+  `docs/verification/SPEC_V2_GAP_AUDIT.md` §3.1.
 - A deterministic orchestrator in `scripts/engineering/` run as
   `npm run eng -- status|report|next|cycle|validate|preflight`.
 - A task backlog in `engineering/backlog.json`, with states, approvals, dependencies,

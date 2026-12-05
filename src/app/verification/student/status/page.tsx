@@ -4,9 +4,9 @@ import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
 import { VerificationChip } from "@/components/verification-chip";
 import { requireMember } from "@/lib/auth/session";
-import { NEXT_STEP, STATUS_LABEL, parseLang, t, text } from "@/features/student-verification/content";
-import { OPEN_STATUSES } from "@/features/student-verification/machine";
-import { getBadges, getMyRequests } from "@/features/student-verification/queries";
+import { NEXT_STEP, STATUS_LABEL, parseLang, submissionWindowNote, t, text } from "@/features/student-verification/content";
+import { OPEN_STATUSES, submissionDeadline } from "@/features/student-verification/machine";
+import { getBadges, getMyRequests, getPolicy } from "@/features/student-verification/queries";
 
 export const metadata: Metadata = { title: "Verification status", robots: { index: false, follow: false } };
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -24,7 +24,7 @@ async function Content({ searchParams }: Props) {
   const params = await searchParams;
   const lang = parseLang(Array.isArray(params.lang) ? params.lang[0] : params.lang);
   const suffix = lang === "fr" ? "&lang=fr" : "";
-  const [requests, badges] = await Promise.all([getMyRequests(user.id), getBadges([user.id])]);
+  const [requests, badges, policy] = await Promise.all([getMyRequests(user.id), getBadges([user.id]), getPolicy()]);
   const badge = badges.get(user.id) ?? null;
   const current = requests.filter((r) => OPEN_STATUSES.includes(r.status));
 
@@ -45,7 +45,14 @@ async function Content({ searchParams }: Props) {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted-foreground">{text(t.noCredentials, lang)}</p>
+            <>
+              <p className="text-sm text-muted-foreground">{text(t.noCredentials, lang)}</p>
+              <p className="text-sm text-muted-foreground">
+                {submissionWindowNote(policy.submission_grace_days, lang)}{" "}
+                {lang === "fr" ? "Date indicative :" : "Target date:"}{" "}
+                {submissionDeadline(profile.created_at, policy.submission_grace_days).toISOString().slice(0, 10)}
+              </p>
+            </>
           )}
         </section>
         {current.length === 0 ? (
