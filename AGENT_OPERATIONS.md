@@ -1,509 +1,200 @@
 # Agent operations
 
-How to run, steer, pay for and stop the GitHub-side autonomous development system.
+How Medyra's autonomous development is operated, what the owner must set up by hand, and how to
+run it from a phone.
 
-- What is being rolled out and in what order: [`DEVELOPMENT_ROADMAP.md`](DEVELOPMENT_ROADMAP.md)
-- What is verified and what is not: [`DEVELOPMENT_STATUS.md`](DEVELOPMENT_STATUS.md)
-- What the agents are told: [`.github/copilot-instructions.md`](.github/copilot-instructions.md)
-  and [`.github/agents/`](.github/agents)
+Rewritten 2026-12-05. An earlier version of this file documented a GitHub Copilot setup
+(`COPILOT_GITHUB_TOKEN`, `gh agent-task`, a `gh-aw` workflow, a coding-agent firewall
+allowlist). The owner decided against Copilot, that layer has been removed from the repository,
+and this file now describes the Claude Code path. Reasoning: `docs/verification/SPEC_V2_GAP_AUDIT.md`
+§3. Plan: `DEVELOPMENT_ROADMAP.md`.
 
 ---
 
 ## 1. What exists, in one page
 
-**Two separate systems. Both stay.**
+| Piece | Where | State |
+|---|---|---|
+| Ten `medyra-*` agents, seventeen `medyra-*` skills, guard hook | `.claude/` | on `eng/autonomous-bootstrap`, **not yet on `dev`** |
+| Deterministic orchestrator | `scripts/engineering/`, `npm run eng` | same branch |
+| Backlog, approvals, policy, control | `engineering/` | same branch |
+| Usage governor | `scripts/engineering/lib/governor.ts` | same branch |
+| Deterministic CI gate | `.github/workflows/ci.yml` | same branch — **`dev` has no CI today** |
+| Daily Discord report | `.github/workflows/daily-visual-report.yml` | **on `dev`, scheduled, working.** No AI involved |
+| Scheduled AI task | — | **none exists.** Deliberately not armed |
 
-The **local** system is the deterministic orchestrator (`npm run eng`), the ten `medyra-*`
-agents and seventeen `medyra-*` skills under `.claude/`, the backlog in
-`engineering/backlog.json`, the roadmap in `docs/engineering/ROADMAP.md`, and the usage
-governor that paces the Claude subscription. It owns the backlog. It runs only while a
-Claude Code session is open on the owner machine. `.claude/` is git-ignored, so those
-agents and skills are not in the GitHub repository at all.
+Everything in the first six rows arrives on `dev` when pull request #1 merges. That is step one of
+everything below.
 
-The **GitHub** system is what this adds: `.github/copilot-instructions.md`, six agent
-definitions in `.github/agents/`, and agentic workflows in `.github/workflows/` that run
-on GitHub Actions using GitHub Copilot AI credits. It **reads** the roadmap and the
-backlog and never writes them, so there is exactly one writer and nothing to reconcile.
-
-Nothing in the local system was modified. No existing workflow, script or config file was
-changed. The six existing workflows (`ci.yml`, `autonomous-development.yml`,
-`maintenance.yml`, `preview-validation.yml`, `dev-migration.yml`,
-`production-release.yml`) are untouched.
-
-**The Claude subscription is never used by scheduled GitHub work.** No workflow added here
-sets `ANTHROPIC_API_KEY` or launches `claude -p`. Copilot credits pay for scheduled work;
-the Claude subscription is for interactive owner sessions only.
+**There is one system, not two.** A cloud session runs the same `npm run eng` orchestrator against
+the same backlog as a person on the owner's machine. Only the location differs — and with it,
+whether the usage governor can read the status line.
 
 ---
 
 ## 2. Manual setup — only the owner can do these
 
-**Two steps were since performed on your instruction** and are marked **DONE**: the default
-branch (§2.2) and the labels (§2.5). Everything else in this section is still untouched.
-Those steps need billing access or secret creation, which an agent does not have and must
-not have. Until the step marked **BLOCKING** is done, the daily workflow fails at its
-secret-validation step.
+### 2.1 BLOCKING — Merge pull request #1
 
-**Start with §2.4**, which is numbered where it is only to keep the section stable: if the
-account has no Copilot coding-agent entitlement, nothing else here is worth doing. Then
-work through the rest in order. Each step says where to click and how to tell it worked.
+Nothing else is worth doing first. A cloud session clones a branch, and `dev` does not carry the
+agents or the skills, so a session started today runs with none of the knowledge they encode. It
+also has no CI gate to catch what the session gets wrong.
 
-### 2.1 BLOCKING — Create `COPILOT_GITHUB_TOKEN`
+Pull request #1 was `MERGEABLE` / `CLEAN` on 2026-12-05: 98 files.
 
-gh-aw needs a token to call Copilot inference. The usual option,
-`permissions: copilot-requests: write`, uses the Actions token and needs no secret — **but
-the gh-aw documentation states it requires an organization-owned repository with
-centralized Copilot billing and is not available in personal repositories.**
-`shuridbiswas/Medyra` is a personal repository, so a personal access token is required.
-The workflow sets `copilot-requests: none` to make that explicit.
-
-1. Create a **fine-grained** personal access token. Pre-filled link from the gh-aw docs:
-   `https://github.com/settings/personal-access-tokens/new?name=COPILOT_GITHUB_TOKEN&description=GitHub+Agentic+Workflows+-+Copilot+engine+authentication&user_copilot_requests=read`
-   Otherwise: **github.com → Settings → Developer settings → Personal access tokens →
-   Fine-grained tokens → Generate new token**, resource owner **your user account** (not
-   an organisation), and under **Permissions → Account permissions** set **Copilot
-   Requests** to **Read**.
-   A classic PAT does not work. An OAuth token (prefix `gho_`) is rejected. The token owner
-   needs an active Copilot licence.
-2. Store it as an **Actions** secret, because the agentic workflow runs in GitHub Actions:
-   **repository → Settings → Secrets and variables → Actions → New repository secret**,
-   name exactly `COPILOT_GITHUB_TOKEN`.
-   Or, with the CLI: `gh aw secrets set COPILOT_GITHUB_TOKEN --value "<token>"`.
-3. Set an expiry you will actually renew, and put the date in your calendar. When it
-   expires the workflow fails at the validation step with a clear message, which is the
-   right failure mode.
-
-**Do not** confuse this with **Settings → Secrets and variables → Agents**, which is a
-different store used by the Copilot coding agent environment. Copilot cannot read Actions
-secrets, and Actions cannot read Agents secrets. This token goes in **Actions**.
+It has not been reviewed file by file. Read at least `.claude/settings.json`,
+`.claude/hooks/pre-tool-guard.mjs` and `engineering/policy.json` before merging, since those three
+decide what every later run is allowed to do.
 
 ### 2.2 DONE — The default branch is `dev`
 
-A scheduled workflow runs **only from the repository default branch**, and it has to be
-there to appear in the Actions UI for manual dispatch.
+Changed 2026-11-30. It matters because a scheduled workflow only runs from the default branch, and
+because `main` and `dev` have **no common ancestor** (the compare API returns 404), so no ordinary
+merge between them is possible. `main` holds only a README.
 
-**Changed on 2026-11-30: the default branch is now `dev`** (it was `main`). So merging this
-pull request into `dev` is what arms the daily schedule — nothing further is needed.
+### 2.3 DONE — The labels
 
-An earlier draft of this file told you to merge `dev` into `main` instead. That was wrong,
-and it is worth recording why: **`main` and `dev` have no common ancestor.**
-`GET /repos/<owner>/<repo>/compare/main...dev` returns HTTP 404 "No common ancestor". `main`
-was a two-commit placeholder containing only `README.md`; the real application has always
-lived on `dev`. A normal merge between them is impossible, and forcing one with
-`--allow-unrelated-histories` would have produced a mess. Changing the default branch was
-the correct fix.
+`agent-ready`, `agent-report` and `automation` exist. An orchestrator ignores an issue without
+`agent-ready`.
 
-The same fact matters for the Copilot coding agent, which branches from the default branch:
-before this change it would have started from a repository containing one README and no
-source at all.
+### 2.4 Protect `dev`
 
-**Consequence to decide on.** Because `dev` is now the default, merging this pull request
-starts the weekday schedule immediately. Without the §2.1 token every run fails at secret
-validation, so you would get a failed-run notification each weekday. Pick one: create the
-token before merging; or merge and disable the workflow in the **Actions** tab until the
-token exists. The `stop-after` guard expires the workflow on 2026-12-30 either way, so it
-cannot fail indefinitely.
+Not yet done. Require a pull request, require the `ci.yml` checks once #1 has merged, and forbid
+force-pushes. Without this, nothing technically stops an automated run from pushing straight to
+`dev`; the instructions say not to, but instructions are not a control.
 
-You can also exercise everything by hand first: see §5.
+### 2.5 The allowance, and what actually enforces it
 
-### 2.3 Merge the engineering branch, so there is a task source and a CI gate
+This is the honest picture, and it is narrower than it looks.
 
-`origin/dev` has no `.github/`, no `engineering/`, no `scripts/engineering/` and no
-`docs/engineering/`. They exist only on `eng/autonomous-bootstrap`.
+- **What enforces:** `engineering/policy.json` through the usage governor — 25% of the weekly
+  subscription allowance and 10% of each five-hour allowance, paced by day, **failing closed**
+  without fresh telemetry. Specification Section 4 asks for a 40% reserve; the governor's existing
+  25%/10% is stricter, so it already satisfies that and should not be loosened to match.
+- **What the telemetry is:** Claude Code's status line, fields `rate_limits.five_hour` and
+  `rate_limits.seven_day` (`used_percentage` 0–100, `resets_at` epoch seconds), captured by
+  `scripts/engineering/usage/statusline-capture.mjs`. `npm run usage:status` shows the state and
+  costs no AI.
+- **What does not work:** a GitHub Actions runner has no status line, so
+  `autonomous-development.yml` fails closed with a `TELEMETRY` code. That is correct behaviour.
+- **What is unknown:** whether a **cloud session** exposes the status line to the capture script.
+  **Untested.** This is the one experiment to run (P2 in the roadmap), and no schedule should be
+  armed before its answer is written down.
+- **What GitHub bills:** only Actions minutes, for `ci.yml` and the Discord report. The repository
+  is public, so those are free. There is no Copilot spend any more, and GitHub spending limits are
+  no longer part of this system.
 
-Two things follow. The orchestrator agent has no backlog or roadmap to read on `dev` and
-will correctly report them as missing. And `ci.yml` is not on `dev`, so a pull request to
-`dev` gets no automatic gate — including this one.
+Never bypass the governor, never launch `claude -p` from an agent, never set `ANTHROPIC_API_KEY`,
+and never commit `engineering/.local/` (personal usage figures).
 
-**Pull request #1 (`eng/autonomous-bootstrap` → `dev`, 98 files) already does this** and
-was MERGEABLE / CLEAN when last checked. Merging it gives `dev` the backlog, the roadmap
-and `ci.yml`. Worth doing before Phase C2. Until then the system still works, just with
-issues labelled `agent-ready` as its only task source.
+### 2.6 Keep concurrency at one
 
-Pull requests #1 and #2 share no files — the two changed-file lists were compared and the
-overlap is empty — so they merge cleanly in either order.
+One task at a time, one session at a time, per set of files. Two sessions editing the same files
+will overwrite each other, and the orchestrator's file-scope claims are what prevent it. Bounded
+retries: a reproducible failure gets two attempts, then it is marked blocked and left for a human.
 
-### 2.4 BLOCKING — The account cannot run a coding agent yet
+### 2.7 Credentials an agent must never have
 
-**This blocks Phase C2 outright.** Measured on 2026-12-01, with the `copilot` scope on the
-token (`gh auth refresh -h github.com -s copilot`):
+- The Supabase **secret / service_role key**. It belongs in no code, no CI, no config, no chat.
+- Production database credentials of any kind.
+- Anything that can deploy to production.
 
-| Command | Result |
-|---|---|
-| `gh agent-task list` | exit 0, returns `[]` — reading sessions works |
-| `gh agent-task create --base dev --custom-agent frontend-developer --from-file <brief>` | **`failed to create job: 403 Forbidden`** |
-
-Reading is allowed and creating is not, so this is not a token-scope problem.
-**Settings → Copilot** shows the plan badge as **Free**, and a paid plan — Pro, Pro+,
-Business or Enterprise — is required for the GitHub.com cloud coding agent. A second
-possible cause is the coding agent not being enabled for this repository under
-**Settings → Copilot**; both are worth checking, but the Free badge is the likely one.
-
-Until that changes: Phase C2 cannot start, no issue can be assigned to Copilot, and the
-Phase C1 workflow in this pull request cannot do inference either, since it bills the same
-Copilot allowance. The Discord daily report (`docs/DAILY-DISCORD-REPORT.md`) is unaffected
-— it uses no AI at all.
-
-The same page carries **Cloud Sandbox paid usage**, which was **Disabled**. That is the
-environment the coding agent runs in. If you enable it, set a spending budget on that page
-in the same visit (§2.6); without one there is no ceiling.
-
-If you belong to an organisation that applies Copilot policies, an org owner can block
-specific repositories, and the relevant enterprise control sits under **enterprise
-Settings → AI controls → Copilot → Features & clients**. The exact enable procedure for a
-personal repository is not stated on the documentation page that covers it (the page
-returns 404 as of 2026-11-30), so treat this step as "verify in the UI", not as a recipe.
-
-### 2.5 DONE — The labels the agents rely on
-
-All three were created on 2026-11-30 and need no action. They are listed here so you know
-what they mean (**Issues → Labels** to change them):
-
-| Label | Used for |
-|---|---|
-| `agent-ready` | You have approved this issue for agent work. The orchestrator will only consider issues carrying it. |
-| `agent-report` | Applied automatically to the daily status issue. |
-| `automation` | Applied automatically. Useful for filtering and for muting notifications. |
-
-`agent-ready` is your main steering lever. An issue without it is invisible to the
-orchestrator.
-
-### 2.6 Set spending controls that actually enforce
-
-Prompt text does not limit spending. Two layers do.
-
-**Layer 1 — in the workflow (already committed).** `max-ai-credits: 15` per run,
-`max-daily-ai-credits: 20`, `timeout-minutes: 12`, `max-turns: 20`,
-`models.blocked: [opus]`, and `stop-after: "+30d"` on the schedule. The arithmetic:
-22 weekday runs × 15 credits = 330 credits/month, under the 350 credits/month ceiling. One
-AI credit is USD 0.01, so a run is capped at USD 0.15 and the month at about USD 3.30. If
-you raise either number, redo that sum.
-
-**Layer 2 — a GitHub budget, which is the real backstop.**
-**github.com → Settings → Billing and licensing → Budgets and alerts → New budget**.
-
-- Budget type: a **SKU-level** budget for the Copilot cloud agent or Copilot AI credits,
-  or a **Bundled AI credits** budget. A **Product-level** budget covers GitHub Actions.
-- Scope: for a personal account, the whole account or a single repository. Scope it to
-  `Medyra` if you want this repository ringfenced.
-- **Tick "Stop usage when budget limit is reached".** Without it a budget only sends email
-  at 75%, 90% and 100% and usage carries on. User-level budgets always hard-stop.
-- Suggested starting point: a Copilot budget of **USD 4.00** per month for this repository,
-  which is above the 330-credit plan and below anything that could surprise you. Plus a
-  GitHub Actions product budget of whatever overage you are willing to pay — the Actions
-  minutes and the cloud sandbox draw on a separate allowance from AI credits.
-- To refuse all AI-credit overage outright: a Bundled AI credits budget set to **USD 0**
-  with stop-usage enabled. Inline completions stay unlimited at zero.
-
-Two cautions from the GitHub documentation. A budget only applies to metered usage from the
-date you create it, so the first cycle can still overrun. And overlapping product and
-SKU budgets can block usage in ways you did not intend — start with one.
-
-Your plan allowance matters for calibration: Copilot Pro includes 1,500 AI credits a
-month, Pro+ 7,000. A 350-credit ceiling for automated work sits inside the Pro allowance,
-so the budget is there to catch a mistake, not to pay a bill.
-
-**Not confirmed:** the dedicated GitHub Actions *spending limit* page for a personal
-account returns 404 as of 2026-11-30, so the exact path and whether the default is a USD 0
-hard stop were not verified. Check **Settings → Billing and licensing** in the UI and do
-not assume you are protected until you have seen the control.
-
-### 2.7 Limit concurrency
-
-Already handled in the workflow: gh-aw compiles a concurrency group
-(`gh-aw-${{ github.workflow }}`) with cancel-in-progress off, and the engine-level default
-group allows one agent job per engine across all agentic workflows. So two agentic runs
-cannot execute at once.
-
-The Copilot coding agent works one task and one branch at a time per session. If you want
-to be certain you are never paying for two sessions, assign one issue at a time and wait
-for its pull request.
-
-### 2.8 Protect the branches
-
-**Settings → Rules → Rulesets** (or Branches → branch protection):
-
-- On `dev`, now the default branch and the one that matters: require a pull request,
-  require review, and require status checks once `ci.yml` is on `dev`. Do not grant any
-  bypass to Copilot. **Do not enable auto-merge.** No agent here may merge.
-- `main` is a two-commit placeholder holding only `README.md`, with no shared history with
-  `dev` (see §2.2). Nothing in this system targets it. Protecting it costs nothing, but it
-  is no longer the branch to worry about. Decide separately whether to keep it at all —
-  that is a repository-hygiene question, not an automation one.
-- Leave **Settings → Actions → General → Allow GitHub Actions to create and approve pull
-  requests** **off** for now. Phase C1 only creates issues and does not need it. You will
-  need to revisit it at Phase C4, when the scheduler starts opening pull requests. The
-  gh-aw documentation does not name this setting, but if pull request creation is blocked
-  the safe output falls back to opening an issue instead, so the failure is visible rather
-  than silent.
-- Never grant a ruleset bypass to Copilot.
-
-### 2.9 Restrict the coding agent internet access
-
-**Repository → Settings → Copilot → Internet access** (the "Copilot in the cloud"
-section). Keep the firewall **enabled** and keep the recommended allowlist. Add a domain
-only when a task genuinely needs it. The firewall covers the agent shell tool; it does not
-cover MCP servers or setup steps, so it is a boundary, not a guarantee. Blocked requests
-surface as a warning on the pull request.
-
-The agentic workflow has its own, separate network restriction already committed:
-`network: { allowed: [defaults, github] }`.
-
-### 2.10 Credentials the agents must never have
-
-For the avoidance of doubt, and because this is a standing project rule rather than a
-preference:
-
-- **The Supabase secret / `service_role` key is never added** to the application, to
-  Actions secrets, to Agents secrets, to a workflow, or to any config file. Not for an
-  agent, not for CI, not temporarily. Only the publishable key is ever used.
-- No agent gets production credentials of any kind. If a task ever needs database access,
-  it uses the development Supabase project with the publishable key.
-- The seed, wipe, reset and migrate scripts stay human-only and development-only. No
-  workflow added here calls them.
-- Do not put `ANTHROPIC_API_KEY` in this repository. Scheduled AI work runs on Copilot
-  credits by design.
-
-### 2.11 Optional — the CLI, if you want to change a workflow yourself
-
-```powershell
-winget install --id GitHub.cli
-```
-
-```powershell
-gh extension install github/gh-aw
-```
-
-Do not pin a gh-aw version between 0.83.3 and 0.85.4; those were retired for a security
-advisory (GHSA-8h78-hpm7-29gg). This repository was compiled with v1.2.2.
-
-### 2.12 Watching a coding agent from the terminal
-
-`gh` ships `gh agent-task` (aliases `gh agent`, `gh agents`). It is **in preview and
-subject to change without notice**, so do not build a routine on it you would mind
-rewriting. Verified present in gh v2.106.0.
-
-```powershell
-& "$env:ProgramFiles\GitHub CLI\gh.exe" agent-task list
-```
-
-```powershell
-& "$env:ProgramFiles\GitHub CLI\gh.exe" agent-task view 3 --follow
-```
-
-`--follow` streams the session log into your terminal as the agent works; `--log` prints it
-without following, `--web` opens it in a browser, and `--json` makes it scriptable. A task
-is addressed by pull request number, session id, or session URL.
-
-Starting a task this way lets you name the agent and the base branch explicitly, rather
-than relying on a dropdown being present:
-
-```powershell
-& "$env:ProgramFiles\GitHub CLI\gh.exe" agent-task create --base dev --custom-agent frontend-developer --from-file task.md
-```
-
-`--custom-agent` takes the file name without its extension, so `frontend-developer`
-resolves to `.github/agents/frontend-developer.md`. This is the clearest confirmation that
-the six agent definitions in this pull request are addressable rather than merely
-documented.
-
-**Known state on this machine:** `gh agent-task list` succeeds and returns `[]`, but
-`gh agent-task create` fails with `403 Forbidden`, so no session can be started on this
-account today. See §2.4 — the plan is Free, and the cloud coding agent needs a paid one.
-Add the scope with `gh auth refresh -h github.com -s copilot` if `list` itself is refused.
+Agents get the development project only. The seed, wipe, reset and migrate scripts are
+**human-only** and locked to the dev project by `SEED_ALLOWED_PROJECT_REF`; see `SEEDING.md`.
 
 ---
 
-## 3. The daily status workflow
+## 3. Before you arm any schedule
 
-`.github/workflows/daily-status-review.md` is the source. `daily-status-review.lock.yml`
-beside it is **generated** — never hand-edit it.
+In order, and the order is the point:
 
-Runs weekdays at 13:00 UTC, plus manual dispatch. It reads CI runs, open pull requests,
-open issues, and the backlog and roadmap if present, and writes **one issue** titled
-`[agent] Daily status: <date> — dev`.
+1. Merge #1 (§2.1).
+2. Run P2 (§2.5): one cloud session, check `npm run usage:status`, write the answer down.
+3. Arm a **read-only** scheduled task first — read state, inspect CI, pick at most one eligible
+   task, write a report, change nothing. Let it run several days and read what it produces.
+4. Only then let a run open a pull request.
 
-What it cannot do, enforced by the compiled workflow rather than by its prompt:
-
-- No write permissions. `contents: read`, `actions: read`, `issues: read`,
-  `pull-requests: read`.
-- The GitHub tool list in the lock file contains only read operations. The only write path
-  is the `safeoutputs` server exposing `create_issue`, which a separate job applies. The
-  agent itself never holds a write token.
-- It cannot edit a file, push a branch, open a pull request or comment.
-- It stops: 12-minute timeout, 20 turns, 15 AI credits, 20 credits a day, and the whole
-  schedule expires 30 days after compilation via `stop-after: "+30d"`.
-
-**`stop-after` is a dead-man switch, and it is deliberate.** Thirty days after the lock
-file was compiled the schedule stops firing. To extend it, edit the `.md`, recompile, and
-commit both files. An automation nobody is maintaining turns itself off instead of running
-unattended forever.
-
-It is triggered only by a schedule or by a human, and its single output is an issue. No
-workflow in this repository is triggered by issue creation, so it cannot trigger itself.
-Keep that true: if you ever add a workflow that triggers on `issues`, exclude the
-`automation` label from it.
-
-### Changing it
-
-```powershell
-gh aw compile daily-status-review --validate --strict
-```
-
-```powershell
-gh aw validate daily-status-review --strict
-```
-
-Commit the `.md` **and** the `.lock.yml` together. Editing only the Markdown body does not
-need a recompile, but any frontmatter change does, and a stale lock file is what actually
-runs.
+Specification Section 3's own rule: do not claim autonomous operation until a scheduled run has
+actually been tested. Nothing in this repository currently claims it, and nothing should until
+step 3 has produced accurate reports.
 
 ---
 
 ## 4. Running Medyra work from a phone
 
-All of this is GitHub-native: the GitHub Mobile app, or github.com in a mobile browser.
+Most of this is GitHub-native — the GitHub Mobile app, or github.com in a mobile browser — because
+GitHub is where the durable record lives: branches, pull requests, CI, issues.
 
-### Give an agent a task
+Cloud sessions themselves are started and watched in the Claude app. The exact mobile interface
+for that is **not documented here, because it was not verified**; what is verified is that this
+account can start a cloud session on this repository, and that its work arrives in GitHub as a
+branch and a pull request. Treat GitHub as the surface you can rely on from a phone.
 
-1. Open or find the issue. Write the task as acceptance criteria, not as a wish: what
-   should be true when it is done, and which files you expect to change.
-2. Add the **`agent-ready`** label. Without it the orchestrator ignores the issue.
-3. Assign it to **Copilot**, and where the interface offers an agent dropdown, pick
-   `frontend-developer`, `backend-developer`, `qa-engineer` or `devops-engineer`.
-4. Copilot opens a draft pull request against `dev` and works there.
+### Give it a task
 
-A caution worth having, narrowed to what is actually unconfirmed: the GitHub documentation
-lists the surfaces that honour `.github/agents/`, and **GitHub Mobile is not among them**.
-That is about *choosing a custom agent*, not about Mobile generally — Mobile is documented
-for assigning work, watching sessions, commenting, reviewing and merging (see "Check
-progress" below). If the agent dropdown is not available on your phone, you have three
-ways out: assign the issue to Copilot without choosing an agent, and it will still read
-`.github/copilot-instructions.md`; pick the agent from github.com in a mobile browser; or
-start the task from a terminal with `gh agent-task create --custom-agent <name>` (§2.12),
-which names the agent explicitly. Copilot notes in the pull request description which
-custom agent it used, so you can check afterwards which one you got.
+1. Open or create the issue. Write it as **acceptance criteria**, not a wish: what should be true
+   when it is done, and which files you expect to change.
+2. Add **`agent-ready`**. Without it an orchestrator ignores the issue.
+3. Once the backlog is on `dev` (§2.1), prefer adding the task to `engineering/backlog.json` with
+   its file scope and required gates — that is what the orchestrator actually reads, and the file
+   scope is what stops two runs colliding.
+
+A vague task produces a vague change and costs another run. One clear instruction beats five
+small ones.
 
 ### Check progress
 
-There are four views, and they answer different questions.
+Two views, answering different questions.
 
-- **What it is thinking:** the agents panel (reachable from any page on GitHub), the
-  repository's **Agents** tab, or github.com/copilot. Open a session to get the log and
-  overview — GitHub documents it as showing Copilot's internal reasoning and the tools it
-  used, plus token usage and session length, updating as the agent works. Cloud sessions
-  are shared by default, so they appear under "All sessions" for anyone with repository
-  access.
-- **What it actually wrote:** the pull request. Commits are authored by Copilot with you as
-  co-author, are signed and show as Verified, and **each commit message links back to the
-  session log**. Copilot keeps the pull request title and body up to date as it goes, so
-  the body is a running summary rather than a stale first draft. Read the diff; the log
-  explains the diff but is not evidence about it.
-- **On your phone:** tap **Copilot** in the bottom-right of GitHub Mobile and sessions are
-  listed under "Agent sessions". You can open one to check progress and send a follow-up to
-  redirect it.
-- **In a terminal:** `gh agent-task view <pr> --follow` streams the log (§2.12).
+- **What it wrote:** the pull request. This is the evidence. Read the diff; a log explains a diff
+  but is not evidence about it.
+- **What it did:** the session in the Claude app, and the Actions run for anything scheduled.
 
-To steer a run that is going wrong, either type into the prompt box below the session log —
-it takes effect after the current tool call finishes — or comment `@copilot` on the pull
-request, which it obeys only from people with write access. Batch review comments with
-**Start a review** so it acts on them together. **Every steering message costs credits**, so
-one clear instruction beats five small ones.
-
-The daily status issue is a separate thing entirely: one issue a day, labelled
-`agent-report`, written by the gh-aw workflow in Actions, not by a Copilot session. It has
-no session log — you read its Actions run instead.
+The daily Discord report is a separate thing: deterministic Python, no AI, posted on a schedule.
+If it stops, read its Actions run — there is no session behind it.
 
 ### Inspect a failed build
 
 1. Pull request → **Checks**, or the **Actions** tab → the failing run.
-2. Open the failing job and read the step log. The job names in `ci.yml` are explicit
-   ("lint, typecheck, tests, policy gates", "production build", "dependency advisories"),
+2. Open the failing job and read the step log. Once #1 has merged, `ci.yml`'s job names are
+   explicit ("lint, typecheck, tests, policy gates", "production build", "dependency advisories"),
    so the name usually tells you which gate broke.
-3. To have an agent look at it, comment on the pull request describing the failure and
-   mention Copilot, or open an issue, label it `agent-ready`, and assign it with the
-   `devops-engineer` agent.
-
-Remember the retry cap: a given failure gets two attempts, then it comes back to you. If
-you see a third attempt at the same failure, something is wrong with the configuration and
-you should stop the session.
+3. To have it looked at, describe the failure in the issue or pull request. Remember the retry
+   cap: two attempts at the same failure, then it comes back to you. A third attempt means the
+   configuration is wrong — stop the run.
 
 ### Request a revision
 
-Review the pull request on your phone and leave normal review comments, or a single
-comment summarising what to change, then ask Copilot to address them. Be specific about
-which comment to act on. Vague feedback produces a vague revision and costs another run.
+Leave normal review comments, or one comment summarising what to change, and say which comment to
+act on. Batch them with **Start a review** so they are addressed together.
 
 ### Approve and merge
 
-**A human merges. Always.** No agent here may merge, approve or enable auto-merge.
+**A human merges. Always.** Nothing automated here may merge, approve or enable auto-merge.
 
-Before you merge, check:
+Before merging, check:
 
 - CI is green, and the pull request targets **`dev`**, never `main`.
-- The pull request body contains the **real** output of `npm run lint`, `npm run typecheck`,
-  `npm test` and `npm run build` — or an explicit statement of which gates were not run
-  and why. A claim with no output is not evidence.
-- No secret, key or token appears in the diff. No `NEXT_PUBLIC_` prefix on anything
-  server-only.
-- If the diff touches `supabase/`, `src/lib/auth/`, `src/proxy.ts`, privacy, safety,
-  admin, verification or legal copy, it needs **your explicit sign-off** and is worth
-  reading on a real screen rather than a phone. Those categories are listed in
-  `.github/copilot-instructions.md`.
-- No user-facing copy claims automated or AI moderation, end-to-end encryption,
-  verification where none exists, or legal compliance.
-
-Then **Merge pull request** from the mobile app. Squash is fine.
+- The body contains the **real** output of `npm run lint`, `npm run typecheck`, `npm test` and
+  `npm run build` — or an explicit statement of which gates were not run and why. A claim with no
+  output is not evidence.
+- No secret, key or token in the diff. Nothing server-only carries a `NEXT_PUBLIC_` prefix.
+- **Your explicit sign-off, read on a real screen rather than a phone**, if the diff touches
+  `supabase/`, `src/lib/auth/`, `src/proxy.ts`, privacy, safety, admin, verification or legal
+  copy. These categories are defined in `CLAUDE.md`.
+- No user-facing copy claims automated or AI moderation, end-to-end encryption, verification where
+  none exists, or legal compliance.
+- A **database migration is never auto-merged** and never applied to a hosted database by
+  automation.
 
 ### Stop everything
 
-- **One session:** Agents tab → the session → **Stop session**. Commits already pushed
-  stay; the branch and pull request remain for you to keep or delete.
-- **One scheduled workflow:** Actions tab → the workflow → **Disable workflow**. It stops
-  firing immediately and needs no commit.
+- **One session:** stop it in the Claude app. Commits already pushed stay; the branch and pull
+  request remain for you to keep or delete.
+- **One scheduled workflow:** Actions tab → the workflow → **Disable workflow**. It stops firing
+  immediately and needs no commit.
 - **All Actions:** **Settings → Actions → General → Disable actions**.
-- **Spending:** set the budget to USD 0 with stop-usage enabled, as in §2.6. This is the
-  only one of these that cannot be undone by an agent.
-- **Nothing to undo locally.** The local `npm run eng` system is independent of all of the
-  above and is unaffected.
-
----
-
-## 5. Exercising it before you merge
-
-Until this pull request lands on `dev` the schedule will not fire and the manual-dispatch
-button will not appear, because the workflow is not yet on the default branch. You can
-still check the parts that matter:
-
-- **The agent definitions and instructions work from any branch.** Assign an issue to
-  Copilot and point the task at this branch; `.github/agents/` and
-  `.github/copilot-instructions.md` are read from the branch the agent works on.
-- **The workflow compiles.** `gh aw validate daily-status-review --strict` locally, which
-  is what was run to validate this pull request.
-- **Dry run the logic yourself.** The workflow body in
-  `.github/workflows/daily-status-review.md` is plain Markdown. Reading it tells you
-  exactly what the daily issue will contain.
-
----
-
-## 6. Expanding past the daily review
-
-Do not add Phases C3 to C5 at once. One workflow at a time, validated, observed for a few
-runs, then the next. Each new workflow must have, before it is committed:
-
-1. An explicit termination condition — `timeout-minutes`, `max-turns`, `max-ai-credits`
-   and, for anything scheduled, `stop-after`.
-2. Credit caps whose arithmetic fits inside the monthly ceiling. Write the sum in a
-   comment, as the daily workflow does, so the next person can check it.
-3. A trigger that is a schedule, a human action or a specific GitHub event — never its own
-   output, and never another agentic workflow output.
-4. Read-only permissions plus a `safe-outputs` write path. Never a write token on the
-   agent job.
-5. A retry cap where it reacts to a failure.
-6. `gh aw compile --validate --strict` and `gh aw validate --strict` both clean, with the
-   output pasted in the pull request.
-7. Both the `.md` and the `.lock.yml` committed.
-
-And the standing rules, which no phase relaxes: target `dev`, never merge, never deploy,
-never run a database script, never add the Supabase secret or `service_role` key, never
-set `ANTHROPIC_API_KEY`, never claim automated moderation or legal compliance.
+- **All AI runs:** in `engineering/control.json`, set `"paused": true`, or clear
+  `autonomy.executionEnabled` and `autonomy.scheduleEnabled` (all three already ship off). This is
+  the one control an agent cannot undo: the file is owner-only and the guard hook protects it.
+- **Nothing to undo locally.** `npm run eng` is driven by a person and does nothing on its own.

@@ -1,117 +1,106 @@
-# Development roadmap — GitHub cloud orchestration
+# Development roadmap — cloud autonomous development
 
-This file is the rollout plan for the **GitHub-side** autonomous development system: the
-one that runs on GitHub Actions and GitHub Copilot credits, so that work can continue
-while the owner computer is off.
+Rewritten 2026-12-05, when the owner decided the engine. This file replaces an earlier version
+that planned five phases on GitHub Copilot; that plan is retired and its code is removed. The
+reasoning is in `docs/verification/SPEC_V2_GAP_AUDIT.md` §3.
 
-It is **not** the product roadmap. The product roadmap is
-[`docs/engineering/ROADMAP.md`](docs/engineering/ROADMAP.md) with stable epic ids, and the
-task state lives in [`engineering/backlog.json`](engineering/backlog.json). Those two
-files remain the single source of truth for *what Medyra builds next*. Nothing in this
-file duplicates them, and the GitHub-side agents are instructed to read them rather than
-invent a parallel list. If this file and the roadmap ever disagree about product scope,
-the roadmap wins.
+## The decision
 
-> Both of those files currently live only on the `eng/autonomous-bootstrap` branch. See
-> [`DEVELOPMENT_STATUS.md`](DEVELOPMENT_STATUS.md) for why that matters.
+**Development continues through Claude Code, with this repository's own `medyra-*` agents and
+skills. Not Copilot.**
 
-## Why a second system at all
+Why: the ten agents and seventeen skills in `.claude/` are the accumulated knowledge of how to
+work on Medyra safely — the RLS rules, the anonymity sweep, the honest-limits check, the seed
+safety rules. Copilot cannot read them. An engine that ignores them is not cheaper, it is
+different work.
 
-The existing autonomous engineering system is local: a deterministic orchestrator
-(`npm run eng`), ten `medyra-*` agents and seventeen `medyra-*` skills under `.claude/`,
-and a usage governor that paces the owner Claude subscription. It works, and it stays. But
-it only runs while a Claude Code session is open on one machine, and `.claude/` is
-git-ignored, so none of those agents or skills exist on GitHub at all.
+Copilot was also blocked in fact: the account's plan is Free, and the GitHub.com cloud coding
+agent needs a paid one (`gh agent-task create` returns `403`, while `list` succeeds).
 
-The GitHub-side system fills exactly that gap and nothing more: scheduled, budget-capped,
-human-approved work that runs in GitHub Actions on Copilot credits, reviewable and
-steerable from a phone. The two systems share the roadmap and the backlog; they do not
-share runtime, credentials or budget.
+## What makes this possible
+
+Claude Code can run as a **cloud session**: it clones the repository, works, and pushes a branch,
+with no dependence on the owner's computer being switched on. Verified 2026-12-05: this account
+has one hosted cloud environment (`Default`) and it accepts `shuridbiswas/Medyra`.
+
+The usage reserve of specification Section 4 is measurable here and nowhere else. Claude Code's
+status line exposes documented `rate_limits.five_hour` and `rate_limits.seven_day` fields
+(`used_percentage`, `resets_at`), which `scripts/engineering/lib/governor.ts` already consumes. A
+GitHub Actions runner has no status line, which is why `autonomous-development.yml` correctly
+fails closed. Whether a *cloud session* exposes it is **untested**, and that is phase P2.
 
 ## Phasing
 
-Each phase ends with something observable. A phase is not started until the previous one
-has run successfully at least three times and the owner is satisfied with what it
-produced. This ordering is deliberate: the cost of a misbehaving scheduled agent is paid
-in credits and in review time.
+Each phase ends in something checkable. No phase begins before the previous one is done, and
+nothing is armed on a promise.
 
-### Phase C1 — Read-only daily status (this pull request)
+### P1 — Put the agents and skills on `dev` (blocking everything)
 
-**Shipped here.** One scheduled agentic workflow,
-`.github/workflows/daily-status-review.md`, that runs on weekday mornings, reads CI runs,
-open pull requests, open issues and the backlog, and writes **one issue** summarising the
-state and nominating at most one candidate task.
+**Merge pull request #1.** It is the critical path and it is the owner's to merge.
 
-It has no write permissions. Its only output path is `create-issue` through the gh-aw safe
-outputs mechanism. It cannot edit a file, push a branch, open a pull request or comment.
+A cloud session clones a branch. The `.gitignore` on `eng/autonomous-bootstrap` deliberately
+versions the project engineering configuration (`!.claude/settings.json`, `!.claude/agents/`,
+`!.claude/hooks/`, `!.claude/skills/medyra-*/`), and all 29 of those files are on that branch and
+**not on `dev`**. So a cloud session started today gets none of them.
 
-Also shipped: `.github/copilot-instructions.md`, six agent definitions in
-`.github/agents/`, and these three documents.
+Merging #1 also:
 
-Exit criteria: three consecutive successful runs, each producing a readable issue that the
-owner agrees reflects reality, with observed credit spend at or under 15 credits per run.
+- adds `.github/workflows/ci.yml`, the deterministic gate — **`dev` has none today**, so every
+  pull request to it is currently ungated, migrations included;
+- puts `engineering/backlog.json` and `docs/engineering/ROADMAP.md` where an orchestrator can
+  read them instead of falling back to issue labels;
+- brings the usage governor and its status-line capture, without which P2 cannot be run.
 
-### Phase C2 — Issue-driven implementation, human-assigned
+**Done when:** `git ls-tree origin/dev -- .claude/` lists the agents and skills, and a pull
+request to `dev` shows CI checks.
 
-No new scheduled workflow. The owner assigns an existing issue to Copilot from the web or
-the Agents panel, picking `frontend-developer` or `backend-developer` from the agent
-dropdown. Copilot opens a draft pull request against `dev`. The deterministic CI in
-`.github/workflows/ci.yml` gates it, and a human merges.
+### P2 — Test the telemetry once
 
-Nothing is automated in this phase. It exists to find out whether the agent definitions
-produce acceptable code on this codebase before any automation acts on them.
+Start **one** cloud session and check whether the governor receives fresh status-line telemetry
+(`npm run usage:status`, which costs no AI). This single run decides whether a reserve can be
+enforced in the cloud at all.
 
-Exit criteria: two pull requests from Copilot that pass CI and that the owner merges
-without having to rewrite them.
+**Done when:** the answer is written down, either way. If telemetry is absent, the honest
+positions are a manual-activation-only mode, or specification Section 4's own fallback of a
+separately billed API key with a hard monetary cap. Do not proceed to P3 on a guess.
 
-### Phase C3 — CI failure triage
+### P3 — One read-only scheduled cloud task
 
-A second agentic workflow triggered on `workflow_run` completion of `ci.yml` with
-conclusion `failure`. It reads the failing job log, classifies the failure, and comments
-on the pull request or opens one issue. It proposes a fix in words; it does not push one.
+A single scheduled task that reads repository state, inspects failing CI, picks at most one
+eligible backlog task, and writes a report. **No code changes, no pull requests.** Run it for
+several days and read what it produces before giving it any write capability.
 
-Retry cap: a given failure is investigated at most twice, then handed to a human. The
-workflow must not trigger on its own output.
+**Done when:** it has run on schedule at least three times and its reports are accurate.
 
-Exit criteria: the triage comments are useful more often than not, and no run loop occurs.
+### P4 — Implementation, one task at a time
 
-### Phase C4 — Guarded pull requests from the scheduler
+Only then does a scheduled run implement a backlog task: branch, change, gates, pull request
+against `dev`, stop. One task per run, one run at a time, bounded retries.
 
-The daily workflow gains `safe-outputs.create-pull-request` with
-`base-branch: dev`, `allowed-base-branches: [dev]` and `draft: true`, for tasks that pass
-every eligibility condition in `.github/agents/orchestrator.md`. Still one task per run,
-still a human merge, still never an approval-gated area.
+**Done when:** three consecutive runs produce pull requests that pass CI and need no correction.
 
-Exit criteria: three such pull requests merged after human review.
+### P5 — CI triage and review assistance
 
-### Phase C5 — Review assistance
+Investigate a failed run and propose a fix as a pull request; summarise a diff for review. Both
+only after P4 is stable, and both with the same retry cap.
 
-`security-reviewer` and `qa-engineer` run on pull requests in the approval-gated
-categories, as advisory reviewers that can return BLOCK. They never merge and never
-approve. Their verdicts are input to the human reviewer, not a substitute for one.
+## Not planned
 
-### Not planned
-
-- Any workflow that merges, approves or enables auto-merge.
-- Any workflow that deploys, or that touches the Netlify production branch.
-- Any workflow that runs a seed, wipe, reset or migrate script.
-- Any workflow that sets `ANTHROPIC_API_KEY` or launches `claude -p`. Scheduled AI work
-  runs on Copilot credits; the Claude subscription is for interactive owner sessions, and
-  the usage governor exists to keep that boundary.
-- Any agent-to-agent loop. Every workflow is triggered by a schedule, a human, or a
-  specific GitHub event, and terminates in one artefact.
+- **No automatic merging, ever.** A human merges. Nothing here may approve, merge or enable
+  auto-merge.
+- **No production deployment, and no migration applied to a hosted database by automation.**
+- **No `ANTHROPIC_API_KEY` in this project** unless P2 fails and the owner chooses Section 4's
+  metered fallback deliberately.
+- **No Copilot.** Removed, not merely disabled.
+- **No automated or AI moderation of member content.** Out of scope for the product, and never
+  to be claimed in the UI.
 
 ## Relationship to the local system
 
-| | Local (`npm run eng`) | GitHub (this system) |
-|---|---|---|
-| Runs when | A Claude Code session is open | On a schedule, or when a human assigns work |
-| AI budget | Owner Claude subscription, paced by the usage governor | GitHub Copilot AI credits, capped per run and per day |
-| Agents | Ten `medyra-*` in `.claude/` (git-ignored) | Six in `.github/agents/` (committed) |
-| Task source | `engineering/backlog.json` | The same file, read-only, plus `agent-ready` issues |
-| Writes the backlog | Yes, it owns it | Never |
-| Opens pull requests | Yes, to `dev` | From Phase C4, to `dev`, draft |
-| Merges | Never | Never |
+There is one system, not two. `npm run eng -- status|report|next|cycle` is the same deterministic
+orchestrator whether a person runs it on the owner's machine or a cloud session runs it. The
+backlog, roadmap, approvals and governor are the same files. The only difference is where the
+process happens, and therefore whether the status line is available to measure the allowance.
 
-The GitHub side is deliberately the weaker of the two. It reads the backlog and does not
-write it, so there is exactly one writer and no reconciliation problem.
+Owner-only files stay owner-only in both places: `engineering/{control,approvals,policy}.json`,
+`.claude/settings.json`, `.claude/hooks/`. The guard hook is not to be bypassed.
