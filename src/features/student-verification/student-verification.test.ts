@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeFormData } from "@/test/mocks";
+import { isRequestableMethod } from "@/features/student-verification/machine";
 
 const REQ = "33333333-3333-4333-8333-333333333333";
 const INST = "44444444-4444-4444-8444-444444444444";
@@ -277,5 +278,40 @@ describe("reviewer actions", () => {
     expect(to).toBe("student@example.test");
     expect(message.text).toContain("/verification/student/status");
     expect(message.html + message.text).not.toContain("private-ish");
+  });
+});
+
+describe("which methods an institution's registry allows", () => {
+  // This mirrors the check inside public.start_student_verification (migration 20261112000001).
+  // The database is the authority; these cases exist so the picker cannot drift away from it.
+  const rows = (...pairs: [string, "documented" | "requires_permission" | "unverified"][]) =>
+    pairs.map(([method, status]) => ({ method, status }));
+
+  it("always allows attestation review, whatever the registry says", () => {
+    expect(isRequestableMethod("OFFICIAL_ATTESTATION_REVIEW", [])).toBe(true);
+    expect(
+      isRequestableMethod("OFFICIAL_ATTESTATION_REVIEW", rows(["OFFICIAL_ATTESTATION_REVIEW", "unverified"])),
+    ).toBe(true);
+  });
+
+  it("allows a gated method that is documented or permission-gated", () => {
+    expect(isRequestableMethod("REGISTRAR_CONFIRMATION", rows(["REGISTRAR_CONFIRMATION", "documented"]))).toBe(true);
+    expect(
+      isRequestableMethod("ISSUER_BACKED_DOCUMENT_SHARE", rows(["ISSUER_BACKED_DOCUMENT_SHARE", "requires_permission"])),
+    ).toBe(true);
+  });
+
+  it("refuses a gated method that is unverified or absent", () => {
+    expect(isRequestableMethod("REGISTRAR_CONFIRMATION", rows(["REGISTRAR_CONFIRMATION", "unverified"]))).toBe(false);
+    expect(isRequestableMethod("REGISTRAR_CONFIRMATION", [])).toBe(false);
+    expect(
+      isRequestableMethod("ISSUER_BACKED_DOCUMENT_SHARE", rows(["REGISTRAR_CONFIRMATION", "documented"])),
+    ).toBe(false);
+  });
+
+  it("refuses methods that are never requestable, however the registry lists them", () => {
+    for (const m of ["INSTITUTIONAL_EMAIL", "FEDERATED_INSTITUTION_LOGIN", "TELEPATHY"]) {
+      expect(isRequestableMethod(m, rows([m, "documented"]))).toBe(false);
+    }
   });
 });

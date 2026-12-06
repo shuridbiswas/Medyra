@@ -100,27 +100,35 @@ about whether membership is publicly confirmable. A cloud session is researching
 output will be `docs/verification/PROFESSIONAL_ORDERS_QC.md`. Until it lands, no professional
 verification can be designed, and no badge for professionals may exist.
 
-**11. The method picker is not filtered by the registry, and it shows members a page that does not
-support the claim.** Seen in the running app on 2026-12-06.
+**11. The method picker was not filtered by the registry. Fixed.** Found in the running app on
+2026-12-06, closed by migration `20261112000001` the same day.
 
-`start_student_verification` never reads `institution_verification_methods`
-([migration 20261105000001:450](supabase/migrations/20261105000001_student_verification.sql:450)),
-and neither does the member-facing picker. For Université de Montréal it offers all three methods,
-"Registrar confirmation" included — the row that migration `20261111000001` downgrades to
-`unverified` because the cited service confirms diplomas already awarded, not current enrolment. The
-same step prints two "Open the official page" links, the second being that diploma service, under
-instructions that still read "If needed, the Registrar's official third-party verification procedure
-is used".
+`start_student_verification` never read `institution_verification_methods`
+([migration 20261105000001:450](supabase/migrations/20261105000001_student_verification.sql:450)).
+The picker did check that a row existed, so the two gated methods were hidden at institutions with
+no recorded procedure — but only in the UI. The server accepted whatever method name it was given,
+so a forged form could open a `REGISTRAR_CONFIRMATION` request at, say, Dawson College, which
+publishes no such procedure, and it would reach the reviewer queue naming a route that does not
+exist. Proven by test: the three refusal cases in `supabase/tests/verification-registry.test.ts`
+fail without the new migration and pass with it.
 
-Applying `20261111000001` to the dev project fixes two of the three: the instruction text is
-rewritten and the second link disappears, because the method loses its `source_url`. It does **not**
-remove the radio button, because the picker does not consult status at all. That is the code gap: a
-method whose status is `unverified` should not be offered as though it were a documented route, or
-the UI should say what the status is. Until then the registry's honesty work is advisory only, and
-the member sees a route the registry no longer stands behind.
+The narrower problem was the one seen on screen: Université de Montréal still offered "Registrar
+confirmation" after `20261111000001` downgraded it to `unverified`. To be fair to the existing code,
+the UI did label it ("This institution's process is not yet documented") — an earlier draft of this
+file said it did not, which was wrong. But an `unverified` registrar route has no `source_url` and no
+named procedure, so there is nothing a member can actually do with it; a label is not enough.
 
-Note that `20261111000001` exists only as a migration file verified in PGlite; it has not been
-applied to the dev Supabase project, which is why the old wording is still on screen.
+The rule now, enforced in SQL and mirrored by `isRequestableMethod()` in `machine.ts`:
+`OFFICIAL_ATTESTATION_REVIEW` is always requestable, because it asks nothing of the institution and
+is what keeps the fifteen unresearched schools verifiable; `ISSUER_BACKED_DOCUMENT_SHARE` and
+`REGISTRAR_CONFIRMATION` need a row with status `documented` or `requires_permission`.
+`requires_permission` stays allowed deliberately — it means Medyra has no agreement for automated
+receipt, not that the member cannot share the document themself — and the picker now says so, which
+it previously did not.
+
+Still open, and not a defect: `20261111000001` and `20261112000001` are verified in PGlite only.
+Neither has been applied to the dev Supabase project, so the old UdeM wording is still what the dev
+app shows.
 
 **12. Antivirus scanning of evidence is not wired.** `EVIDENCE_AV_REQUIRED=true` is meant to hold
 uploaded files closed until a scan sets `av_clean`, and nothing sets it. Members upload documents

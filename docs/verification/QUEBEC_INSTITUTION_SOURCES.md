@@ -108,10 +108,11 @@ is worth recording precisely:
 - The instructions still end "If needed, the Registrar's official third-party verification procedure
   is used." The migration replaces that sentence with one saying the service does not confirm current
   enrolment.
-- **"Registrar confirmation" is still offered as a choice**, and the migration does not change that:
-  neither the picker nor `start_student_verification` reads
-  `institution_verification_methods.status`. The registry's status is advisory to a human reader
-  only. Recorded as item 11 of `FEATURE_BACKLOG.md`.
+- **"Registrar confirmation" was still offered as a choice**, and `20261111000001` alone did not
+  change that: `start_student_verification` never read `institution_verification_methods` at all, so
+  the registry's status was advisory. Migration `20261112000001` now makes it a rule — a method that
+  names an institutional procedure is requestable only where the registry records one, with
+  `OFFICIAL_ATTESTATION_REVIEW` always available. Item 11 of `FEATURE_BACKLOG.md` has the detail.
 - The school-email step disables itself with an accurate sentence, so finding 1 above is already
   reflected honestly in the UI.
 
