@@ -22,6 +22,20 @@ beforeEach(() => {
 });
 
 describe("EmailCodeForm", () => {
+  /**
+   * The automatic first send runs inside startTransition, and "Send a new code" is disabled while a
+   * send is in flight. The "We emailed..." text appears as soon as setSent renders, which can be a
+   * tick before the transition finishes, so the button is sometimes still disabled at that moment
+   * (measured: 6 of 25 renders). userEvent does not dispatch to a disabled element, so clicking
+   * then is silently swallowed and the resend never happens. Wait for the button the way a person
+   * would: until it can actually be pressed.
+   */
+  const clickResend = async (user: ReturnType<typeof userEvent.setup>) => {
+    const button = screen.getByRole("button", { name: /send a new code/i });
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+  };
+
   it("emails a code as soon as it opens, exactly once, and says where it went", async () => {
     render(<EmailCodeForm next="/network" />);
     expect(await screen.findByText(/we emailed a 6-digit code to a•••n@example\.com/i)).toBeInTheDocument();
@@ -50,7 +64,7 @@ describe("EmailCodeForm", () => {
     const user = userEvent.setup();
     render(<EmailCodeForm />);
     await screen.findByText(/we emailed/i);
-    await user.click(screen.getByRole("button", { name: /send a new code/i }));
+    await clickResend(user);
     expect(actions.sendEmailCode).toHaveBeenCalledTimes(2);
     expect(await screen.findByText(/a new code is on its way/i)).toBeInTheDocument();
   });
@@ -60,7 +74,7 @@ describe("EmailCodeForm", () => {
     render(<EmailCodeForm />);
     await screen.findByText(/we emailed/i);
     actions.sendEmailCode.mockResolvedValue({ ok: false, error: "A code was just sent. Please wait a minute before asking for another." });
-    await user.click(screen.getByRole("button", { name: /send a new code/i }));
+    await clickResend(user);
     expect(await screen.findByRole("alert")).toHaveTextContent(/wait a minute/i);
   });
 
