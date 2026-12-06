@@ -15,9 +15,18 @@ not a code defect.
 `requireAdmin()` ([session.ts:161](src/lib/auth/session.ts:161)) redirects to
 `/settings/security?admin_2fa=unavailable` unless `isTwoFactorConfigured()` is true, and that
 function needs all three of `TWO_FACTOR_SECRET` (≥ 32 chars), `RESEND_API_KEY` and `EMAIL_FROM`
-([two-factor.ts:33](src/lib/auth/two-factor.ts:33)). None of the three is set in `.env.local`
-(checked by name only; no value was read). So `/admin/student-verifications` is unreachable, no
+([two-factor.ts:33](src/lib/auth/two-factor.ts:33)). `TWO_FACTOR_SECRET` has since been generated
+and written to `.env.local`; `RESEND_API_KEY` and `EMAIL_FROM` are still missing, and the running
+app reports it: `GET /api/health` returns `"twoFactorEmail": false`. So the gate stays shut, no
 request can move past `SUBMITTED`, `approve_verification` is never called, and no badge can exist.
+
+**Confirmed in the running app on 2026-12-06.** A member account was created against the dev
+Supabase project, taken through onboarding, and walked through the whole verification flow: request
+started, school-email step skipped, a labelled test PDF uploaded, consent accepted, submitted. The
+request reached "Submitted, waiting for a reviewer" and stopped there. `/admin/student-verifications`
+returned 404 — that is the `staff_roles` check, since the test account is not staff; the
+environment-variable branch is established separately by the health report above and by the code,
+not by a live admin session. Either way the request cannot move.
 
 A member can therefore start a request, upload evidence and submit it, and then nothing can ever
 happen to it. The whole feature is a one-way street.
@@ -44,9 +53,14 @@ decisions. What it lacks is real reference data. None of this needs new code.
 `start_student_verification` refuses `CURRENT_PROGRAM_STUDENT` unless a program row exists for that
 institution with `source_reviewed_at` set
 ([migration 20261105000001:477](supabase/migrations/20261105000001_student_verification.sql:477)),
-and the migrations seed none, deliberately. So every member can only ever claim the general
-`CURRENT_STUDENT`. Loading real programs from official catalogues, with `catalog_url` and a review
-date, is the highest-value data work.
+and the migrations seed none, deliberately. So in a fresh database every member can only ever claim
+the general `CURRENT_STUDENT`. Loading real programs from official catalogues, with `catalog_url`
+and a review date, is the highest-value data work.
+
+**This is a data gap only, not a code gap — proven on 2026-12-06.** The dev project happens to carry
+one fixture row, offered in the picker as "Nursing programme (DEV TEST DATA)". Choosing it produced a
+working `CURRENT_PROGRAM_STUDENT` request that accepted evidence and submitted normally. The code
+path is sound; it is waiting for real catalogue data.
 
 **5. The school-email step cannot be used, and now we know why.** `email_domains` is empty and
 `email_domains_status` is `unconfirmed` for all 23 institutions. Ten official pages were read on
@@ -54,7 +68,8 @@ date, is the highest-value data work.
 `USherbrooke.ca`, came from a summary rather than verbatim text and must not be loaded. See
 `docs/verification/QUEBEC_INSTITUTION_SOURCES.md`. Opening `INSTITUTIONAL_EMAIL` needs a person to
 confirm a domain on an official page, or an institutional contact. It is not obtainable by research
-alone.
+alone. The step disables itself honestly in the live app — it says "Medyra has not confirmed an email
+domain for this institution, so this step is skipped" — so this is a missing-data gap, not a defect.
 
 **6. Fifteen of the twenty-three institutions have never been researched.** Their
 `OFFICIAL_ATTESTATION_REVIEW` stays `unverified`, which is honest and blocks nothing — reviewer-led
@@ -85,11 +100,33 @@ about whether membership is publicly confirmable. A cloud session is researching
 output will be `docs/verification/PROFESSIONAL_ORDERS_QC.md`. Until it lands, no professional
 verification can be designed, and no badge for professionals may exist.
 
-**11. Antivirus scanning of evidence is not wired.** `EVIDENCE_AV_REQUIRED=true` is meant to hold
+**11. The method picker is not filtered by the registry, and it shows members a page that does not
+support the claim.** Seen in the running app on 2026-12-06.
+
+`start_student_verification` never reads `institution_verification_methods`
+([migration 20261105000001:450](supabase/migrations/20261105000001_student_verification.sql:450)),
+and neither does the member-facing picker. For Université de Montréal it offers all three methods,
+"Registrar confirmation" included — the row that migration `20261111000001` downgrades to
+`unverified` because the cited service confirms diplomas already awarded, not current enrolment. The
+same step prints two "Open the official page" links, the second being that diploma service, under
+instructions that still read "If needed, the Registrar's official third-party verification procedure
+is used".
+
+Applying `20261111000001` to the dev project fixes two of the three: the instruction text is
+rewritten and the second link disappears, because the method loses its `source_url`. It does **not**
+remove the radio button, because the picker does not consult status at all. That is the code gap: a
+method whose status is `unverified` should not be offered as though it were a documented route, or
+the UI should say what the status is. Until then the registry's honesty work is advisory only, and
+the member sees a route the registry no longer stands behind.
+
+Note that `20261111000001` exists only as a migration file verified in PGlite; it has not been
+applied to the dev Supabase project, which is why the old wording is still on screen.
+
+**12. Antivirus scanning of evidence is not wired.** `EVIDENCE_AV_REQUIRED=true` is meant to hold
 uploaded files closed until a scan sets `av_clean`, and nothing sets it. Members upload documents
 today; the byte inspection (`evidence.ts`) is real, but a scanner is not.
 
-**12. Nothing runs the scheduled database jobs.** `private.run_retention_purge()`,
+**13. Nothing runs the scheduled database jobs.** `private.run_retention_purge()`,
 `private.expire_credentials_job()` and due deletion requests all exist and none is scheduled
 (`PRODUCTION_READINESS.md` blocker 7). Credential expiry is evaluated live in SQL on every badge
 read, so an expired credential does stop showing — but evidence is retained past its deletion date
@@ -99,48 +136,48 @@ and deletion requests sit unprocessed, which is a privacy commitment not being k
 
 In roughly the order the product principles imply, not the order they were listed in the roadmap.
 
-**13. Careers, employers and jobs.** `/careers` is the only remaining placeholder route in the app
+**14. Careers, employers and jobs.** `/careers` is the only remaining placeholder route in the app
 (`ModulePage`), and employer verification does not exist. Note that the right rail promises "Roles
 from verified employers", which is a promise with no process behind it yet.
 
-**14. Articles, research and personal stories.** Core to the stated product vision and entirely
+**15. Articles, research and personal stories.** Core to the stated product vision and entirely
 absent.
 
-**15. Nearby communities and events.** Needs the location design to be settled first; today
+**16. Nearby communities and events.** Needs the location design to be settled first; today
 `location_label` is deliberately coarse free text and no coordinates are stored.
 
-**16. The peer-support space.** The riskiest thing in the roadmap. It needs the moderation operating
+**17. The peer-support space.** The riskiest thing in the roadmap. It needs the moderation operating
 process (`PRODUCTION_READINESS.md` blocker 6) and region-appropriate crisis resources before a line
 of it is written, not after.
 
-**17. Smaller absences:** mentions, post media, per-field privacy settings, username changes,
+**18. Smaller absences:** mentions, post media, per-field privacy settings, username changes,
 organization profiles, and a report path to community moderators rather than only to Medyra staff.
 `community_remove_comment` exists as a function with no UI.
 
-**18. Automated or AI moderation does not exist** and must not be described as existing anywhere in
+**19. Automated or AI moderation does not exist** and must not be described as existing anywhere in
 the product.
 
 ## P4 — fixes and hardening
 
-**19. No Content-Security-Policy.** The other security headers are set
+**20. No Content-Security-Policy.** The other security headers are set
 (`PRODUCTION_READINESS.md` blocker 9).
 
-**20. Search will not scale.** Name and institution search use `ilike '%term%'`, which no ordinary
+**21. Search will not scale.** Name and institution search use `ilike '%term%'`, which no ordinary
 index serves. `pg_trgm` and GIN trigram indexes are needed before the member count grows
 (`PRODUCTION_READINESS.md` section 1).
 
-**21. Forum search uses the `simple` text-search configuration**, so French stemming does not work —
+**22. Forum search uses the `simple` text-search configuration**, so French stemming does not work —
 in a Quebec-first product. Flagged in `PRODUCTION_READINESS.md` §2b.
 
-**22. Profile bio visibility is enforced in the application** (`restrictToCard`) rather than in the
+**23. Profile bio visibility is enforced in the application** (`restrictToCard`) rather than in the
 database, unlike education, experience and skills, which are enforced by
 `private.can_see_profile_details`. The asymmetry is a latent hole if a new read path forgets the
 helper.
 
-**23. Nothing gates sign-up.** No allow-list or invite codes, so a controlled test is not currently
+**24. Nothing gates sign-up.** No allow-list or invite codes, so a controlled test is not currently
 possible (`PRODUCTION_READINESS.md` blocker 11).
 
-**24. Retention policies for messages and ended mentorships** are undecided and need counsel
+**25. Retention policies for messages and ended mentorships** are undecided and need counsel
 (`PRODUCTION_READINESS.md` §2c).
 
 ## What was checked for this file, and what was not
@@ -155,6 +192,14 @@ migrations; the existing verification test coverage; and ten institution pages, 
 Taken from existing reports without re-checking: the fourteen launch blockers, the Phase 6 and 7
 addenda, and the §4.1/§4.2 audit entries.
 
-Not checked: anything requiring a running server or a signed-in session, including whether the
-member-facing verification pages render correctly; the live dev Supabase project's current contents;
-and the fifteen unresearched institutions.
+Checked in the running app, signed in as a test member against the dev Supabase project
+(2026-12-06): sign-up, all five onboarding steps, the institution and program pickers, the method
+picker, the self-disabling school-email step, evidence upload and its "waiting for inspection" state,
+consent, submission, the status page's "Not Verified", and the 404 at `/admin/student-verifications`.
+The test PDF was generated for the purpose and says on its face that it is not an official
+attestation; it is not a forged document.
+
+Not checked: the environment-variable branch of the admin gate with a real staff session (the test
+account has no `staff_roles` row, so the role check fires first — the branch is established by the
+app's own `/api/health` report and by the code); the reviewer side of a request, since nothing can
+reach it; and the fifteen unresearched institutions.

@@ -95,6 +95,26 @@ treated as instructions.
   **$10.00** for an enrolment form; unofficial transcripts free for current students. The Registrar
   sends official transcripts to institutions or employers. No API.
 
+### Seen in the running product, 2026-12-06
+
+The member-facing flow was walked end to end against the dev Supabase project, which has **not** had
+migration `20261111000001` applied. So the uncorrected wording is still what a member reads, and that
+is worth recording precisely:
+
+- The Université de Montréal step prints **two** "Open the official page" links:
+  `.../commander-un-document/mescertif/` and
+  `.../confirmation-de-diplomes-et-verification-de-documents/`. The second is the diploma service.
+  Applying the migration removes it, because the method loses its `source_url`.
+- The instructions still end "If needed, the Registrar's official third-party verification procedure
+  is used." The migration replaces that sentence with one saying the service does not confirm current
+  enrolment.
+- **"Registrar confirmation" is still offered as a choice**, and the migration does not change that:
+  neither the picker nor `start_student_verification` reads
+  `institution_verification_methods.status`. The registry's status is advisory to a human reader
+  only. Recorded as item 11 of `FEATURE_BACKLOG.md`.
+- The school-email step disables itself with an accurate sentence, so finding 1 above is already
+  reflected honestly in the UI.
+
 ### Still to do
 
 - Read Sherbrooke's page in full, verbatim, and either confirm the `USherbrooke.ca` domain and the
