@@ -157,3 +157,35 @@ describe("a method is requestable only where the institution has a recorded proc
     expect(id[0].id).toBeTruthy();
   });
 });
+
+describe("the official-page links shown to a member", () => {
+  // The wizard builds these from academic_institutions.documents_url and .registrar_url, not from
+  // institution_verification_methods.source_url. Clearing a method's source_url therefore does not
+  // remove a link, which is how the diploma-confirmation page survived 20261111000001.
+  it("no longer offers Universite de Montreal's diploma-confirmation page", async () => {
+    await h.asUser(alice);
+    const [udem] = await h.rows<{ documents_url: string | null; registrar_url: string | null }>(
+      "select documents_url, registrar_url from public.academic_institutions where slug = 'udem'",
+    );
+    expect(udem.registrar_url).toBeNull();
+    expect(udem.documents_url).toContain("mescertif");
+  });
+
+  it("leaves institutions whose second link is a real route alone", async () => {
+    await h.asUser(alice);
+    const [mcgill] = await h.rows<{ registrar_url: string | null }>(
+      "select registrar_url from public.academic_institutions where slug = 'mcgill'",
+    );
+    expect(mcgill.registrar_url).toContain("mycreds");
+  });
+
+  it("shows no institution a link to a diploma-confirmation service", async () => {
+    await h.asUser(alice);
+    const bad = await h.rows<{ slug: string }>(
+      `select slug from public.academic_institutions
+        where documents_url like '%confirmation-de-diplomes%'
+           or registrar_url like '%confirmation-de-diplomes%'`,
+    );
+    expect(bad).toEqual([]);
+  });
+});

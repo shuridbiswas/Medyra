@@ -126,9 +126,20 @@ is what keeps the fifteen unresearched schools verifiable; `ISSUER_BACKED_DOCUME
 receipt, not that the member cannot share the document themself — and the picker now says so, which
 it previously did not.
 
-Still open, and not a defect: `20261111000001` and `20261112000001` are verified in PGlite only.
-Neither has been applied to the dev Supabase project, so the old UdeM wording is still what the dev
-app shows.
+Both migrations, and `20261112000002` below, were applied to the dev Supabase project on
+2026-12-06 and verified against it: UdeM's registrar method reads `unverified` with no source,
+`start_student_verification` reads the registry, the function's grants survived the replace
+(`authenticated` only; `public` and `anon` still revoked), and no existing request names a method
+that is no longer requestable — all eleven use `OFFICIAL_ATTESTATION_REVIEW`, so no member was
+affected. The picker in the running app now offers two methods instead of three.
+
+**A follow-on error worth recording.** This file and `20261111000001` both claimed that clearing a
+method's `source_url` would remove the diploma-confirmation link from the member's page. It did not.
+The "Open the official page" links are built from `academic_institutions.documents_url` and
+`.registrar_url`, which are unrelated to the method row. Applying the migration to a real database
+is what exposed it: instructions disavowing the service sat directly above a link to it. Migration
+`20261112000002` clears UdeM's `registrar_url`. The column is not structurally wrong — McGill's
+holds MyCreds, a genuine route — so this was one bad value, not a redesign.
 
 **12. Antivirus scanning of evidence is not wired.** `EVIDENCE_AV_REQUIRED=true` is meant to hold
 uploaded files closed until a scan sets `av_clean`, and nothing sets it. Members upload documents

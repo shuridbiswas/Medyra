@@ -101,10 +101,15 @@ The member-facing flow was walked end to end against the dev Supabase project, w
 migration `20261111000001` applied. So the uncorrected wording is still what a member reads, and that
 is worth recording precisely:
 
-- The Université de Montréal step prints **two** "Open the official page" links:
+- The Université de Montréal step printed **two** "Open the official page" links:
   `.../commander-un-document/mescertif/` and
   `.../confirmation-de-diplomes-et-verification-de-documents/`. The second is the diploma service.
-  Applying the migration removes it, because the method loses its `source_url`.
+  This entry first said applying `20261111000001` would remove it, "because the method loses its
+  `source_url`". **That was wrong**, and applying the migration to the dev project on 2026-12-06
+  proved it: the links are built from `academic_institutions.documents_url` and `.registrar_url`,
+  which the method row's `source_url` has nothing to do with. The result was a page whose
+  instructions disavowed the service directly above a link to it. Migration `20261112000002` clears
+  UdeM's `registrar_url`, leaving the one link its instructions actually point at (MesCertif).
 - The instructions still end "If needed, the Registrar's official third-party verification procedure
   is used." The migration replaces that sentence with one saying the service does not confirm current
   enrolment.
