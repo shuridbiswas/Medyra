@@ -53,7 +53,7 @@ export function AuthorLine({
     <div className="flex items-center gap-3">
       <MemberAvatar name={author.first_name} src={avatarUrl(author.avatar_path)} className={avatarClass} />
       <div className="min-w-0">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="truncate font-semibold text-maroon-900">
             {href ? (
               <Link href={href} className="hover:underline">
@@ -64,7 +64,7 @@ export function AuthorLine({
             )}
           </span>
           <VerificationChip badge={author.badge} />
-        </p>
+        </div>
         <p className="truncate text-xs text-muted-foreground">
           {role ? `${role} (self-reported) · ` : ""}
           <RelativeTime iso={createdAt} />

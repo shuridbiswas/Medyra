@@ -50,6 +50,13 @@ describe("AuthorLine", () => {
 });
 
 describe("notices", () => {
+  it("keeps the crisis line on the short notice used by topic and question pages", () => {
+    render(<EducationalNotice compact />);
+    const text = document.body.textContent ?? "";
+    expect(text).toMatch(/not a crisis service/i);
+    expect(text).toMatch(/local emergency number/i);
+  });
+
   it("says the forums are educational and not a consultation, and warns about patient information", () => {
     render(<EducationalNotice />);
     const text = document.body.textContent ?? "";
