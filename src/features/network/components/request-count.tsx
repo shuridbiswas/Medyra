@@ -1,10 +1,14 @@
+import { cache } from "react";
 import { countIncomingRequests } from "@/features/network/queries";
+
+// The sidebar and the pop-out menu both show this badge: ask the database once per request.
+const countOnce = cache(countIncomingRequests);
 
 /** Small badge for pending connection requests waiting on the viewer. Renders nothing for zero. */
 export async function RequestCountBadge({ userId }: { userId: string }) {
   let count = 0;
   try {
-    count = await countIncomingRequests(userId);
+    count = await countOnce(userId);
   } catch {
     count = 0;
   }

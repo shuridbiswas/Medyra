@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Plus, Search } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { AppMenu } from "@/components/layout/app-menu";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
 import { UserMenu } from "@/components/layout/user-menu";
@@ -20,11 +21,20 @@ export type HeaderMember = Pick<
 
 /**
  * Chrome for signed-in pages: a fixed sidebar on large screens (logo, navigation, New Post), a
- * top bar (search, notifications, account menu), and a bottom tab bar on phones. Wrap the page
- * in <AppFrame> so the content clears the sidebar.
+ * top bar (search, notifications, account menu), and a bottom tab bar on phones. Below the
+ * sidebar's breakpoint, the three-line button beside the logo opens the same navigation.
+ * Wrap the page in <AppFrame> so the content clears the sidebar.
  */
 export function AppHeader({ member }: { member: HeaderMember }) {
   const name = [member.first_name, member.last_name].filter(Boolean).join(" ");
+  // Shared by the sidebar and the pop-out menu, which show the same sections.
+  const badges = {
+    network: (
+      <Suspense fallback={null}>
+        <RequestCountBadge userId={member.id} />
+      </Suspense>
+    ),
+  };
 
   return (
     <>
@@ -36,16 +46,7 @@ export function AppHeader({ member }: { member: HeaderMember }) {
           <Logo />
         </div>
         <div className="flex-1 overflow-y-auto px-3 py-3">
-          <SidebarNav
-            username={member.username}
-            badges={{
-              network: (
-                <Suspense fallback={null}>
-                  <RequestCountBadge userId={member.id} />
-                </Suspense>
-              ),
-            }}
-          />
+          <SidebarNav username={member.username} badges={badges} />
         </div>
         <div className="shrink-0 p-4">
           <LinkButton href="/#composer" className="h-11 w-full rounded-xl text-[0.95rem]">
@@ -57,7 +58,10 @@ export function AppHeader({ member }: { member: HeaderMember }) {
 
       <header className="sticky top-0 z-20 border-b border-border bg-surface">
         <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
-          <Logo className="lg:hidden" />
+          <div className="flex items-center gap-1 lg:hidden">
+            <AppMenu username={member.username} badges={badges} />
+            <Logo />
+          </div>
 
           <form role="search" action="/network" method="get" className="mx-auto hidden max-w-xl flex-1 md:block lg:mx-0">
             <label htmlFor="header-search" className="sr-only">
