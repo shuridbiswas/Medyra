@@ -44,13 +44,13 @@ export default function Page() {
         </li>
         <li>
           <strong>Profile:</strong> name, username, headline, photo and cover image, role, fields, institution,
-          qualification, specialty, career stage, country, an optional general location label, bio, professional journey,
+          qualification, specialty, career stage, bio, professional journey,
           aspirations, education, experience, skills and interests, and mentorship preferences. All of it is
           self-reported and unverified. Used to show your profile to other members.
         </li>
         <li>
-          <strong>Private onboarding answers:</strong> your reasons for joining and an optional city. Only you can see
-          these.
+          <strong>Private onboarding answers:</strong> your reasons for joining. Only you can see these. Medyra no
+          longer asks for a country or city; answers given earlier are kept but not shown on your profile.
         </li>
         <li>
           <strong>Activity:</strong> posts, comments, likes, saved items, connections, follows, blocks and mutes, and

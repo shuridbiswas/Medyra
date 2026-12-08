@@ -39,8 +39,6 @@ export type DirectoryFilters = {
   group?: (typeof MEMBER_GROUPS)[number]["value"];
   field?: string;
   institution: string;
-  country?: string;
-  region: string;
   mentorship?: (typeof MENTORSHIP_FILTERS)[number]["value"];
   page: number;
 };
@@ -58,15 +56,12 @@ const optionalEnum = (values: [string, ...string[]], v: string | undefined) =>
 export function parseDirectoryParams(
   params: Record<string, string | string[] | undefined>,
 ): DirectoryFilters {
-  const country = first(params.country);
   const page = Number.parseInt(first(params.page) ?? "1", 10);
   return {
     q: cleanText(first(params.q)),
     group: optionalEnum(GROUP_VALUES, first(params.group)) as DirectoryFilters["group"],
     field: optionalEnum(FIELD_VALUES, first(params.field)),
     institution: cleanText(first(params.institution)),
-    country: country && /^[A-Z]{2}$/.test(country) ? country : undefined,
-    region: cleanText(first(params.region)),
     mentorship: optionalEnum(
       MENTORSHIP_VALUES,
       first(params.mentorship),
@@ -77,7 +72,7 @@ export function parseDirectoryParams(
 
 export const hasActiveFilters = (f: DirectoryFilters) =>
   Boolean(
-    f.q || f.group || f.field || f.institution || f.country || f.region || f.mentorship,
+    f.q || f.group || f.field || f.institution || f.mentorship,
   );
 
 export const pageRange = (page: number, size = DIRECTORY_PAGE_SIZE) => ({

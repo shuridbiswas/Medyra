@@ -270,8 +270,6 @@ export async function searchDirectory(
   if (filters.field) query = query.contains("fields", [filters.field]);
   if (filters.institution)
     query = query.ilike("institution", `%${filters.institution}%`);
-  if (filters.country) query = query.eq("country", filters.country);
-  if (filters.region) query = query.ilike("location_label", `%${filters.region}%`);
   if (filters.mentorship === "offering") query = query.eq("open_to_mentor", true);
   if (filters.mentorship === "seeking")
     query = query.eq("looking_for_mentorship", true);

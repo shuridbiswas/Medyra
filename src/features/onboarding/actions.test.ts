@@ -59,8 +59,6 @@ const form = {
   qualification: "BScN",
   specialty: "",
   careerStage: "new_graduate",
-  country: "CA",
-  city: "Montreal",
   purposes: ["find_mentor", "find_jobs"],
   username: "Amina_R",
   headline: "New grad nurse",
@@ -87,14 +85,13 @@ describe("completeOnboarding", () => {
     ]);
     expect(calls[0].payload).toEqual({
       purposes: ["find_mentor", "find_jobs"],
-      city: "Montreal",
     });
     expect(calls[1].payload).toMatchObject({
       username: "amina_r",
       member_type: "recent_graduate",
-      country: "CA",
       onboarding_completed: true,
     });
+    expect(calls[1].payload).not.toHaveProperty("country");
   });
 
   it("records the member's acceptance of the policies for their own id once onboarding succeeds", async () => {
@@ -141,7 +138,7 @@ describe("completeOnboarding", () => {
   it("returns the member to the step that owns an invalid field", async () => {
     const state = await completeOnboarding(
       idle,
-      makeFormData({ ...form, username: "no", country: "" }),
+      makeFormData({ ...form, username: "no", careerStage: "" }),
     );
     expect(state.fieldErrors?.username).toBeDefined();
     expect(state.step).toBe(2);

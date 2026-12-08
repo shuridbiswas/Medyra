@@ -24,7 +24,6 @@ export const basicsSchema = z.object({
   headline: requiredText("headline", 120).pipe(
     z.string().min(3, "Use at least 3 characters."),
   ),
-  locationLabel: optionalText(80),
   memberType: z.enum(values(MEMBER_TYPES), { error: "Choose your role." }),
   fields: z
     .array(z.enum(values(FIELDS)))

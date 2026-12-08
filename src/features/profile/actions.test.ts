@@ -37,7 +37,6 @@ const basics = {
   firstName: "Amina",
   lastName: "Rahman",
   headline: "Psychology student",
-  locationLabel: "Montreal, QC",
   memberType: "undergraduate_student",
   fields: ["psychology"],
   institution: "University of Montreal",
@@ -165,7 +164,6 @@ describe("profile updates", () => {
     });
     expect(db.writes()[0].payload).toMatchObject({
       first_name: "Amina",
-      location_label: "Montreal, QC",
       member_type: "undergraduate_student",
       fields: ["psychology"],
       specialty: null,
@@ -190,12 +188,13 @@ describe("profile updates", () => {
     expect(db.writes()).toHaveLength(0);
   });
 
-  it("allows clearing optional fields and keeps the location optional", async () => {
+  it("allows clearing optional fields and never writes a location", async () => {
     await actions.updateBasics(
       idle,
-      makeFormData({ ...basics, locationLabel: "" }),
+      makeFormData({ ...basics, locationLabel: "Somewhere", country: "CA" }),
     );
-    expect(db.writes()[0].payload).toMatchObject({ location_label: null });
+    expect(db.writes()[0].payload).not.toHaveProperty("location_label");
+    expect(db.writes()[0].payload).not.toHaveProperty("country");
     await actions.updateAbout(
       idle,
       makeFormData({ bio: "", professionalJourney: "", careerAspirations: "" }),

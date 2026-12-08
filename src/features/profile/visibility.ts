@@ -17,7 +17,6 @@ export const PUBLIC_PROFILE_FIELDS = [
   "bio",
   "avatar_path",
   "cover_path",
-  "location_label",
   "professional_journey",
   "career_aspirations",
   "looking_for_mentorship",
@@ -28,7 +27,6 @@ export const PUBLIC_PROFILE_FIELDS = [
   "qualification",
   "specialty",
   "career_stage",
-  "country",
   "profile_visibility",
   "created_at",
 ] as const;
@@ -46,7 +44,7 @@ export function toPublicProfile(row: ProfileRow): PublicProfile {
 
 /**
  * When a member limits their details to connections, everyone else sees the identity card only
- * (name, username, photo, headline, role, fields, country). The long-form text is blanked here;
+ * (name, username, photo, headline, role, fields). The long-form text is blanked here;
  * education, experience and skills are hidden by the database itself.
  */
 export function restrictToCard(profile: PublicProfile): PublicProfile {
@@ -58,7 +56,6 @@ export function restrictToCard(profile: PublicProfile): PublicProfile {
     institution: null,
     qualification: null,
     specialty: null,
-    location_label: null,
   };
 }
 

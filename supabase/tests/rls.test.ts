@@ -175,6 +175,14 @@ describe("constraints", () => {
       /completed_requires_essentials/,
     );
   });
+
+  it("completes onboarding without a country", async () => {
+    const check = (await db.query<{ def: string }>(
+      "select pg_get_constraintdef(oid) as def from pg_constraint where conname = 'profiles_completed_requires_essentials'",
+    )).rows[0].def;
+    expect(check).toContain("career_stage");
+    expect(check).not.toContain("country");
+  });
 });
 
 describe("profile system (Phase 3)", () => {

@@ -171,8 +171,6 @@ describe("MemberCard", () => {
     institution: "McGill University",
     specialty: null,
     fields: ["social_work", "public_health", "nursing"],
-    country: "CA",
-    location_label: "Montreal",
     open_to_mentor: true,
     looking_for_mentorship: false,
   };
@@ -184,7 +182,6 @@ describe("MemberCard", () => {
     expect(screen.getByText("Not Verified")).toBeInTheDocument();
     expect(screen.getByText("Social work student")).toBeInTheDocument();
     expect(screen.getByText("Graduate student · McGill University")).toBeInTheDocument();
-    expect(screen.getByText("Montreal, Canada")).toBeInTheDocument();
     expect(screen.getByText("Open to mentoring")).toBeInTheDocument();
   });
 

@@ -33,8 +33,6 @@ describe("parseDirectoryParams", () => {
         group: "researcher",
         field: "medicine",
         institution: "McGill",
-        country: "CA",
-        region: "Montreal",
         mentorship: "seeking",
         page: "2",
       }),
@@ -43,8 +41,6 @@ describe("parseDirectoryParams", () => {
       group: "researcher",
       field: "medicine",
       institution: "McGill",
-      country: "CA",
-      region: "Montreal",
       mentorship: "seeking",
       page: 2,
     });
@@ -54,14 +50,12 @@ describe("parseDirectoryParams", () => {
     const parsed = parseDirectoryParams({
       group: "wizard",
       field: "alchemy",
-      country: "Canada",
       mentorship: "maybe",
       page: "abc",
     });
     expect(parsed).toMatchObject({ page: 1 });
     expect(parsed.group).toBeUndefined();
     expect(parsed.field).toBeUndefined();
-    expect(parsed.country).toBeUndefined();
     expect(parsed.mentorship).toBeUndefined();
     expect(hasActiveFilters(parsed)).toBe(false);
   });

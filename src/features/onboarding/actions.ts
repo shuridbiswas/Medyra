@@ -37,8 +37,6 @@ export async function completeOnboarding(
     qualification: str(formData, "qualification"),
     specialty: str(formData, "specialty"),
     careerStage: str(formData, "careerStage"),
-    country: str(formData, "country"),
-    city: str(formData, "city"),
     purposes: strings(formData, "purposes"),
     username: str(formData, "username"),
     headline: str(formData, "headline"),
@@ -89,7 +87,7 @@ export async function completeOnboarding(
 
   const { error: prefsError } = await supabase
     .from("onboarding_preferences")
-    .update({ purposes: input.purposes, city: input.city ?? null })
+    .update({ purposes: input.purposes })
     .eq("user_id", user.id);
 
   if (prefsError) {
@@ -110,7 +108,6 @@ export async function completeOnboarding(
       qualification: input.qualification,
       specialty: input.specialty ?? null,
       career_stage: input.careerStage,
-      country: input.country,
       ...(avatarPath ? { avatar_path: avatarPath } : {}),
       onboarding_completed: true,
     })

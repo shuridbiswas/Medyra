@@ -26,8 +26,6 @@ import {
   uploadCover,
 } from "@/features/profile/actions";
 import {
-  AVATAR_MAX_BYTES,
-  COVER_MAX_BYTES,
   SKILL_LIMITS,
 } from "@/features/profile/schemas";
 
@@ -126,7 +124,6 @@ async function EditContent() {
               shape="cover"
               currentSrc={coverUrl(profile.cover_path)}
               fallback="No cover image"
-              maxMb={COVER_MAX_BYTES / (1024 * 1024)}
               upload={uploadCover}
               remove={removeCover}
             />
@@ -136,7 +133,6 @@ async function EditContent() {
               shape="avatar"
               currentSrc={avatarUrl(profile.avatar_path)}
               fallback="No photo"
-              maxMb={AVATAR_MAX_BYTES / (1024 * 1024)}
               upload={uploadAvatar}
               remove={removeAvatar}
             />
@@ -154,7 +150,6 @@ async function EditContent() {
               firstName: profile.first_name,
               lastName: profile.last_name,
               headline: profile.headline ?? "",
-              locationLabel: profile.location_label ?? "",
               memberType: profile.member_type ?? "",
               fields: profile.fields,
               institution: profile.institution ?? "",

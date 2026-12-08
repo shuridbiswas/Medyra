@@ -11,8 +11,7 @@ import {
 import {
   formatMonthRange,
   formatYearRange,
-  generalLocation,
-} from "@/features/profile/format";
+  } from "@/features/profile/format";
 import {
   PUBLIC_PROFILE_FIELDS,
   toPublicProfile,
@@ -137,12 +136,11 @@ describe("tags and basics", () => {
     );
   });
 
-  it("requires the essentials but not the location", () => {
+  it("accepts a profile with only the essentials", () => {
     const ok = basicsSchema.safeParse({
       firstName: "A",
       lastName: "B",
       headline: "Student nurse",
-      locationLabel: "",
       memberType: "other",
       fields: ["nursing"],
       institution: "X",
@@ -154,7 +152,7 @@ describe("tags and basics", () => {
   });
 });
 
-describe("date and location formatting", () => {
+describe("date formatting", () => {
   it("formats without timezone shifts", () => {
     expect(formatMonthRange("2024-05-01", null, true)).toBe(
       "May 2024 to Present",
@@ -164,12 +162,6 @@ describe("date and location formatting", () => {
     );
     expect(formatYearRange(2022, null, true)).toBe("2022 to Present");
     expect(formatYearRange(null, null, false)).toBeNull();
-  });
-
-  it("shows only a general location", () => {
-    expect(generalLocation("Montreal, QC", "CA")).toBe("Montreal, QC, Canada");
-    expect(generalLocation(null, "CA")).toBe("Canada");
-    expect(generalLocation(null, null)).toBeNull();
   });
 });
 

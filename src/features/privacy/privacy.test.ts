@@ -229,8 +229,8 @@ describe("profile visibility", () => {
 
   it("shows only the identity card to people who are not connected", () => {
     const card = visibility.restrictToCard(profile);
-    expect(card).toMatchObject({ first_name: "Amina", headline: "Student", fields: ["nursing"], country: "CA", open_to_mentor: true });
-    for (const hidden of ["bio", "professional_journey", "career_aspirations", "institution", "qualification", "specialty", "location_label"] as const) {
+    expect(card).toMatchObject({ first_name: "Amina", headline: "Student", fields: ["nursing"], open_to_mentor: true });
+    for (const hidden of ["bio", "professional_journey", "career_aspirations", "institution", "qualification", "specialty"] as const) {
       expect(card[hidden]).toBeNull();
     }
     expect(JSON.stringify(card)).not.toMatch(/Private bio|Journey|Goals/);

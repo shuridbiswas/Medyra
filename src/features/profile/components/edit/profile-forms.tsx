@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Field, SelectField, TextAreaField } from "@/components/forms/fields";
+import { InstitutionField } from "@/components/forms/institution-field";
 import {
   FormStatus,
   SaveBar,
@@ -22,7 +23,6 @@ export type BasicsValues = {
   firstName: string;
   lastName: string;
   headline: string;
-  locationLabel: string;
   memberType: string;
   fields: string[];
   institution: string;
@@ -40,6 +40,8 @@ export function BasicsForm({
 }) {
   const [state, action] = useActionState(updateBasics, idleState);
   const [fields, setFields] = useState(initial.fields);
+  const [memberType, setMemberType] = useState(initial.memberType);
+  const [institution, setInstitution] = useState(initial.institution);
   const e = state.fieldErrors ?? {};
 
   const toggle = (value: string) =>
@@ -81,7 +83,8 @@ export function BasicsForm({
       <SelectField
         label="I am a…"
         name="memberType"
-        defaultValue={initial.memberType}
+        value={memberType}
+        onChange={setMemberType}
         options={MEMBER_TYPES}
         error={e.memberType?.[0]}
       />
@@ -114,11 +117,11 @@ export function BasicsForm({
         ) : null}
       </fieldset>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field
-          label="Institution or organization"
+        <InstitutionField
           name="institution"
-          autoComplete="organization"
-          defaultValue={initial.institution}
+          memberType={memberType}
+          value={institution}
+          onChange={setInstitution}
           error={e.institution?.[0]}
         />
         <Field
@@ -144,15 +147,6 @@ export function BasicsForm({
           error={e.careerStage?.[0]}
         />
       </div>
-      <Field
-        label="Location to show"
-        name="locationLabel"
-        optional
-        maxLength={80}
-        defaultValue={initial.locationLabel}
-        hint="A city or region only, for example “Montreal, QC”. Never an address. Leave blank to show only your country."
-        error={e.locationLabel?.[0]}
-      />
       <SaveBar cancelHref={cancelHref} />
     </form>
   );

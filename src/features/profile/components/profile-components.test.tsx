@@ -22,7 +22,6 @@ const profile: PublicProfile = {
   bio: null,
   avatar_path: null,
   cover_path: null,
-  location_label: "Montreal, QC",
   professional_journey: null,
   career_aspirations: null,
   looking_for_mentorship: false,
@@ -33,7 +32,6 @@ const profile: PublicProfile = {
   qualification: "BSc Psychology",
   specialty: null,
   career_stage: "student",
-  country: "CA",
   profile_visibility: "members",
   created_at: "2026-01-01",
 };
@@ -83,7 +81,7 @@ describe("ProfileHeader", () => {
     );
     expect(screen.getByRole("heading", { level: 1, name: "Amina Rahman" })).toBeInTheDocument();
     expect(screen.getByText("@amina_r")).toBeInTheDocument();
-    expect(screen.getByText("Montreal, QC, Canada")).toBeInTheDocument();
+    expect(screen.queryByText(/Canada/)).toBeNull();
     expect(screen.getByText("Student")).toBeInTheDocument();
     expect(screen.getByText("BSc Psychology at University of Montreal")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /edit profile/i })).toHaveAttribute(
@@ -109,12 +107,10 @@ describe("ProfileHeader", () => {
     expect(screen.getByText("Not Verified")).toBeInTheDocument();
   });
 
-  it("copes with an incomplete profile (no headline, location or photo)", () => {
+  it("copes with an incomplete profile (no headline or photo)", () => {
     const sparse = {
       ...profile,
       headline: null,
-      location_label: null,
-      country: null,
       fields: [],
       institution: null,
       qualification: null,
