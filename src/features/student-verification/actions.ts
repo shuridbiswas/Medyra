@@ -177,7 +177,8 @@ export async function uploadEvidence(formData: FormData): Promise<void> {
 
   const supabase = await db();
   const path = `${user.id}/${requestId}/${randomUUID()}.${inspected.ext}`;
-  const upload = await supabase.storage.from(EVIDENCE_BUCKET).upload(path, bytes, { contentType: inspected.mime, upsert: false });
+  // Documents must not be cached: a deleted file would otherwise still be served for an hour.
+  const upload = await supabase.storage.from(EVIDENCE_BUCKET).upload(path, bytes, { contentType: inspected.mime, upsert: false, cacheControl: "0" });
   if (upload.error) {
     reportError("student_verification.upload", upload.error);
     back(requestId, lang, "error", lang === "fr" ? "Le fichier n'a pas pu être enregistré. Vérifiez que la demande attend une preuve." : "The file couldn't be saved. Check that the request is waiting for evidence.");
@@ -242,7 +243,38 @@ export async function withdrawVerification(formData: FormData): Promise<void> {
   const requestId = requestField(formData);
   await guard(lang, requestId);
   if (!requestId) back(null, lang, "error", friendlyDbError(null));
-  const { error } = await (await db()).rpc("withdraw_student_verification", { p_request: requestId });
+  const supabase = await db();
+  const { error } = await supabase.rpc("withdraw_student_verification", { p_request: requestId });
   if (error) back(requestId, lang, "error", friendlyDbError(error));
-  back(requestId, lang, "notice", lang === "fr" ? "Demande retirée." : "Request withdrawn.");
+  if (await deleteWithdrawnEvidence(supabase, requestId)) {
+    back(requestId, lang, "notice", lang === "fr" ? "Demande retirée. Tout ce que vous aviez joint a été supprimé." : "Request withdrawn. Anything you attached has been deleted.");
+  }
+  back(requestId, lang, "notice", lang === "fr" ? "Demande retirée. Vos fichiers n'ont pas pu être supprimés immédiatement." : "Request withdrawn. Your files could not be deleted right away.");
+}
+
+/** True once nothing attached to this withdrawn request is still stored. */
+async function deleteWithdrawnEvidence(supabase: Awaited<ReturnType<typeof db>>, requestId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("student_verification_evidence")
+    .select("private_storage_path")
+    .eq("request_id", requestId)
+    .is("deleted_at", null);
+  if (error) {
+    reportError("student_verification.withdraw_list", error);
+    return false;
+  }
+  const paths = ((data ?? []) as { private_storage_path: string | null }[])
+    .map((r) => r.private_storage_path)
+    .filter((p): p is string => Boolean(p));
+  if (paths.length > 0) {
+    const removed = await supabase.storage.from(EVIDENCE_BUCKET).remove(paths);
+    if (removed.error) reportError("student_verification.withdraw_remove", removed.error);
+  }
+  // Storage reports no error for files it refused to remove, so the database decides what is gone.
+  const left = await supabase.rpc("clear_withdrawn_evidence", { p_request: requestId });
+  if (left.error) {
+    reportError("student_verification.withdraw_clear", left.error);
+    return false;
+  }
+  return Number(left.data ?? 0) === 0;
 }

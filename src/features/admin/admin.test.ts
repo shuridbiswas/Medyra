@@ -201,6 +201,17 @@ describe("other staff actions", () => {
     expect(await actions.executeDeletion(REPORT)).toEqual({ ok: false, error: "The cooling-off period has not ended." });
   });
 
+  it("removes the deleted member's files, and says so when some remain", async () => {
+    db = makeDb((op) => (op.table === "storage_deletions" ? { data: [{ bucket_id: "avatars", name: "u/a.png" }] } : undefined));
+    rpc.mockImplementation(async (name: string) => ({ data: name === "clear_storage_deletions" ? 0 : null, error: null }));
+    expect(await actions.executeDeletion(REPORT)).toEqual({ ok: true });
+    expect(db.client.storage.from).toHaveBeenCalledWith("avatars");
+    expect(db.storage.remove).toHaveBeenCalledWith(["u/a.png"]);
+
+    rpc.mockImplementation(async (name: string) => ({ data: name === "clear_storage_deletions" ? 1 : null, error: null }));
+    expect(await actions.executeDeletion(REPORT)).toMatchObject({ ok: false, error: expect.stringMatching(/may still be stored/) });
+  });
+
   it("changes retention only within sensible limits", async () => {
     expect((await actions.setRetention(idle, makeFormData({ key: "audit_logs", days: "900" }))).status).toBe("success");
     expect(rpc).toHaveBeenCalledWith("set_retention_days", { p_key: "audit_logs", p_days: 900 });

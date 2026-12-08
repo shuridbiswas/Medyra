@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth/session";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { reportError } from "@/lib/monitoring/report";
+import { removeQueuedFiles } from "@/lib/storage-cleanup";
 import {
   appealDecisionSchema,
   idSchema,
@@ -147,6 +148,13 @@ export async function executeDeletion(requestId: string): Promise<{ ok: boolean;
   if (error) {
     reportError("admin.execute_deletion", error);
     return { ok: false, error: friendly(error) };
+  }
+  if ((await removeQueuedFiles(supabase)) !== 0) {
+    // No refresh: it would remove this row, and the warning with it.
+    return {
+      ok: false,
+      error: "The account was deleted, but some of its files may still be stored. Use “Delete files that are due” on the student verifications page.",
+    };
   }
   refresh();
   return { ok: true };

@@ -11,6 +11,7 @@ import { reportError } from "@/lib/monitoring/report";
 import { sendToAddress } from "@/lib/email/send";
 import { verificationNoticeEmail, type VerificationNotice } from "@/lib/email/templates";
 import { EVIDENCE_BUCKET, inspectEvidence } from "@/features/student-verification/evidence";
+import { removeQueuedFiles } from "@/lib/storage-cleanup";
 import { bindingHash, isVerificationHashConfigured } from "@/features/student-verification/crypto";
 import { friendlyDbError } from "@/features/student-verification/errors";
 
@@ -265,7 +266,7 @@ export async function runExpiry(): Promise<void> {
   done(null, "notice", `Expiry run finished: ${String(data ?? 0)} credential(s) expired.`, "audit");
 }
 
-/** Deletes evidence whose retention time is up from Storage, then clears the database record. */
+/** Deletes the files that are due from Storage, then clears their records. */
 export async function purgeDueEvidence(): Promise<void> {
   await guard(null);
   const supabase = await db();
@@ -282,5 +283,10 @@ export async function purgeDueEvidence(): Promise<void> {
   }
   const cleared = await supabase.rpc("mark_evidence_deleted", { p_ids: rows.map((r) => r.id) });
   if (cleared.error) done(null, "error", friendlyDbError(cleared.error), "audit");
-  done(null, "notice", `Deleted ${rows.length} item(s) past their retention date.`, "audit");
+  const deleted = Number(cleared.data ?? 0);
+  const queued = await removeQueuedFiles(supabase);
+  if (deleted < rows.length || queued !== 0) {
+    done(null, "error", `Deleted ${deleted} item(s) that were due, but some files may still be stored. Try again.`, "audit");
+  }
+  done(null, "notice", `Deleted ${deleted} item(s) that were due. No files from deleted accounts remain.`, "audit");
 }
