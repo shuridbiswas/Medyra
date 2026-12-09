@@ -159,6 +159,7 @@ export async function createHarness() {
       delete from public.student_verification_requests;
       delete from public.verification_audit_log;
       delete from public.academic_programs;
+      delete from public.organization_requests;
       update public.academic_institutions set email_domains = '{}', email_domains_status = 'unconfirmed';
       alter table public.verification_review_events enable trigger verification_events_append_only;
       alter table public.verification_audit_log enable trigger verification_audit_append_only;

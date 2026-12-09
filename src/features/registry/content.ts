@@ -94,8 +94,8 @@ export const DECLINE_REASON_LABEL: Record<DeclineReason, Pair> = {
 export const t = {
   title: { en: "My organization is not listed", fr: "Mon organisme n'est pas répertorié" },
   intro: {
-    en: "If your school, employer or professional order is not in our list, tell us its name. A person will look at it. This route is open to everyone, and you can still use a manual route in the meantime.",
-    fr: "Si votre établissement, votre employeur ou votre ordre professionnel ne figure pas dans notre liste, dites-nous son nom. Une personne l'examinera. Cette voie est ouverte à tous, et vous pouvez entre-temps utiliser une voie manuelle.",
+    en: "If your school, employer or professional order is not in our list, tell us its name. A person will look at it. This route is open to everyone who is signed in and has finished joining Medyra, and you can still use a manual route in the meantime.",
+    fr: "Si votre établissement, votre employeur ou votre ordre professionnel ne figure pas dans notre liste, dites-nous son nom. Une personne l'examinera. Cette voie est ouverte à tous les membres connectés qui ont terminé leur inscription à Medyra, et vous pouvez entre-temps utiliser une voie manuelle.",
   },
   notVerification: {
     en: "Suggesting an organization is not a verification and gives you nothing on your profile. Medyra does not have an agreement with every organization. Do not send documents, ID numbers, addresses or personal details here: the form only takes a name, a type and a public website.",
@@ -118,6 +118,9 @@ export const t = {
   fieldsError: { en: "Please check the form fields.", fr: "Vérifiez les champs du formulaire." },
   sentOn: { en: "Sent", fr: "Envoyée" },
   reason: { en: "Reason", fr: "Raison" },
+  // Shown when a status or type has no label yet (a later version may add some), so the page never fails.
+  unknownKind: { en: "Organization", fr: "Organisme" },
+  unknownStatus: { en: "Being reviewed", fr: "En cours d'examen" },
 } satisfies Record<string, Pair>;
 
 /** Every string a member can see on these pages, for the language-parity and wording tests. */
