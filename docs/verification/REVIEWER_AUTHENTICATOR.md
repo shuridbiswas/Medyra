@@ -41,7 +41,7 @@ requirement on failed there until `20261114000003`, and has not been confirmed s
 
 ## What reviews protect once required
 
-The database refuses these unless the sign-in has passed the app (`aal2`):
+The database refuses these unless the sign-in has passed the app (`aal2`) **and** the app's server recorded that this session passed its second step (migration `20261116000001`; the record lasts 12 hours, then sign in again):
 
 - every reviewer action (start review, inspect, validate, approve, reject, ask for more, revoke, expiry, purge, provider results);
 - opening or deleting another member's evidence file;
@@ -52,7 +52,9 @@ The database refuses these unless the sign-in has passed the app (`aal2`):
 
 - Reports, member suspension, account deletion and other administrator work.
 - An administrator can still read request, credential, event, attempt and audit rows without the app.
-- An administrator account with no app yet: whoever knows its password could add their own app. Set one up first.
+- An administrator account with no app yet: whoever knows its password could add their own app and reach `aal2`, but now the database also needs the server's record of the emailed or app code, which a password holder cannot create (it needs the server-only `VERIFICATION_WRITER_KEY`). Set an app up anyway.
+- **Needs `VERIFICATION_WRITER_KEY` on the server.** Without it no record is made, so with the requirement on every reviewer function stays closed, and the requirement cannot be switched on. Recovery is still the SQL line above.
+- After applying `20261116000001` while the requirement is already on, reviewers must sign out and in once so a record exists for their session.
 - It is asked once per sign-in, not again before each decision. Sign out when you finish.
 
 ## Turning it on

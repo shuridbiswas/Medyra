@@ -204,6 +204,8 @@ describe("document analysis feeding the existing review", () => {
     await h.asUser(admin);
     await h.db.query("select public.claim_student_verification($1)", [r]);
     await h.asOwner();
+    // The uploaded file is in storage, as it is when a member really adds one.
+    await h.db.query("insert into storage.objects (bucket_id, name) values ('student-verification-evidence', $1)", [`${alice}/${r}/file.pdf`]);
     const e = (await h.rows<{ id: string }>("select id from public.student_verification_evidence where request_id = $1", [r]))[0].id;
     return { r, e };
   }
@@ -314,6 +316,7 @@ describe("document analysis feeding the existing review", () => {
     await h.asUser(admin);
     await h.db.query("select public.claim_student_verification($1)", [r]);
     await h.asOwner();
+    await h.db.query("insert into storage.objects (bucket_id, name) values ('student-verification-evidence', $1)", [`${alice}/${r}/file.pdf`]);
     const e = (await h.rows<{ id: string }>("select id from public.student_verification_evidence where request_id = $1", [r]))[0].id;
     const i = await inst();
     await h.asUser(null);

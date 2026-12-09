@@ -10,6 +10,9 @@ const { alice, bob, admin } = ids;
 const BUCKET = "student-verification-evidence";
 const CONSENT = "student-verification-2026-11-draft";
 const NEEDS_APP = /authenticator app/;
+// The app's server records that a session passed the second step, with a server-only key.
+const SESSION = "session-admin-0001";
+const WRITER_KEY = "test-writer-key-0123456789-0123456789";
 
 beforeAll(async () => {
   h = await createHarness();
@@ -18,6 +21,10 @@ beforeEach(async () => {
   await h.reset();
   await h.asOwner();
   await h.db.exec("delete from storage.objects; update private.reviewer_security set mfa_required = false where id");
+  await h.db.query(
+    "insert into public.verification_writer_keys (key_hash, label) values (encode(sha256(convert_to($1, 'UTF8')), 'hex'), 'test') on conflict do nothing",
+    [WRITER_KEY],
+  );
 });
 afterAll(async () => {
   await h.db.close();
@@ -40,8 +47,13 @@ async function claimed() {
   return { id, evidence };
 }
 
+const grantStepUp = async (session = SESSION, user: string = admin, key = WRITER_KEY) => {
+  await h.asUser(null);
+  return (await h.rows<{ ok: boolean }>("select public.record_reviewer_stepup($1, $2, $3) as ok", [key, user, session]))[0].ok;
+};
 const require = async (value: boolean) => {
-  await h.asUser(admin, "aal2");
+  await grantStepUp();
+  await h.asUser(admin, "aal2", SESSION);
   await h.db.query("select public.set_reviewer_mfa_required($1)", [value]);
 };
 const status = async () => (await h.rows<{ required: boolean; confirmed: boolean }>("select * from public.reviewer_security_status()"))[0];
@@ -65,7 +77,7 @@ describe("turning the requirement on and off", () => {
     await h.asUser(bob, "aal2");
     expect(await h.failure("select public.set_reviewer_mfa_required(false)")).toMatch(/Not allowed/);
     expect(await h.failure("select * from public.reviewer_security_status()")).toMatch(/Not allowed/);
-    await h.asUser(admin, "aal2");
+    await h.asUser(admin, "aal2", SESSION);
     expect(await h.failure("update private.reviewer_security set mfa_required = false")).toMatch(/permission denied/i);
     await h.asUser(null);
     expect(await h.failure("select public.set_reviewer_mfa_required(true)")).toMatch(/permission denied/i);
@@ -111,14 +123,14 @@ describe("while it is required, a password alone is not enough", () => {
     const analysis = "select 1 from public.document_program_analysis";
     await h.asUser(admin);
     expect(await count(analysis)).toBe(0);
-    await h.asUser(admin, "aal2");
+    await h.asUser(admin, "aal2", SESSION);
     expect(await count(analysis)).toBe(1);
     const files = "select 1 from storage.objects";
     const items = "select 1 from public.student_verification_evidence";
     const notes = "select 1 from public.verification_review_details";
     await h.asUser(admin);
     expect([await count(files), await count(items), await count(notes)]).toEqual([0, 0, 0]);
-    await h.asUser(admin, "aal2");
+    await h.asUser(admin, "aal2", SESSION);
     expect([await count(files), await count(items), await count(notes)]).toEqual([1, 1, 1]);
     await h.asUser(alice); // the member still sees their own, with no app
     expect([await count(files), await count(items)]).toEqual([1, 1]);
@@ -130,7 +142,7 @@ describe("while it is required, a password alone is not enough", () => {
     expect(await count("update public.verification_policy set max_lifespan_days = 700 returning 1")).toBe(0);
     expect(await count("update public.academic_institutions set name = name returning 1")).toBe(0);
     expect(await count("update public.verification_provider_configs set note = note returning 1")).toBe(0);
-    await h.asUser(admin, "aal2");
+    await h.asUser(admin, "aal2", SESSION);
     expect(await count("update public.verification_policy set max_lifespan_days = max_lifespan_days returning 1")).toBe(1);
     expect(await count("update public.academic_institutions set name = name returning 1")).toBeGreaterThan(0);
   });
@@ -138,8 +150,71 @@ describe("while it is required, a password alone is not enough", () => {
   it("lets the confirmed administrator work as before", async () => {
     const { evidence } = await claimed();
     await require(true);
-    await h.asUser(admin, "aal2");
+    await h.asUser(admin, "aal2", SESSION);
     expect(await h.failure("select public.set_evidence_scan($1, 'static_ok')", [evidence])).toBeNull();
     expect(await h.failure("select public.review_evidence($1, 'validated')", [evidence])).toBeNull();
+  });
+});
+
+describe("the second step the app verified is what the database checks", () => {
+  it("does not count a session that has aal2 but no recorded second step (an app enrolled by a password holder)", async () => {
+    const { id } = await claimed();
+    await require(true);
+    // Same administrator, a different session: aal2, but the app never vouched for it.
+    await h.asUser(admin, "aal2", "session-someone-else-1");
+    expect(await h.failure(`select public.claim_student_verification('${id}')`)).toMatch(NEEDS_APP);
+    expect(await h.failure(`select public.approve_verification('${id}', 'CURRENT_STUDENT', null)`)).toMatch(NEEDS_APP);
+    expect(await h.failure("select public.set_reviewer_mfa_required(false)")).toMatch(NEEDS_APP);
+  });
+
+  it("does not count a recorded second step without the authenticator app (aal1)", async () => {
+    const { evidence } = await claimed();
+    await require(true);
+    await h.asUser(admin, "aal1", SESSION);
+    expect(await h.failure("select public.set_evidence_scan($1, 'static_ok')", [evidence])).toMatch(NEEDS_APP);
+  });
+
+  it("cannot be switched on by a session the server did not vouch for", async () => {
+    await h.asUser(admin, "aal2", SESSION);
+    expect(await h.failure("select public.set_reviewer_mfa_required(true)")).toMatch(NEEDS_APP);
+    expect((await status()).confirmed).toBe(false);
+  });
+
+  it("stops counting after 12 hours", async () => {
+    await require(true);
+    await h.asOwner();
+    await h.db.query("update private.reviewer_stepups set granted_at = now() - interval '13 hours' where session_id = $1", [SESSION]);
+    await h.asUser(admin, "aal2", SESSION);
+    expect((await status()).confirmed).toBe(false);
+    expect(await h.failure("select public.expire_student_credentials()")).toMatch(NEEDS_APP);
+  });
+
+  it("is recorded only with the server's key, and only for administrators", async () => {
+    await h.asUser(null);
+    expect(await h.failure("select public.record_reviewer_stepup($1, $2, $3)", ["x".repeat(40), admin, SESSION])).toMatch(/Not allowed/);
+    expect(await grantStepUp("session-member-0001", bob)).toBe(false);
+    expect(await grantStepUp("short", admin)).toBe(false);
+    await h.asOwner();
+    expect(await count("select 1 from private.reviewer_stepups")).toBe(0);
+    expect(await grantStepUp()).toBe(true);
+    // A signed-in member cannot read or write the records directly.
+    await h.asUser(admin, "aal2", SESSION);
+    expect(await h.failure("select * from private.reviewer_stepups")).toMatch(/permission denied/i);
+    expect(await h.failure("insert into private.reviewer_stepups (session_id, user_id) values ('session-forged-1', gen_random_uuid())")).toMatch(/permission denied/i);
+  });
+
+  it("does not let another account take over a recorded session", async () => {
+    await grantStepUp();
+    await h.asOwner();
+    await h.db.query("insert into public.staff_roles (user_id, role) values ($1, 'admin')", [bob]);
+    expect(await grantStepUp(SESSION, bob)).toBe(true); // the call succeeds, but the record is not rewritten
+    await h.asOwner();
+    expect((await h.rows<{ user_id: string }>("select user_id from private.reviewer_stepups where session_id = $1", [SESSION]))[0].user_id).toBe(admin);
+  });
+
+  it("changes nothing while the requirement is off", async () => {
+    const { id } = await claimed();
+    await h.asUser(admin);
+    expect(await h.failure(`select public.claim_student_verification('${id}')`)).not.toMatch(NEEDS_APP);
   });
 });

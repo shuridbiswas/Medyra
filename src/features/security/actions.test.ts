@@ -23,6 +23,7 @@ let linkedApps: string[] = [];
 const sendToMember = vi.fn();
 const startChallenge = vi.fn(async (...args: unknown[]) => void args);
 const markVerified = vi.fn(async (...args: unknown[]) => void args);
+const recordStepUp = vi.fn(async (...args: unknown[]) => void args);
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: (url: string) => redirectMock(url) }));
@@ -40,6 +41,7 @@ vi.mock("@/lib/auth/trusted-device", () => ({
   forgetTrustedDevices: (...a: unknown[]) => forgetTrustedDevices(...a),
   trustDevice: (...a: unknown[]) => trustDevice(...a),
 }));
+vi.mock("@/features/verification/server/reviewer-stepup", () => ({ recordReviewerStepUp: (...a: unknown[]) => recordStepUp(...a) }));
 vi.mock("@/lib/auth/sign-in-app", () => ({ signInApps: () => linkedApps }));
 vi.mock("@/lib/rate-limit", () => ({ checkRateLimit: async () => limit }));
 vi.mock("@/lib/monitoring/report", () => ({ reportError: vi.fn() }));
@@ -161,6 +163,7 @@ describe("verifyEmailCode", () => {
     const target = await redirectOf(() => actions.verifyEmailCode(idle, form()));
     expect(target).toBe("/network");
     expect(markVerified).toHaveBeenCalledWith(ME, SESSION);
+    expect(recordStepUp).toHaveBeenCalledWith(ME, SESSION);
     expect(db.writes()).toHaveLength(0);
   });
 
@@ -174,6 +177,7 @@ describe("verifyEmailCode", () => {
     const result = await actions.verifyEmailCode(idle, form({ code: "000000" }));
     expect(result).toEqual({ status: "error", message: "That code didn't work. Check the newest email and try again." });
     expect(markVerified).not.toHaveBeenCalled();
+    expect(recordStepUp).not.toHaveBeenCalled();
     expect(db.writes()).toEqual([expect.objectContaining({ table: "two_factor_events", payload: { user_id: ME, kind: "failure" } })]);
   });
 
@@ -182,6 +186,7 @@ describe("verifyEmailCode", () => {
     const result = await actions.verifyEmailCode(idle, form());
     expect(result).toMatchObject({ status: "error", message: expect.stringMatching(/too many wrong codes/i) });
     expect(markVerified).not.toHaveBeenCalled();
+    expect(recordStepUp).not.toHaveBeenCalled();
   });
 
   it("explains an expired or missing challenge without counting it as a guess", async () => {
@@ -195,6 +200,7 @@ describe("verifyEmailCode", () => {
       expect((await actions.verifyEmailCode(idle, form({ code }))).status).toBe("error");
     }
     expect(markVerified).not.toHaveBeenCalled();
+    expect(recordStepUp).not.toHaveBeenCalled();
     expect(db.ops).toHaveLength(0);
   });
 
@@ -205,6 +211,7 @@ describe("verifyEmailCode", () => {
     db = makeDb((op) => (op.table === "two_factor_events" ? { error: { message: "boom" }, count: null } : undefined));
     expect((await actions.verifyEmailCode(idle, form())).status).toBe("error");
     expect(markVerified).not.toHaveBeenCalled();
+    expect(recordStepUp).not.toHaveBeenCalled();
   });
 });
 
@@ -250,6 +257,7 @@ describe("remembering a device", () => {
     await redirectOf(() => actions.verifyEmailCode(idle, code()));
     expect(trustDevice).not.toHaveBeenCalled();
     expect(markVerified).toHaveBeenCalledWith(ME, SESSION);
+    expect(recordStepUp).toHaveBeenCalledWith(ME, SESSION);
   });
 
   it("confirms for as long as the trust when the box is ticked, with the email code or the app", async () => {
@@ -283,12 +291,14 @@ describe("verifyAppCode", () => {
       { factorId: "app-2", code: "123456" },
     ]);
     expect(markVerified).toHaveBeenCalledWith(ME, SESSION);
+    expect(recordStepUp).toHaveBeenCalledWith(ME, SESSION);
   });
 
   it("records a wrong code once and confirms nothing", async () => {
     challengeAndVerify.mockResolvedValue({ error: { code: "mfa_verification_failed" } });
     expect(await submit("000000")).toMatchObject({ status: "error" });
     expect(markVerified).not.toHaveBeenCalled();
+    expect(recordStepUp).not.toHaveBeenCalled();
     expect(db.writes()).toEqual([expect.objectContaining({ payload: { user_id: ME, kind: "failure" } })]);
   });
 
@@ -304,5 +314,6 @@ describe("verifyAppCode", () => {
     expect(await submit("123456")).toMatchObject({ status: "error" });
     expect(challengeAndVerify).not.toHaveBeenCalled();
     expect(markVerified).not.toHaveBeenCalled();
+    expect(recordStepUp).not.toHaveBeenCalled();
   });
 });
