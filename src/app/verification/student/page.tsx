@@ -87,6 +87,7 @@ async function Content({ searchParams }: Props) {
           <Link href={`/verification/student/status${suffix}`} className="underline">{text(t.status, lang)}</Link>
           <Link href={`/verification/student/history${suffix}`} className="underline">{text(t.history, lang)}</Link>
           <Link href={`/verification/organization${suffix}`} className="underline">{text(notListed.link, lang)}</Link>
+          <Link href={`/verification/work-email${suffix}`} className="underline">{lang === "fr" ? "Courriel de travail" : "Work email"}</Link>
         </nav>
         <Banner notice={first(params.notice)} error={first(params.error)} />
         {body}

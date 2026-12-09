@@ -751,8 +751,11 @@ describe("privileges as the migrations really leave them", () => {
   };
 
   beforeAll(async () => {
-    before = await build((f) => f.startsWith("20261120000001") || f.startsWith("20261120000002"));
-    after = await build(() => false);
+    // Later migrations (work email) build on the registry, so they are left out of both databases: this
+    // block is about what the registry migrations alone change.
+    const later = (f: string) => f >= "20261130";
+    before = await build((f) => f.startsWith("20261120000001") || f.startsWith("20261120000002") || later(f));
+    after = await build(later);
   }, 240_000);
 
   it("changes no existing function's privileges (the per-function revoke touched nothing else)", () => {
