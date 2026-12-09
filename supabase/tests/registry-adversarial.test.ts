@@ -751,7 +751,7 @@ describe("privileges as the migrations really leave them", () => {
   };
 
   beforeAll(async () => {
-    before = await build((f) => f.startsWith("20261120000001") || f.startsWith("20261120000002"));
+    before = await build((f) => f.startsWith("2026112000000"));
     after = await build(() => false);
   }, 240_000);
 

@@ -55,10 +55,10 @@ export function MyOrganizationRequests({ requests, lang }: { requests: MyOrganiz
           <li key={r.id} className="rounded-xl border border-border bg-surface p-4 text-sm">
             <p className="font-medium text-maroon-900">{r.name}</p>
             <p className="text-xs text-muted-foreground">
-              {text(KIND_LABEL[r.kind], lang)} · {text(t.sentOn, lang)} {r.created_at.slice(0, 10)}
+              {text(r.kind in KIND_LABEL ? KIND_LABEL[r.kind] : t.unknownKind, lang)} · {text(t.sentOn, lang)} {r.created_at.slice(0, 10)}
             </p>
-            <p className="mt-2 font-medium">{text(REQUEST_STATUS_LABEL[r.status], lang)}</p>
-            <p className="text-muted-foreground">{text(REQUEST_STATUS_HELP[r.status], lang)}</p>
+            <p className="mt-2 font-medium">{text(r.status in REQUEST_STATUS_LABEL ? REQUEST_STATUS_LABEL[r.status] : t.unknownStatus, lang)}</p>
+            {r.status in REQUEST_STATUS_HELP ? <p className="text-muted-foreground">{text(REQUEST_STATUS_HELP[r.status], lang)}</p> : null}
             {r.status === "declined" && r.decline_reason && r.decline_reason in DECLINE_REASON_LABEL ? (
               <p className="mt-1">
                 <span className="text-muted-foreground">{text(t.reason, lang)}: </span>
