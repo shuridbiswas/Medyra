@@ -1,0 +1,16 @@
+{
+  "updated": "2026-12-09",
+  "base": "dev a457e2f",
+  "tasks": [
+    { "task_id": "W1-REGISTRY", "spec": ["T03", "U"], "status": "pending", "depends_on": [], "branch": null, "tester_report": null, "next_action": "launch writer" },
+    { "task_id": "W1-APPEALS", "spec": ["T08", "Q", "R"], "status": "pending", "depends_on": [], "branch": null, "tester_report": null, "next_action": "launch writer" },
+    { "task_id": "W1-JOBS", "spec": ["T09", "S", "T"], "status": "pending", "depends_on": [], "branch": null, "tester_report": null, "next_action": "launch writer" },
+    { "task_id": "W1-HARDEN", "spec": ["T02"], "status": "pending", "depends_on": [], "branch": null, "tester_report": null, "next_action": "launch writer" },
+    { "task_id": "W1-DOCS", "spec": ["16", "14"], "status": "pending", "depends_on": [], "branch": null, "tester_report": null, "next_action": "launch writer" },
+    { "task_id": "W2-WORKEMAIL", "spec": ["T04", "C"], "status": "pending", "depends_on": ["W1-REGISTRY"], "branch": null, "tester_report": null, "next_action": "wait for wave 1" },
+    { "task_id": "W2-EMPLOYMENT", "spec": ["T06", "F", "G", "J"], "status": "pending", "depends_on": ["W1-REGISTRY", "W1-APPEALS"], "branch": null, "tester_report": null, "next_action": "wait for wave 1" },
+    { "task_id": "W2-PROFESSIONAL", "spec": ["T07", "H", "I"], "status": "pending", "depends_on": ["W1-REGISTRY", "W1-APPEALS"], "branch": null, "tester_report": null, "next_action": "wait for wave 1" },
+    { "task_id": "W3-TRACE", "spec": ["T11", "16"], "status": "pending", "depends_on": ["W2-WORKEMAIL", "W2-EMPLOYMENT", "W2-PROFESSIONAL"], "branch": null, "tester_report": null, "next_action": "wait for wave 2" },
+    { "task_id": "T10-INTEGRATIONS", "spec": ["T10", "M", "N"], "status": "blocked", "depends_on": [], "branch": null, "tester_report": null, "next_action": "needs agreements and credentials; see blockers.md" }
+  ]
+}
