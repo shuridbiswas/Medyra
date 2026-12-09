@@ -11,7 +11,7 @@ export const publicUrl = z
   .string()
   .trim()
   .max(300)
-  .refine((v) => /^https:\/\/[^\s#@]+$/.test(v) && !/(token|secret|signature|password|passwd|apikey|api_key|access_key|sig)=/i.test(v), "Use a public https address.");
+  .refine((v) => /^https:\/\/[^\s\u0000-\u001f\u007f#@]+$/.test(v) && !/(token|secret|signature|password|passwd|apikey|api_key|access_key|sig)=/i.test(v), "Use a public https address.");
 const optionalUrl = z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), publicUrl.optional());
 
 export const uuid = z.string().uuid();

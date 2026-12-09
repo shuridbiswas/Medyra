@@ -39,7 +39,7 @@ create table public.organization_requests (
   )),
   constraint orq_website_public check (
     website is null or (
-      website like 'https://%' and char_length(website) <= 300 and website !~ '[[:space:]#]'
+      website like 'https://_%' and char_length(website) <= 300 and website !~ '[[:space:][:cntrl:]#]'
       and website !~ '^https://[^/]*@' and website !~* '(token|secret|signature|password|passwd|apikey|api_key|access_key|sig)='
     )
   ),
@@ -103,7 +103,7 @@ begin
   exception
     when unique_violation then
       raise exception 'You already suggested this organization. It is waiting for review.' using errcode = 'check_violation';
-    when check_violation then
+    when check_violation or not_null_violation then
       raise exception 'Check the form: a name of 3 to 200 characters without addresses or links, a kind from the list, and a public https website (optional).' using errcode = 'check_violation';
   end;
   insert into public.verification_audit_log (actor_id, action, target_type, target_id, metadata)
@@ -217,7 +217,7 @@ begin
         decline_reason = case when p_action = 'decline' then p_reason end,
         resolved_organization_id = target, resolved_by = me, resolved_at = now()
     where status = 'submitted'
-      and (id = p_request or (coalesce(p_apply_to_same_name, false) and name_key = r.name_key and kind = r.kind));
+      and (id = p_request or (coalesce(p_apply_to_same_name, false) and name_key = r.name_key and kind = r.kind and requester_id <> me));
   perform private.vaudit('registry.request_' || final_status, 'organization_request', p_request,
     jsonb_build_object('organization', target, 'reason', p_reason, 'same_name', coalesce(p_apply_to_same_name, false)));
   return target;
