@@ -306,6 +306,41 @@ Ce n'est pas vous? Ignorez ce courriel.`,
   };
 }
 
+/**
+ * The one-time code for confirming a work email. The organization's name comes from the registry (a person
+ * checked it), never from the member. It states what the code does and does not prove.
+ */
+export function workEmailCodeEmail(input: { code: string; minutes: number; organization: string }): EmailMessage {
+  const code = input.code.replace(/[^0-9]/g, "");
+  const org = escapeHtml(input.organization);
+  const codeBlock = `<p style="margin:0 0 16px;font-size:32px;font-weight:700;letter-spacing:6px;color:${MAROON};">${escapeHtml(code)}</p>`;
+  return {
+    subject: `Medyra work email code: ${code} / Code de courriel de travail : ${code}`,
+    html: layout({
+      preheader: `Your Medyra work email code is ${code}.`,
+      en: {
+        heading: "Confirm your work email",
+        body: `${p(`Enter this code in Medyra to show you can read mail at this ${org} address:`)}${codeBlock}${p(`It works for ${input.minutes} minutes and only once. Confirming an address does not verify your employment, job or title.`)}
+<p style="margin:0;">Not you? Ignore this email. Nothing happens unless the code is entered.</p>`,
+      },
+      fr: {
+        heading: "Confirmez votre courriel de travail",
+        body: `${p(`Saisissez ce code dans Medyra pour montrer que vous pouvez lire le courrier de cette adresse (${org}) :`)}${codeBlock}${p(`Il est valide ${input.minutes} minutes et une seule fois. Confirmer une adresse ne vérifie pas votre emploi, votre poste ni votre titre.`)}
+<p style="margin:0;">Ce n'est pas vous? Ignorez ce courriel. Il ne se passe rien tant que le code n'est pas saisi.</p>`,
+      },
+    }),
+    text: `Your Medyra work email code is ${code}. It works for ${input.minutes} minutes and only once. Confirming an address does not verify your employment, job or title.
+
+Not you? Ignore this email. Nothing happens unless the code is entered.
+
+---
+
+Votre code Medyra est ${code}. Il est valide ${input.minutes} minutes et une seule fois. Confirmer une adresse ne vérifie pas votre emploi, votre poste ni votre titre.
+
+Ce n'est pas vous? Ignorez ce courriel. Il ne se passe rien tant que le code n'est pas saisi.`,
+  };
+}
+
 export type VerificationNotice =
   | "received"
   | "email_confirmed"

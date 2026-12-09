@@ -331,6 +331,11 @@ describe("profile system (Phase 3)", () => {
       "student_verification_requests.email_verified_at",
       "institutional_email_challenges.email_domain",
       "institutional_email_challenges.email_hash",
+      // Work email keeps the same: a domain and a keyed hash, never an address, and no client can read either table.
+      "work_email_challenges.email_domain",
+      "work_email_challenges.email_hash",
+      "work_email_confirmations.email_domain",
+      "work_email_confirmations.email_hash",
     ]);
     expect(
       cols.rows.filter((c) => /email|password|token|secret/i.test(c.column_name) && !allowed.has(`${c.table_name}.${c.column_name}`)),

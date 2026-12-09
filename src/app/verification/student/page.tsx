@@ -9,6 +9,7 @@ import { getInstitution, getPolicy, getRequestDetail, listInstitutions } from "@
 import { Banner, RequestPanel, StartPanel } from "@/features/student-verification/components/wizard";
 import { MemberProviderPanel } from "@/features/verification/components/provider-panels";
 import { listAvailableProviders, listProviderAttempts } from "@/features/verification/queries";
+import { t as notListed } from "@/features/registry/content";
 
 export const metadata: Metadata = { title: "Student verification", robots: { index: false, follow: false } };
 
@@ -85,6 +86,8 @@ async function Content({ searchParams }: Props) {
           <Link href={`/verification/student${suffix}`} className="underline">{text(t.start, lang)}</Link>
           <Link href={`/verification/student/status${suffix}`} className="underline">{text(t.status, lang)}</Link>
           <Link href={`/verification/student/history${suffix}`} className="underline">{text(t.history, lang)}</Link>
+          <Link href={`/verification/organization${suffix}`} className="underline">{text(notListed.link, lang)}</Link>
+          <Link href={`/verification/work-email${suffix}`} className="underline">{lang === "fr" ? "Courriel de travail" : "Work email"}</Link>
         </nav>
         <Banner notice={first(params.notice)} error={first(params.error)} />
         {body}
