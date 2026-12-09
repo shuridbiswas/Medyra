@@ -116,6 +116,20 @@ describe("NotificationList", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/went wrong/);
   });
 
+  it("shows a verification notice as coming from no member, and opens the status page", async () => {
+    const user = userEvent.setup();
+    render(
+      <NotificationList
+        items={[item({ type: "verification_update", entity_type: "verification", entity_id: "r1", actor: null })]}
+      />,
+    );
+    expect(screen.queryByText("A member")).not.toBeInTheDocument();
+    expect(screen.queryByText("?")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /dismiss notification from student verification/i })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^student verification has an update for you/i }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/verification/student/status"));
+  });
+
   it("copes with a notification whose actor was removed", () => {
     render(<NotificationList items={[item({ actor: null })]} />);
     expect(screen.getByText("A member")).toBeInTheDocument();

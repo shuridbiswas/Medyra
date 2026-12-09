@@ -26,6 +26,7 @@ export type RateLimitPolicy =
   | "mentorship"
   | "search"
   | "verification"
+  | "documentAi"
   | "api"
   | "email";
 
@@ -47,6 +48,7 @@ export const RATE_LIMIT_POLICIES: Record<
   message: { limit: 40, window: "1 m", message: "You're sending messages quickly. Please wait a moment." },
   mentorship: { limit: 20, window: "10 m", message: "You're doing that quickly. Please wait a few minutes." },
   verification: { limit: 30, window: "10 m", message: "You're doing that quickly. Please wait a few minutes." },
+  documentAi: { limit: 20, window: "1 h", message: "That is a lot of AI checks. Please wait a while." },
   search: { limit: 30, window: "1 m", message: "Too many searches. Please wait a moment." },
   api: { limit: 120, window: "1 m", message: "Too many requests. Please wait a moment." },
   email: { limit: 5, window: "1 h", message: "Too many emails requested. Please try again later." },

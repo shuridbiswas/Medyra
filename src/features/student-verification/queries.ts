@@ -15,6 +15,7 @@ import type {
   ReviewDetails,
 } from "@/features/student-verification/types";
 import type { RequestStatus } from "@/features/student-verification/machine";
+import type { AnalysisRow } from "@/features/verification/documents/suggestion";
 
 /**
  * Reads for student verification. These tables are newer than the generated database types, so the
@@ -173,6 +174,27 @@ export async function listAdminRequests(tab: Exclude<AdminTabKey, "audit">): Pro
     return [];
   }
   return (data ?? []) as unknown as AdminRequest[];
+}
+
+/** AI reading results for a request. Staff-only by policy; empty if the table cannot be read. */
+export async function listDocumentAnalyses(requestId: string): Promise<AnalysisRow[]> {
+  const supabase = await db();
+  const { data, error } = await supabase
+    .from("document_program_analysis")
+    .select("id, evidence_id, document_type, language, claimed_status, term_start, term_end, matched_program_id, matched_institution_id, name_match, authenticity, ambiguity_flags, model_version, updated_at, program:academic_programs(official_name)")
+    .eq("request_id", requestId);
+  return error ? [] : ((data ?? []) as unknown as AnalysisRow[]);
+}
+
+/**
+ * The genuineness finding on each item. Read on its own so the review page still loads if the
+ * database does not have the column yet; null then, and the page hides the control.
+ */
+export async function listEvidenceAuthenticity(requestId: string): Promise<Map<string, string> | null> {
+  const supabase = await db();
+  const { data, error } = await supabase.from("student_verification_evidence").select("id, authenticity").eq("request_id", requestId);
+  if (error) return null;
+  return new Map(((data ?? []) as { id: string; authenticity: string }[]).map((r) => [r.id, r.authenticity]));
 }
 
 export async function getAdminDetail(id: string) {

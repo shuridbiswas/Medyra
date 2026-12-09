@@ -6,7 +6,10 @@ import { safeNextPath } from "@/lib/auth/redirect";
 import { mfaMode } from "@/lib/auth/mfa";
 import { signOut } from "@/features/auth/actions";
 import { AuthShell, FormSkeleton } from "@/features/auth/components/auth-shell";
-import { EmailCodeForm } from "@/features/security/components/code-forms";
+import { signInApps } from "@/lib/auth/sign-in-app";
+import { canTrustDevice } from "@/lib/auth/trusted-device";
+import { createClient } from "@/lib/supabase/server";
+import { AppCodeForm, EmailCodeForm } from "@/features/security/components/code-forms";
 
 export const metadata: Metadata = {
   title: "Confirm it's you",
@@ -18,8 +21,8 @@ type Props = { searchParams: Promise<{ next?: string | string[] }> };
 export default function MfaVerifyPage({ searchParams }: Props) {
   return (
     <AuthShell
-      title="Check your email"
-      subtitle="To keep Medyra safe, enter the 6-digit code we send to your email each time you sign in."
+      title="Confirm it's you"
+      subtitle="To keep Medyra safe, signing in is confirmed with a 6-digit code."
       footer={
         <form action={signOut} className="text-center">
           <button type="submit" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
@@ -43,5 +46,7 @@ async function VerifyContent({ searchParams }: Props) {
   if (mfaMode() === "off") redirect(next);
   const state = await getTwoFactorState(user.id);
   if (!state.configured || state.verified) redirect(next);
-  return <EmailCodeForm next={next} />;
+  const canTrust = await canTrustDevice(await createClient(), user.id);
+  const Form = signInApps(user).length > 0 ? AppCodeForm : EmailCodeForm;
+  return <Form next={next} canTrust={canTrust} />;
 }

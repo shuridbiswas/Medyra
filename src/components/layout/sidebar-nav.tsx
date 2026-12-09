@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ShieldAlert, Smartphone } from "lucide-react";
 import { appNav, isActivePath } from "@/features/home/nav";
+import { SETUP } from "@/features/setup/content";
+import type { SetupItem } from "@/features/setup/types";
 import { cn } from "@/lib/utils";
 
 /**
@@ -12,12 +15,16 @@ import { cn } from "@/lib/utils";
 export function SidebarNav({
   username,
   badges = {},
+  setup = [],
 }: {
   username: string | null;
   badges?: Record<string, React.ReactNode>;
+  /** Things the member still has to finish. While there are any, they stand out and the rest recedes. */
+  setup?: SetupItem[];
 }) {
   const pathname = usePathname();
   const items = appNav(username);
+  const receding = setup.length > 0;
 
   const render = (group: "primary" | "secondary") => (
     <ul className="space-y-1">
@@ -34,7 +41,9 @@ export function SidebarNav({
                   "flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-[0.95rem] font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
                   active
                     ? "bg-maroon-100/70 text-maroon-800"
-                    : "text-maroon-900/75 hover:bg-maroon-50 hover:text-maroon-900",
+                    : receding
+                      ? "text-muted-foreground hover:bg-maroon-50 hover:text-maroon-900"
+                      : "text-maroon-900/75 hover:bg-maroon-50 hover:text-maroon-900",
                 )}
               >
                 <Icon className="size-5" aria-hidden="true" />
@@ -55,6 +64,28 @@ export function SidebarNav({
 
   return (
     <nav aria-label="Sections" className="space-y-3">
+      {receding ? (
+        <div>
+          <p className="px-3.5 pb-1 text-xs font-semibold tracking-wide text-maroon-800 uppercase">{SETUP.menuTitle}</p>
+          <ul className="space-y-1">
+            {setup.map(({ key, label, href }) => {
+              const Icon = key === "authenticator" ? Smartphone : ShieldAlert;
+              return (
+                <li key={key}>
+                  <Link
+                    href={href}
+                    aria-current={isActivePath(pathname, href) ? "page" : undefined}
+                    className="flex min-h-11 items-center gap-3 rounded-xl border border-maroon-300 bg-maroon-100 px-3.5 text-[0.95rem] font-semibold text-maroon-900 transition-colors hover:bg-maroon-200/70 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  >
+                    <Icon className="size-5 text-maroon-700" aria-hidden="true" />
+                    {label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
       {render("primary")}
       <div className="border-t border-border pt-3">{render("secondary")}</div>
     </nav>

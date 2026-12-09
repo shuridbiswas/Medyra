@@ -27,6 +27,12 @@ vi.mock("@/lib/supabase/env", () => ({
   isSupabaseConfigured: () => configured,
   NOT_CONFIGURED_MESSAGE: "not configured",
 }));
+const applyTrustedDevice = vi.fn(async (...args: unknown[]) => void args);
+const forgetTrustedDevices = vi.fn(async (...args: unknown[]) => void args);
+vi.mock("@/lib/auth/trusted-device", () => ({
+  applyTrustedDevice: (...a: unknown[]) => applyTrustedDevice(...a),
+  forgetTrustedDevices: (...a: unknown[]) => forgetTrustedDevices(...a),
+}));
 const getUser = vi.fn();
 vi.mock("@/lib/auth/session", () => ({ getUser: () => getUser() }));
 
@@ -162,6 +168,18 @@ describe("signIn", () => {
     expect(cookieStore.delete).toHaveBeenCalledWith("medyra-session-only");
   });
 
+  it("lets a device the member chose to trust skip the code, checked right after the password", async () => {
+    supabase.auth.signInWithPassword.mockResolvedValueOnce({ data: { user: { id: "u1" } }, error: null } as never);
+    await redirectOf(() => actions.signIn(idle, makeFormData(login)));
+    expect(applyTrustedDevice).toHaveBeenCalledWith(supabase, "u1");
+  });
+
+  it("checks nothing when the password is wrong", async () => {
+    supabase = makeSupabase({ signIn: { code: "invalid_credentials", message: "Invalid login credentials" } });
+    await actions.signIn(idle, makeFormData(login));
+    expect(applyTrustedDevice).not.toHaveBeenCalled();
+  });
+
   it("makes the session browser-only when 'keep me signed in' is unticked", async () => {
     await redirectOf(() =>
       actions.signIn(idle, makeFormData({ ...login, remember: undefined })),
@@ -289,6 +307,8 @@ describe("password recovery", () => {
       password: "brand-new-pass1",
     });
     expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: "others" });
+    // A new password ends the 30-day skip on every device.
+    expect(forgetTrustedDevices).toHaveBeenCalledWith(supabase, "u1");
   });
 
   it("does not send a security notice when the password update fails", async () => {

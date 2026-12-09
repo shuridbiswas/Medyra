@@ -5,13 +5,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const actions = vi.hoisted(() => ({
   sendEmailCode: vi.fn(),
   verifyEmailCode: vi.fn(),
+  verifyAppCode: vi.fn(),
   reauthenticate: vi.fn(),
   signOutOtherDevices: vi.fn(),
   signOutEverywhere: vi.fn(),
 }));
 vi.mock("@/features/security/actions", () => actions);
 
-const { EmailCodeForm, ReauthForm } = await import("@/features/security/components/code-forms");
+const { AppCodeForm, EmailCodeForm, ReauthForm } = await import("@/features/security/components/code-forms");
+const { AuthenticatorCard } = await import("@/features/security/components/authenticator-card");
 const { SessionsPanel } = await import("@/features/security/components/sessions-panel");
 
 beforeEach(() => {
@@ -19,6 +21,43 @@ beforeEach(() => {
   actions.sendEmailCode.mockResolvedValue({ ok: true, sentTo: "a•••n@example.com", minutes: 10 });
   actions.verifyEmailCode.mockResolvedValue({ status: "idle" });
   actions.signOutOtherDevices.mockResolvedValue({ ok: true });
+});
+
+describe("AuthenticatorCard", () => {
+  it("leads to the page that sets up the app, and says which step sign-in uses", () => {
+    const view = render(<AuthenticatorCard linked={false} href="/settings/authenticator" />);
+    expect(screen.getByRole("link", { name: "Set up an authenticator app" })).toHaveAttribute("href", "/settings/authenticator");
+    expect(screen.getByText(/emails you a code/i)).toBeInTheDocument();
+    view.unmount();
+    render(<AuthenticatorCard linked href="/admin/security" />);
+    expect(screen.getByText(/asks for a code from your phone app/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Manage your authenticator app" })).toHaveAttribute("href", "/admin/security");
+  });
+});
+
+describe("remembering this device", () => {
+  it("is offered, unticked, only when the account may use it, on both code screens", async () => {
+    const view = render(<AppCodeForm canTrust />);
+    const box = screen.getByRole<HTMLInputElement>("checkbox", { name: /don't ask again on this device for 30 days/i });
+    expect(box.checked).toBe(false);
+    expect(box).toHaveAttribute("name", "trust");
+    view.unmount();
+    const emailed = render(<EmailCodeForm canTrust />);
+    expect(screen.getByRole("checkbox", { name: /for 30 days/i })).toBeInTheDocument();
+    emailed.unmount();
+    render(<AppCodeForm />);
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+});
+
+describe("AppCodeForm", () => {
+  it("emails nothing unless the member asks for an email instead", async () => {
+    render(<AppCodeForm next="/network" />);
+    expect(screen.getByLabelText(/6-digit code from the app/i)).toBeInTheDocument();
+    expect(actions.sendEmailCode).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: /email me a code instead/i }));
+    await waitFor(() => expect(actions.sendEmailCode).toHaveBeenCalledTimes(1));
+  });
 });
 
 describe("EmailCodeForm", () => {

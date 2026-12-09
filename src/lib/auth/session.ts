@@ -143,6 +143,13 @@ export function requireRecentAuth(user: Pick<User, "last_sign_in_at">, returnTo:
   if (!isRecentAuth(user)) redirect(`/reauth?next=${encodeURIComponent(returnTo)}`);
 }
 
+/** Whether this account has the admin role. Admin pages and actions use requireAdmin(), not this. */
+export const isAdmin = cache(async (userId: string): Promise<boolean> => {
+  const supabase = await createClient();
+  const { data } = await supabase.from("staff_roles").select("role").eq("user_id", userId).maybeSingle();
+  return data?.role === "admin";
+});
+
 /**
  * Administrators only. Anyone else gets a plain 404 (the admin area does not announce itself).
  * An administrator must always have confirmed this sign-in with an emailed code, whatever
@@ -150,17 +157,38 @@ export function requireRecentAuth(user: Pick<User, "last_sign_in_at">, returnTo:
  */
 export async function requireAdmin() {
   const { user, profile } = await requireMember();
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("staff_roles")
-    .select("role")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (data?.role !== "admin") notFound();
+  if (!(await isAdmin(user.id))) notFound();
 
   if (!isTwoFactorConfigured()) redirect("/settings/security?admin_2fa=unavailable");
   if (!(await getTwoFactorState(user.id)).verified) redirect("/mfa/verify");
   return { user, profile };
+}
+
+/**
+ * The database's own view of the authenticator-app requirement for verification reviews.
+ * `available` is false before the migration is applied, when nothing is required.
+ */
+export const getReviewerSecurity = cache(
+  async (): Promise<{ available: boolean; required: boolean; confirmed: boolean }> => {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("reviewer_security_status");
+    const row = Array.isArray(data) ? data[0] : null;
+    if (error || !row) return { available: false, required: false, confirmed: false };
+    return { available: true, required: row.required === true, confirmed: row.confirmed === true };
+  },
+);
+
+/**
+ * For pages that show verification evidence. The database enforces the requirement itself; this
+ * only sends the administrator to the code screen instead of showing them an empty page.
+ */
+export async function requireReviewer() {
+  const admin = await requireAdmin();
+  const security = await getReviewerSecurity();
+  if (security.required && !security.confirmed) {
+    redirect(`/admin/security?next=${encodeURIComponent("/admin/student-verifications")}`);
+  }
+  return admin;
 }
 
 export { avatarUrl, coverUrl, storageUrl } from "@/lib/storage-url";

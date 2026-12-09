@@ -229,6 +229,13 @@ Needs the two Phase 4A migrations applied, email delivery set up, and two accoun
 6. In Account security try "Sign out other devices" in a second browser window and confirm that window is signed out.
 7. Unset `TWO_FACTOR_SECRET` (or `MFA_ENFORCEMENT=off`) locally: no code is asked for, and `/admin` (for an administrator) shows the "email codes are not set up" notice instead of opening.
 
+**Authenticator app and "don't ask again" (needs migration `20261115000001`)**
+1. Signed in as A, every page shows "Sign in faster with an authenticator app" at the top and the sidebar has a highlighted "To do" group with the other entries greyed (still clickable).
+2. Open Settings, Account security, Authenticator app. Set one up (scan, enter the code). The reminder disappears.
+3. Sign out and in again: the code screen asks for the app code, nothing is emailed. "Email me a code instead" still works.
+4. Tick "Don't ask again on this device for 30 days" and confirm. Sign out and in: no code is asked for. Changing the password, or "Sign out other devices", makes it ask again.
+5. As an administrator the box is not shown, and the code is always asked for.
+
 **Reporting, muting, blocking**
 1. As B, press Report on one of A's posts, a comment, and A's profile. Pick a reason; send. Reporting the same item again is accepted silently; reporting your own content is refused.
 2. As A, Mute B on their profile: B's posts and comments disappear from A's feed and comment threads; B gets no hint. Unmute in Settings.

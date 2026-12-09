@@ -1,5 +1,7 @@
 # Email setup (Resend)
 
+> **Current guides (2026-12-09):** `docs/EMAIL_ARCHITECTURE.md` (who sends what, live DNS audit), `docs/RESEND_CONFIGURATION.md`, `docs/SUPABASE_SMTP_SETUP.md`, `docs/CLOUDFLARE_EMAIL_ROUTING.md`, `docs/EMAIL_TESTING.md`, `docs/EMAIL_TEMPLATES.md`. The sender is now `medyra.ca`; the older text below uses a `mail.` subdomain as an example.
+
 There are two kinds of email in Medyra, and **each is sent by exactly one system**:
 
 | Kind | Sent by | Examples |

@@ -6,6 +6,7 @@ const TABS = [
   { key: "reports", label: "Reports", href: "/admin/reports" },
   { key: "users", label: "Members", href: "/admin/users" },
   { key: "verification", label: "Student verification", href: "/admin/student-verifications" },
+  { key: "security", label: "Sign-in security", href: "/admin/security" },
 ] as const;
 
 export type AdminTab = (typeof TABS)[number]["key"];
@@ -13,7 +14,7 @@ export type AdminTab = (typeof TABS)[number]["key"];
 export function AdminNav({ current }: { current: AdminTab }) {
   return (
     <nav aria-label="Admin" className="border-b border-border">
-      <ul className="flex gap-1">
+      <ul className="flex flex-wrap gap-1">
         {TABS.map((t) => (
           <li key={t.key}>
             <Link

@@ -91,6 +91,15 @@ describe("describing notifications", () => {
     ).toBe("/network/connections");
   });
 
+  it("speaks about student verification without naming a member or claiming an outcome", () => {
+    const notice = item({ type: "verification_update", entity_type: "verification", entity_id: "r1", actor: null });
+    expect(format.notificationSubject(notice)).toBe("Student verification");
+    expect(format.describeAction("verification_update")).toBe("has an update for you");
+    expect(format.notificationHref(notice)).toBe("/verification/student/status");
+    expect(format.notificationSubject(item())).toBe("Sam Kowalski");
+    expect(format.notificationSubject(item({ actor: null }))).toBe("A member");
+  });
+
   it("has no way to include post or comment text", () => {
     // The item type carries ids and names only; the sentence is built from type and actor.
     const text = `${format.actorName(actor)} ${format.describeAction("post_comment")}`;

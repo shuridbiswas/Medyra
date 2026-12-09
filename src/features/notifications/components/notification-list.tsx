@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Bell, CheckCheck, X } from "lucide-react";
+import { Bell, CheckCheck, GraduationCap, X } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { MemberAvatar } from "@/components/member-avatar";
 import { RelativeTime } from "@/components/relative-time";
@@ -15,9 +15,9 @@ import {
   markNotificationRead,
 } from "@/features/notifications/actions";
 import {
-  actorName,
   describeAction,
   notificationHref,
+  notificationSubject,
   type NotificationItem,
 } from "@/features/notifications/format";
 import { cn } from "@/lib/utils";
@@ -107,7 +107,7 @@ export function NotificationList({ items }: { items: NotificationItem[] }) {
       <ul aria-label="Notifications" className="overflow-hidden rounded-2xl border border-border bg-surface">
         {visible.map((n) => {
           const unreadRow = !isRead(n);
-          const name = actorName(n.actor);
+          const name = notificationSubject(n);
           return (
             <li
               key={n.id}
@@ -116,11 +116,17 @@ export function NotificationList({ items }: { items: NotificationItem[] }) {
                 unreadRow && "bg-maroon-50/60",
               )}
             >
-              <MemberAvatar
-                name={n.actor?.first_name ?? "?"}
-                src={avatarUrl(n.actor?.avatar_path ?? null)}
-                className="size-10"
-              />
+              {n.type === "verification_update" ? (
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sand text-maroon-700">
+                  <GraduationCap className="size-5" aria-hidden="true" />
+                </span>
+              ) : (
+                <MemberAvatar
+                  name={n.actor?.first_name ?? "?"}
+                  src={avatarUrl(n.actor?.avatar_path ?? null)}
+                  className="size-10"
+                />
+              )}
               <button
                 type="button"
                 onClick={() => open(n)}

@@ -96,9 +96,10 @@ export async function isVerified(userId: string, sessionId: string, now = Date.n
   return Boolean(payload && payload.t === "v" && payload.u === userId && payload.s === sessionId && payload.e > now);
 }
 
-export async function markVerified(userId: string, sessionId: string): Promise<void> {
+/** `until` is set for a trusted device, whose sign-in stays confirmed for as long as the trust. */
+export async function markVerified(userId: string, sessionId: string, until?: number): Promise<void> {
   const jar = await cookies();
-  const seconds = VERIFIED_DAYS * 24 * 60 * 60;
+  const seconds = until ? Math.max(0, Math.floor((until - Date.now()) / 1000)) : VERIFIED_DAYS * 24 * 60 * 60;
   jar.set(VERIFIED_COOKIE, sign({ t: "v", u: userId, s: sessionId, e: Date.now() + seconds * 1000 } satisfies Verified), cookieOptions(seconds));
   jar.delete(CHALLENGE_COOKIE);
 }

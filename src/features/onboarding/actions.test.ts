@@ -108,15 +108,17 @@ describe("completeOnboarding", () => {
   it("sends the welcome email to the member's own address after onboarding succeeds", async () => {
     await redirectOf(() => completeOnboarding(idle, makeFormData(form)));
     expect(sendToMember).toHaveBeenCalledTimes(1);
-    const [recipient, message, category] = sendToMember.mock.calls[0] as unknown as [
+    const [recipient, message, category, options] = sendToMember.mock.calls[0] as unknown as [
       { id: string; email: string },
       { subject: string; text: string },
       string,
+      { idempotencyKey?: string },
     ];
     expect(recipient).toMatchObject({ id: "u1", email: "amina@example.com" });
-    expect(message.subject).toBe("Welcome to Medyra");
+    expect(message.subject).toBe("Welcome to Medyra / Bienvenue sur Medyra");
     expect(message.text).toContain("/profile/amina_r");
     expect(category).toBe("transactional");
+    expect(options).toEqual({ idempotencyKey: "welcome-u1" });
   });
 
   it("sends no welcome email when onboarding fails", async () => {

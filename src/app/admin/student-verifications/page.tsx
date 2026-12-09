@@ -4,10 +4,13 @@ import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
 import { Button } from "@/components/ui/button";
 import { controlClass, labelClass, textareaClass } from "@/components/forms/controls";
-import { requireAdmin } from "@/lib/auth/session";
+import { requireReviewer } from "@/lib/auth/session";
 import { AdminProviderPanel } from "@/features/verification/components/provider-panels";
 import { listProviderAttempts } from "@/features/verification/queries";
 import { cn } from "@/lib/utils";
+import { DocumentCheckPanel } from "@/features/verification/components/document-check-panel";
+import { EvidenceAuthenticity } from "@/features/student-verification/components/evidence-authenticity";
+import { documentAiState, isTestMember } from "@/features/verification/documents/ai-config";
 import { AdminNav, AdminNotice } from "@/features/admin/components/admin-nav";
 import { METHOD_LABEL, REASON_LABEL, STATUS_LABEL, text } from "@/features/student-verification/content";
 import {
@@ -15,6 +18,8 @@ import {
   getAdminDetail,
   listAdminRequests,
   listAudit,
+  listDocumentAnalyses,
+  listEvidenceAuthenticity,
   parseAdminTab,
 } from "@/features/student-verification/queries";
 import {
@@ -59,7 +64,7 @@ export default function AdminStudentVerificationsPage({ searchParams }: Props) {
 const Hidden = ({ id }: { id: string }) => <input type="hidden" name="requestId" value={id} />;
 
 async function Content({ searchParams }: Props) {
-  const { profile } = await requireAdmin();
+  const { profile } = await requireReviewer();
   const params = await searchParams;
   const tab = parseAdminTab(first(params.tab));
   const requestId = first(params.request);
@@ -71,6 +76,15 @@ async function Content({ searchParams }: Props) {
     tab === "audit" ? listAudit() : Promise.resolve([]),
     requestId && UUID.test(requestId) ? getAdminDetail(requestId) : Promise.resolve(null),
   ]);
+  const analyses = detail ? await listDocumentAnalyses(detail.request.id) : [];
+  const findings = detail ? await listEvidenceAuthenticity(detail.request.id) : null;
+  const aiState = documentAiState();
+  const aiUnavailable = !aiState.ready
+    ? aiState.reason
+    : isTestMember(detail?.member?.username)
+      ? null
+      : "Not available for this member: the AI check only reads documents from listed test members.";
+  const today = new Date().toISOString().slice(0, 10);
 
   return (
     <>
@@ -171,15 +185,38 @@ async function Content({ searchParams }: Props) {
                     </p>
                     {detail.request.status === "UNDER_REVIEW" ? (
                       <div className="mt-2 flex flex-wrap gap-2">
-                        {e.private_storage_path ? (
+                        {e.private_storage_path && e.scan_status !== "quarantined" ? (
                           <>
                             <form action={inspectEvidenceFile}><Hidden id={detail.request.id} /><input type="hidden" name="evidenceId" value={e.id} /><Button type="submit" size="sm" variant="outline">Inspect file</Button></form>
                             <form action={openEvidenceFile}><Hidden id={detail.request.id} /><input type="hidden" name="evidenceId" value={e.id} /><Button type="submit" size="sm" variant="outline">Open (60 s link)</Button></form>
                           </>
                         ) : null}
-                        <form action={reviewEvidenceItem}><Hidden id={detail.request.id} /><input type="hidden" name="evidenceId" value={e.id} /><input type="hidden" name="status" value="validated" /><Button type="submit" size="sm">Mark validated</Button></form>
+                        {e.scan_status !== "quarantined" ? (
+                          <form action={reviewEvidenceItem}><Hidden id={detail.request.id} /><input type="hidden" name="evidenceId" value={e.id} /><input type="hidden" name="status" value="validated" /><Button type="submit" size="sm">Mark validated</Button></form>
+                        ) : null}
                         <form action={reviewEvidenceItem}><Hidden id={detail.request.id} /><input type="hidden" name="evidenceId" value={e.id} /><input type="hidden" name="status" value="rejected" /><Button type="submit" size="sm" variant="ghost">Reject item</Button></form>
                       </div>
+                    ) : null}
+                    {findings && !analyses.some((a) => a.evidence_id === e.id) ? (
+                      <EvidenceAuthenticity
+                        requestId={detail.request.id}
+                        evidenceId={e.id}
+                        finding={findings.get(e.id) ?? "NOT_CHECKED"}
+                        underReview={detail.request.status === "UNDER_REVIEW" && e.scan_status !== "quarantined"}
+                      />
+                    ) : null}
+                    {e.private_storage_path ? (
+                      <DocumentCheckPanel
+                        requestId={detail.request.id}
+                        evidenceId={e.id}
+                        analysis={analyses.find((a) => a.evidence_id === e.id) ?? null}
+                        underReview={detail.request.status === "UNDER_REVIEW"}
+                        inspected={e.scan_status === "static_ok" || e.scan_status === "av_clean"}
+                        availability={aiUnavailable}
+                        institutionId={detail.request.institution_id}
+                        requestedProgramId={detail.request.requested_program_id}
+                        today={today}
+                      />
                     ) : null}
                   </li>
                 ))}
@@ -225,7 +262,7 @@ async function Content({ searchParams }: Props) {
                     <label htmlFor="claim" className={labelClass}>Approve as</label>
                     <select id="claim" name="claim" defaultValue="CURRENT_STUDENT" className={controlClass}>
                       <option value="CURRENT_STUDENT">Current student (general)</option>
-                      {detail.request.requested_claim_type === "CURRENT_PROGRAM_STUDENT" ? <option value="CURRENT_PROGRAM_STUDENT">Current program student (needs program evidence)</option> : null}
+                      {detail.request.requested_claim_type === "CURRENT_PROGRAM_STUDENT" ? <option value="CURRENT_PROGRAM_STUDENT">Current program student (needs program evidence and a genuineness finding)</option> : null}
                     </select>
                   </div>
                   <div><label htmlFor="expiresOn" className={labelClass}>Expire on (optional, earlier than policy)</label><input id="expiresOn" name="expiresOn" type="date" className={controlClass} /></div>
@@ -273,8 +310,8 @@ async function Content({ searchParams }: Props) {
                             </form>
                             <form action={setCredentialExpiry} className="flex items-end gap-2">
                               <Hidden id={detail.request.id} /><input type="hidden" name="credentialId" value={c.id} />
-                              <input type="date" name="expiresOn" required aria-label="New expiry" className={controlClass} />
-                              <Button type="submit" size="sm" variant="outline">Set expiry</Button>
+                              <input type="date" name="expiresOn" required aria-label="Earlier expiry date" max={new Date(new Date(c.expires_at).getTime() - 86_400_000).toISOString().slice(0, 10)} className={controlClass} />
+                              <Button type="submit" size="sm" variant="outline">Move expiry earlier</Button>
                             </form>
                           </div>
                         ) : null}

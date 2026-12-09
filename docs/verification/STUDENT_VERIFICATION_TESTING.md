@@ -34,7 +34,7 @@ Ten fictional scenarios (valid enrolment, no program, email only, expired, histo
 1. Make a reviewer: `insert into staff_roles (user_id, role) values ('<uuid>', 'admin');` and set `TWO_FACTOR_SECRET` and Resend.
 2. As a member, open `/verification/student`, choose an institution, start a request, skip the email step, upload a small PDF (a fake one), accept consent, submit.
 3. As the reviewer, open `/admin/student-verifications`, start review, Inspect file, Mark validated, fill the checklist (set an identity reference), Approve. Confirm the member's profile, posts and comments show the blue badge and its popover.
-4. Set an expiry in the past with Set expiry (or SQL) and confirm the badge turns grey; revoke another and confirm the same.
+4. Set an expiry in the past with SQL (the page can only move it to an earlier future date) and confirm the badge turns grey; revoke another and confirm the same.
 5. Try as a third member: other people's `?request=` ids return a 404, and `/admin/student-verifications` returns a 404.
 
 ## Not run

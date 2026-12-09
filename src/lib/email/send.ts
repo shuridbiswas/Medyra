@@ -6,6 +6,13 @@ import { createClient } from "@/lib/supabase/server";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { reportError } from "@/lib/monitoring/report";
 import type { EmailMessage } from "@/lib/email/templates";
+import {
+  fromAddress,
+  isTransientError,
+  replyToAddress,
+  respectsPreference,
+  type EmailCategory,
+} from "@/lib/email/config";
 
 /**
  * Server-side email service (Resend). Rules:
@@ -14,18 +21,34 @@ import type { EmailMessage } from "@/lib/email/templates";
  *  - Authorization: the public entry point, `sendToMember`, only ever emails the address of the
  *    VERIFIED signed-in member passed in. No caller can choose an arbitrary recipient, so server
  *    actions cannot be abused to send mail to other people.
- *  - Categories: "transactional" and "security" always send. "activity" (comments, connections)
- *    respects notification_preferences.
+ *  - Categories: "transactional", "security" and "verification" always send. "activity" (comments,
+ *    connections) respects notification_preferences. Senders and reply-to live in config.ts.
+ *  - "sent" means Resend accepted the message, not that it was delivered. Delivery, bounces and
+ *    suppression are visible in the Resend dashboard (EMAIL_ARCHITECTURE.md).
+ *  - One retry, only when Resend says it was busy, or for any failure when the caller gave an
+ *    idempotency key (so a retry can never send twice). Never retries more than once.
  *  - Never throws. A failed or unconfigured email must not break sign-up, onboarding or a post.
  *  - Authentication emails (confirm, recover) are sent by Supabase Auth, not by this service.
  */
 
-export type EmailCategory = "transactional" | "security" | "activity";
+export type { EmailCategory };
+
+export type SendOptions = {
+  /**
+   * Makes a repeat of the same request (a retry, or a double submit within 24 hours) a no-op at
+   * Resend. Use it only for a message that must go out once, such as a welcome email.
+   */
+  idempotencyKey?: string;
+};
 
 export type SendResult =
   | { status: "sent"; id: string | null }
   | { status: "skipped"; reason: "not_configured" | "preference_off" | "rate_limited" | "no_email" }
-  | { status: "failed" };
+  | { status: "failed"; retryable: boolean };
+
+const MAX_ATTEMPTS = 2;
+const RETRY_DELAY_MS = 400;
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const recipientSchema = z.email().max(254);
 const messageSchema = z.object({
@@ -45,9 +68,6 @@ function getResend(): Resend | null {
 export function resetEmailClientForTests() {
   client = undefined;
 }
-
-/** "Medyra <hello@yourdomain.com>". The domain must be verified in Resend (EMAIL_SETUP.md). */
-const fromAddress = () => process.env.EMAIL_FROM;
 
 /** Reads the member's own preference row (row level security makes it owner-only). Default: on. */
 async function activityEmailsEnabled(userId: string): Promise<boolean> {
@@ -69,10 +89,11 @@ export async function sendToMember(
   member: Pick<User, "id" | "email">,
   message: EmailMessage,
   category: EmailCategory,
+  options: SendOptions = {},
 ): Promise<SendResult> {
-  if (category === "activity" && !(await activityEmailsEnabled(member.id)))
+  if (respectsPreference(category) && !(await activityEmailsEnabled(member.id)))
     return { status: "skipped", reason: "preference_off" };
-  return sendToAddress(member.email, message, member.id, category);
+  return sendToAddress(member.email, message, member.id, category, options);
 }
 
 /**
@@ -87,9 +108,10 @@ export async function sendToAddress(
   message: EmailMessage,
   rateKey: string,
   category: EmailCategory,
+  options: SendOptions = {},
 ): Promise<SendResult> {
   const resend = getResend();
-  const from = fromAddress();
+  const from = fromAddress(category);
   if (!resend || !from) return { status: "skipped", reason: "not_configured" };
 
   const to = recipientSchema.safeParse(address);
@@ -97,27 +119,42 @@ export async function sendToAddress(
   const body = messageSchema.safeParse(message);
   if (!body.success) {
     reportError("email.invalid-message", new Error("Invalid email payload"));
-    return { status: "failed" };
+    return { status: "failed", retryable: false };
   }
 
   const limited = await checkRateLimit("email", rateKey);
   if (!limited.ok) return { status: "skipped", reason: "rate_limited" };
 
-  try {
-    const { data, error } = await resend.emails.send({
-      from,
-      to: [to.data],
-      subject: body.data.subject,
-      html: body.data.html,
-      text: body.data.text,
-    });
-    if (error) {
-      reportError("email.send", error, { category });
-      return { status: "failed" };
+  const replyTo = replyToAddress();
+  const payload = {
+    from,
+    to: [to.data],
+    subject: body.data.subject,
+    html: body.data.html,
+    text: body.data.text,
+    ...(replyTo ? { replyTo } : {}),
+  };
+  const key = options.idempotencyKey;
+
+  let lastError: unknown = null;
+  let retryable = false;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    try {
+      const { data, error } = key
+        ? await resend.emails.send(payload, { idempotencyKey: key })
+        : await resend.emails.send(payload);
+      if (!error) return { status: "sent", id: data?.id ?? null };
+      lastError = error;
+      retryable = isTransientError(error.name);
+    } catch (error) {
+      // A network failure may or may not have reached Resend, so repeating is safe only with a key.
+      lastError = error;
+      retryable = Boolean(key);
     }
-    return { status: "sent", id: data?.id ?? null };
-  } catch (error) {
-    reportError("email.send", error, { category });
-    return { status: "failed" };
+    if (!retryable || attempt === MAX_ATTEMPTS) break;
+    await wait(RETRY_DELAY_MS);
   }
+  const name = (lastError as { name?: unknown } | null)?.name;
+  reportError("email.send", lastError, { category, ...(typeof name === "string" ? { code: name } : {}) });
+  return { status: "failed", retryable };
 }

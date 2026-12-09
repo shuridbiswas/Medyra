@@ -89,7 +89,8 @@ describe("admin-only access", () => {
     };
     walk(root);
     expect(pages.length).toBeGreaterThanOrEqual(3);
-    for (const file of pages) expect(readFileSync(file, "utf8"), file).toContain("requireAdmin()");
+    // requireReviewer() runs requireAdmin() first (see gates.test.ts).
+    for (const file of pages) expect(readFileSync(file, "utf8"), file).toMatch(/require(Admin|Reviewer)\(\)/);
   });
 
   it("is protected by the proxy and never indexed", () => {

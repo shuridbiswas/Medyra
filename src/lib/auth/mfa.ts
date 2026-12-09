@@ -44,6 +44,8 @@ export const RESEND_COOLDOWN_SECONDS = 60;
 export const MAX_CODES_PER_HOUR = 5;
 /** How long one confirmation lasts at most (it also ends when the sign-in session ends). */
 export const VERIFIED_DAYS = 7;
+/** How long "don't ask again on this device" lasts (see trusted-device.ts). */
+export const TRUSTED_DEVICE_DAYS = 30;
 
 /** A sign-in newer than this counts as a fresh authentication for sensitive actions. */
 export const RECENT_AUTH_MINUTES = 10;

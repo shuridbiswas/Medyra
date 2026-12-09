@@ -139,6 +139,7 @@ export async function completeOnboarding(
     user,
     welcomeEmail({ firstName: profile?.first_name ?? "", username: input.username }),
     "transactional",
+    { idempotencyKey: `welcome-${user.id}` },
   );
 
   redirect("/");

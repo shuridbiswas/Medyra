@@ -16,7 +16,7 @@ export type NotificationActor = {
 export type NotificationItem = {
   id: string;
   type: NotificationType;
-  entity_type: "post" | "connection" | "community" | "mentorship" | "forum_question" | "conversation" | null;
+  entity_type: "post" | "connection" | "community" | "mentorship" | "forum_question" | "conversation" | "verification" | null;
   entity_id: string | null;
   created_at: string;
   read_at: string | null;
@@ -28,7 +28,11 @@ const SOMEONE = "A member";
 export const actorName = (actor: NotificationActor | null) =>
   actor ? [actor.first_name, actor.last_name].filter(Boolean).join(" ") || SOMEONE : SOMEONE;
 
-/** What happened, without the actor's name (shown in bold in front of it). */
+/** Who or what the sentence starts with. A verification notice comes from no member. */
+export const notificationSubject = (n: Pick<NotificationItem, "type" | "actor">) =>
+  n.type === "verification_update" ? "Student verification" : actorName(n.actor);
+
+/** What happened, without the subject (shown in bold in front of it). */
 export function describeAction(type: NotificationType): string {
   switch (type) {
     case "connection_request":
@@ -59,6 +63,10 @@ export function describeAction(type: NotificationType): string {
       return "accepted your answer";
     case "message_request":
       return "sent you a message request";
+    // One type covers approval, rejection, requests for more, revocation and expiry, so the
+    // sentence claims none of them. The status page says which.
+    case "verification_update":
+      return "has an update for you";
   }
 }
 
@@ -81,6 +89,8 @@ export function notificationHref(n: NotificationItem): string {
       return n.entity_type === "conversation" && n.entity_id ? `/messages/${n.entity_id}` : "/messages";
     case "mentorship_event":
       return "/mentorship/requests";
+    case "verification_update":
+      return "/verification/student/status";
     case "community_join_request":
     case "community_request_approved":
     case "community_post_removed":
