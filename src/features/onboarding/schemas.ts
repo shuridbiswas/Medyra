@@ -5,7 +5,6 @@ import {
 } from "@/lib/validation";
 import {
   CAREER_STAGES,
-  COUNTRY_CODES,
   FIELDS,
   MEMBER_TYPES,
   PURPOSES,
@@ -33,8 +32,6 @@ export const educationSchema = z.object({
   careerStage: z.enum(values(CAREER_STAGES), {
     error: "Choose your career stage.",
   }),
-  country: z.enum(COUNTRY_CODES, { error: "Choose your country." }),
-  city: optional(80),
 });
 
 export const purposeSchema = z.object({
@@ -80,8 +77,6 @@ export const STEP_OF_FIELD: Record<string, number> = {
   qualification: 2,
   specialty: 2,
   careerStage: 2,
-  country: 2,
-  city: 2,
   purposes: 3,
   username: 4,
   headline: 4,

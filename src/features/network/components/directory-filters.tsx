@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
-import { COUNTRY_CODES, FIELDS } from "@/features/onboarding/options";
-import { countryName } from "@/features/profile/format";
+import { FIELDS } from "@/features/onboarding/options";
 import { MEMBER_GROUPS, MENTORSHIP_FILTERS } from "@/features/network/options";
 import type { DirectoryFilters } from "@/features/network/schemas";
 import { hasActiveFilters } from "@/features/network/schemas";
@@ -30,11 +29,6 @@ function Field({
 
 /** A plain GET form, so every filtered view is a shareable URL and works without JavaScript. */
 export function DirectoryFiltersForm({ filters }: { filters: DirectoryFilters }) {
-  const countries = COUNTRY_CODES.map((code) => ({
-    code,
-    name: countryName(code) ?? code,
-  })).sort((a, b) => a.name.localeCompare(b.name));
-
   return (
     <form
       role="search"
@@ -104,26 +98,6 @@ export function DirectoryFiltersForm({ filters }: { filters: DirectoryFilters })
             defaultValue={filters.institution}
             maxLength={60}
             placeholder="e.g. a university or hospital"
-            className={control}
-          />
-        </Field>
-        <Field id="dir-country" label="Country">
-          <select id="dir-country" name="country" defaultValue={filters.country ?? ""} className={control}>
-            <option value="">Anywhere</option>
-            {countries.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field id="dir-region" label="City or region">
-          <input
-            id="dir-region"
-            name="region"
-            defaultValue={filters.region}
-            maxLength={60}
-            placeholder="As members describe it"
             className={control}
           />
         </Field>

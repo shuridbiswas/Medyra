@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -106,8 +106,44 @@ describe("AppHeader", () => {
     ).toBeInTheDocument();
   });
 
+  it("opens every section from the three-line button beside the logo", async () => {
+    const user = userEvent.setup();
+    render(<AppHeader member={member} />);
+    const button = screen.getByRole("button", { name: "Open menu" });
+    // Only the sidebar's breakpoint hides it, so no screen width is left without navigation.
+    expect(button.parentElement).toHaveClass("lg:hidden");
+    expect(button.parentElement).toContainElement(
+      screen.getAllByRole("link", { name: /medyra home/i }).at(-1)!,
+    );
+
+    await user.click(button);
+    const dialog = await screen.findByRole("dialog", { name: "Menu" });
+    const sections = within(dialog).getByRole("navigation", { name: "Sections" });
+    expect(
+      within(sections)
+        .getAllByRole("link")
+        .map((l) => l.getAttribute("href")),
+    ).toEqual(appNav("amina_r").map((n) => n.href));
+    expect(within(dialog).getByRole("link", { name: /new post/i })).toHaveAttribute(
+      "href",
+      "/#composer",
+    );
+    expect(within(dialog).getByRole("button", { name: /sign out/i })).toBeInTheDocument();
+  });
+
+  it("closes the pop-out menu once a section is chosen", async () => {
+    const user = userEvent.setup();
+    render(<AppHeader member={member} />);
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+    const dialog = await screen.findByRole("dialog", { name: "Menu" });
+    await user.click(within(dialog).getByRole("link", { name: "Home" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
   it("opens an account menu with profile, settings and sign out", async () => {
     const user = userEvent.setup();
+    // Base UI reports a wrongly composed button through console.error.
+    const errors = vi.spyOn(console, "error");
     render(<AppHeader member={member} />);
     await user.click(screen.getByRole("button", { name: /account menu/i }));
     expect(await screen.findByRole("menuitem", { name: /my profile/i })).toHaveAttribute(
@@ -115,8 +151,11 @@ describe("AppHeader", () => {
       "/profile/amina_r",
     );
     expect(screen.getByRole("menuitem", { name: /settings/i })).toHaveAttribute("href", "/settings");
-    expect(screen.getByRole("menuitem", { name: /sign out/i })).toBeInTheDocument();
+    // It must stay a submit button, or choosing it would not sign the member out.
+    expect(screen.getByRole("menuitem", { name: /sign out/i })).toHaveAttribute("type", "submit");
     expect(screen.getByText("@amina_r")).toBeInTheDocument();
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
   });
 
   it("falls back to the profile editor when a member has no username yet", () => {

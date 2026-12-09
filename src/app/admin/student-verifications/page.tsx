@@ -102,7 +102,7 @@ async function Content({ searchParams }: Props) {
           <section aria-label="Audit history" className="space-y-3">
             <div className="flex flex-wrap gap-2">
               <form action={runExpiry}><Button type="submit" variant="outline">Run expiry check now</Button></form>
-              <form action={purgeDueEvidence}><Button type="submit" variant="outline">Delete evidence past its retention date</Button></form>
+              <form action={purgeDueEvidence}><Button type="submit" variant="outline">Delete files that are due</Button></form>
             </div>
             <ul className="divide-y divide-border rounded-xl border border-border bg-surface text-sm">
               {audit.length === 0 ? <li className="p-3 text-muted-foreground">Nothing recorded yet.</li> : null}

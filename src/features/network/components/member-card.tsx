@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { GraduationCap, HandHeart, MapPin } from "lucide-react";
+import { GraduationCap, HandHeart } from "lucide-react";
 import { MemberAvatar } from "@/components/member-avatar";
 import { VerificationChip } from "@/components/verification-chip";
 import { avatarUrl } from "@/lib/storage-url";
 import {
   fieldLabels,
-  generalLocation,
   memberTypeLabel,
 } from "@/features/profile/format";
 import { RelationshipActions } from "@/features/network/components/relationship-actions";
@@ -23,7 +22,6 @@ export function MemberCard({
 }) {
   const name = [member.first_name, member.last_name].filter(Boolean).join(" ");
   const role = memberTypeLabel(member.member_type);
-  const location = generalLocation(member.location_label, member.country);
   const fields = fieldLabels(member.fields).slice(0, 2);
   const href = `/profile/${member.username}`;
 
@@ -59,12 +57,6 @@ export function MemberCard({
             <li className="flex items-center gap-1.5">
               <GraduationCap className="size-3.5 text-maroon-600" aria-hidden="true" />
               {[role, member.institution].filter(Boolean).join(" · ")}
-            </li>
-          ) : null}
-          {location ? (
-            <li className="flex items-center gap-1.5">
-              <MapPin className="size-3.5 text-maroon-600" aria-hidden="true" />
-              {location}
             </li>
           ) : null}
           {member.open_to_mentor || member.looking_for_mentorship ? (

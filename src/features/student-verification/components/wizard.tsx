@@ -11,6 +11,7 @@ import {
   text,
   type Lang,
 } from "@/features/student-verification/content";
+import { isRequestableMethod } from "@/features/student-verification/machine";
 import {
   addReference,
   confirmInstitutionalCode,
@@ -45,9 +46,11 @@ export function StartPanel({
 }) {
   const universities = institutions.filter((i) => i.kind === "university");
   const colleges = institutions.filter((i) => i.kind !== "university");
+  // The same rule the database enforces: a method naming an institutional procedure is offered only
+  // where the registry records one. Attestation review is always available.
   const methodChoices = selected
     ? (["OFFICIAL_ATTESTATION_REVIEW", "ISSUER_BACKED_DOCUMENT_SHARE", "REGISTRAR_CONFIRMATION"] as const).filter(
-        (m) => m === "OFFICIAL_ATTESTATION_REVIEW" || selected.methods.some((x) => x.method === m),
+        (m) => isRequestableMethod(m, selected.methods),
       )
     : [];
   return (
@@ -99,6 +102,7 @@ export function StartPanel({
                     <span className="block font-medium text-maroon-900">{text(METHOD_LABEL[m], lang)}</span>
                     <span className="block text-xs text-muted-foreground">{text(METHOD_HELP[m], lang)}</span>
                     {row?.status === "unverified" ? <span className="block text-xs text-muted-foreground">{lang === "fr" ? "Procédure de l'établissement non encore documentée." : "This institution's process is not yet documented."}</span> : null}
+                    {row?.status === "requires_permission" ? <span className="block text-xs text-muted-foreground">{lang === "fr" ? "Medyra n'a pas d'entente avec cet établissement : vous partagez le document vous-même et un évaluateur le valide." : "Medyra has no agreement with this institution, so you share the document yourself and a reviewer validates it."}</span> : null}
                   </span>
                 </label>
               );

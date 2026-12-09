@@ -126,6 +126,7 @@ export async function createHarness() {
       delete from public.two_factor_events;
       delete from public.consent_records;
       delete from public.data_requests;
+      delete from public.storage_deletions;
       update public.profiles set profile_visibility = 'members', directory_listed = true;
       delete from public.profile_education;
       delete from public.profile_skills;

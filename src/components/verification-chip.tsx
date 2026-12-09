@@ -36,7 +36,8 @@ export function VerificationChip({ badge, lang = "en" }: { badge?: ChipBadge; la
         <BadgeCheck aria-hidden className="size-3.5 text-blue-600" />
         {text(t.verified, lang)}
       </summary>
-      <div role="group" className="absolute left-0 z-20 mt-1 w-72 max-w-[80vw] space-y-2 rounded-xl border border-border bg-surface p-3 text-left text-xs shadow-lg">
+      {/* Phones: a sheet above the tab bar, so the panel cannot run off the screen. */}
+      <div role="group" className="fixed inset-x-4 bottom-24 z-30 space-y-2 rounded-xl border border-border bg-surface p-3 text-left text-xs shadow-lg sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:z-20 sm:mt-1 sm:w-72">
         {credentials.map((c) => (
           <dl key={`${c.institution_name}-${c.claim_type}-${c.program_name ?? ""}`} className="space-y-0.5">
             <div>

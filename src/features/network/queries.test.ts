@@ -28,8 +28,6 @@ const member = (id: string, first: string) => ({
   institution: null,
   specialty: null,
   fields: [],
-  country: "CA",
-  location_label: null,
   open_to_mentor: false,
   looking_for_mentorship: false,
 });
@@ -151,8 +149,6 @@ describe("searchDirectory", () => {
       group: "student",
       field: "nursing",
       institution: "McGill",
-      country: "CA",
-      region: "Montreal",
       mentorship: "offering",
     });
     const op = profilesOp();
@@ -160,8 +156,6 @@ describe("searchDirectory", () => {
     expect(filter(op, "member_type")).toEqual(["undergraduate_student", "graduate_student", "recent_graduate"]);
     expect(filter(op, "fields contains")).toEqual(["nursing"]);
     expect(filter(op, "institution ilike")).toBe("%McGill%");
-    expect(filter(op, "country")).toBe("CA");
-    expect(filter(op, "location_label ilike")).toBe("%Montreal%");
     expect(filter(op, "open_to_mentor")).toBe(true);
   });
 

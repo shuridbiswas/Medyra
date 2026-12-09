@@ -207,16 +207,18 @@ export function PostCard({
           avatar
         )}
         <div className="min-w-0 flex-1">
-          <p id={`${id}-author`} className="truncate font-semibold text-maroon-900">
-            {profileHref ? (
-              <Link href={profileHref} className="hover:underline">
-                {name}
-              </Link>
-            ) : (
-              name
-            )}{" "}
+          <div id={`${id}-author`} className="flex items-center gap-1 font-semibold text-maroon-900">
+            <span className="truncate">
+              {profileHref ? (
+                <Link href={profileHref} className="hover:underline">
+                  {name}
+                </Link>
+              ) : (
+                name
+              )}
+            </span>{" "}
             <VerificationChip badge={post.author.badge} />
-          </p>
+          </div>
           {post.author.headline ? (
             <p className="truncate text-sm text-muted-foreground">
               {post.author.headline}

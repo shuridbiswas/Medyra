@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeFormData } from "@/test/mocks";
+import { isRequestableMethod } from "@/features/student-verification/machine";
 
 const REQ = "33333333-3333-4333-8333-333333333333";
 const INST = "44444444-4444-4444-8444-444444444444";
@@ -12,6 +13,7 @@ const upload = vi.fn();
 const remove = vi.fn();
 const sendToAddress = vi.fn(async () => ({ status: "sent", id: "e" }));
 let selectData: unknown = { institution_id: INST };
+let listData: unknown[] = [];
 let limit: { ok: true } | { ok: false; message: string } = { ok: true };
 
 class Redirect extends Error {
@@ -47,7 +49,14 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     rpc,
     from: () => {
-      const chain = { select: () => chain, eq: () => chain, is: () => chain, maybeSingle: async () => ({ data: selectData }) };
+      const chain = {
+        select: () => chain,
+        eq: () => chain,
+        is: () => chain,
+        limit: () => chain,
+        maybeSingle: async () => ({ data: selectData }),
+        then: (done: (r: unknown) => unknown) => Promise.resolve({ data: listData, error: null }).then(done),
+      };
       return chain;
     },
     storage: { from: () => ({ upload, remove, download: vi.fn(), createSignedUrl: vi.fn() }) },
@@ -78,6 +87,8 @@ beforeEach(() => {
   order.length = 0;
   limit = { ok: true };
   selectData = { institution_id: INST };
+  listData = [];
+  remove.mockResolvedValue({ error: null });
   rpc.mockResolvedValue({ data: null, error: null });
   upload.mockResolvedValue({ error: null });
 });
@@ -277,5 +288,73 @@ describe("reviewer actions", () => {
     expect(to).toBe("student@example.test");
     expect(message.text).toContain("/verification/student/status");
     expect(message.html + message.text).not.toContain("private-ish");
+  });
+});
+
+describe("which methods an institution's registry allows", () => {
+  // This mirrors the check inside public.start_student_verification (migration 20261112000001).
+  // The database is the authority; these cases exist so the picker cannot drift away from it.
+  const rows = (...pairs: [string, "documented" | "requires_permission" | "unverified"][]) =>
+    pairs.map(([method, status]) => ({ method, status }));
+
+  it("always allows attestation review, whatever the registry says", () => {
+    expect(isRequestableMethod("OFFICIAL_ATTESTATION_REVIEW", [])).toBe(true);
+    expect(
+      isRequestableMethod("OFFICIAL_ATTESTATION_REVIEW", rows(["OFFICIAL_ATTESTATION_REVIEW", "unverified"])),
+    ).toBe(true);
+  });
+
+  it("allows a gated method that is documented or permission-gated", () => {
+    expect(isRequestableMethod("REGISTRAR_CONFIRMATION", rows(["REGISTRAR_CONFIRMATION", "documented"]))).toBe(true);
+    expect(
+      isRequestableMethod("ISSUER_BACKED_DOCUMENT_SHARE", rows(["ISSUER_BACKED_DOCUMENT_SHARE", "requires_permission"])),
+    ).toBe(true);
+  });
+
+  it("refuses a gated method that is unverified or absent", () => {
+    expect(isRequestableMethod("REGISTRAR_CONFIRMATION", rows(["REGISTRAR_CONFIRMATION", "unverified"]))).toBe(false);
+    expect(isRequestableMethod("REGISTRAR_CONFIRMATION", [])).toBe(false);
+    expect(
+      isRequestableMethod("ISSUER_BACKED_DOCUMENT_SHARE", rows(["REGISTRAR_CONFIRMATION", "documented"])),
+    ).toBe(false);
+  });
+
+  it("refuses methods that are never requestable, however the registry lists them", () => {
+    for (const m of ["INSTITUTIONAL_EMAIL", "FEDERATED_INSTITUTION_LOGIN", "TELEPATHY"]) {
+      expect(isRequestableMethod(m, rows([m, "documented"]))).toBe(false);
+    }
+  });
+});
+
+describe("deleting files", () => {
+  const path = `${ME}/${REQ}/a.pdf`;
+  const withdraw = () => redirectOf(() => member.withdrawVerification(makeFormData({ requestId: REQ })));
+
+  it("removes the attached files when a request is withdrawn, and says so only if the database agrees", async () => {
+    listData = [{ private_storage_path: path }, { private_storage_path: null }];
+    rpc.mockImplementation(async (name: string) => ({ data: name === "clear_withdrawn_evidence" ? 0 : null, error: null }));
+    expect((await withdraw()).searchParams.get("notice")).toMatch(/has been deleted/);
+    expect(remove).toHaveBeenCalledWith([path]);
+    expect(rpc).toHaveBeenCalledWith("clear_withdrawn_evidence", { p_request: REQ });
+
+    rpc.mockImplementation(async (name: string) => ({ data: name === "clear_withdrawn_evidence" ? 1 : null, error: null }));
+    expect((await withdraw()).searchParams.get("notice")).toMatch(/could not be deleted/);
+  });
+
+  it("removes nothing when the withdrawal itself is refused", async () => {
+    listData = [{ private_storage_path: path }];
+    rpc.mockResolvedValue({ data: null, error: { code: "23514", message: "That change is not allowed from the current status." } });
+    expect((await withdraw()).searchParams.get("error")).toBeTruthy();
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("does not report success when a due file could not be marked deleted", async () => {
+    rpc.mockImplementation(async (name: string) => ({
+      data: name === "due_evidence_deletions" ? [{ id: "e1", private_storage_path: path }] : 0,
+      error: null,
+    }));
+    const url = await redirectOf(() => admin.purgeDueEvidence());
+    expect(remove).toHaveBeenCalledWith([path]);
+    expect(url.searchParams.get("error")).toMatch(/still be stored/);
   });
 });

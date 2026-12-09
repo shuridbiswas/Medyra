@@ -11,6 +11,7 @@ export function EducationalNotice({ compact, className }: { compact?: boolean; c
         <span>
           <strong className="font-semibold text-maroon-900">Peer perspectives for learning, not clinical advice.</strong> Not a
           consultation, diagnosis or patient-specific second opinion. Never share identifiable patient information.
+          <span className="mt-1 block">{NOT_CRISIS}</span>
         </span>
       </p>
     );

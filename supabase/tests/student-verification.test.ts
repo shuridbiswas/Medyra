@@ -629,3 +629,96 @@ describe("evidence files", () => {
     expect((await h.rows<{ private_storage_path: string | null }>("select private_storage_path from public.student_verification_evidence"))[0].private_storage_path).toBeNull();
   });
 });
+
+describe("files really get deleted", () => {
+  const BUCKET = "student-verification-evidence";
+  const putObject = async (bucket: string, name: string) => {
+    await h.asOwner();
+    await h.db.query("insert into storage.objects (bucket_id, name) values ($1, $2)", [bucket, name]);
+  };
+  /** What the Storage API does for the signed-in person: RLS decides, and a refusal is silent. */
+  const removeAs = async (user: string, name: string) => {
+    await h.asUser(user);
+    return (await h.rows("delete from storage.objects where name = $1 returning name", [name])).length;
+  };
+  const evidence = async () => {
+    await h.asOwner();
+    return (await h.rows<{ id: string; deleted_at: string | null; private_storage_path: string | null }>("select id, deleted_at, private_storage_path from public.student_verification_evidence"))[0];
+  };
+  const mark = async (id: string) => {
+    await h.asUser(admin);
+    return (await h.rows<{ n: number }>("select public.mark_evidence_deleted($1::uuid[]) as n", [[id]]))[0].n;
+  };
+
+  it("an administrator removes due files only, and nothing is marked deleted while the file exists", async () => {
+    const id = await submitted(alice);
+    const name = `${alice}/${id}/file.pdf`;
+    await putObject(BUCKET, name);
+    expect(await removeAs(admin, name)).toBe(0); // not due yet
+
+    await h.asOwner();
+    await h.db.exec("update public.student_verification_evidence set retention_delete_at = now() - interval '1 day'");
+    const { id: item } = await evidence();
+    expect(await removeAs(bob, name)).toBe(0);
+    expect(await mark(item)).toBe(0);
+    expect((await evidence()).private_storage_path).toBe(name);
+
+    expect(await removeAs(admin, name)).toBe(1);
+    expect(await mark(item)).toBe(1);
+    expect((await evidence()).private_storage_path).toBeNull();
+  });
+
+  it("withdrawing lets the member delete their files at once, even after submitting", async () => {
+    const id = await submitted(alice);
+    const name = `${alice}/${id}/file.pdf`;
+    await putObject(BUCKET, name);
+    expect(await removeAs(alice, name)).toBe(0); // under review: the file is part of the record
+    await h.asUser(alice);
+    expect(await h.failure("select public.clear_withdrawn_evidence($1)", [id])).toMatch(/not allowed/i);
+    await h.db.query("select public.withdraw_student_verification($1)", [id]);
+    await h.asUser(bob);
+    expect(await h.failure("select public.clear_withdrawn_evidence($1)", [id])).toMatch(/not found/i);
+
+    const clear = async () => {
+      await h.asUser(alice);
+      return (await h.rows<{ n: number }>("select public.clear_withdrawn_evidence($1) as n", [id]))[0].n;
+    };
+    expect(await clear()).toBe(1); // the object is still there
+    // If the member's removal fails, the administrator's clean-up already counts it as due.
+    await h.asUser(admin);
+    expect(await h.rows("select * from public.due_evidence_deletions()")).toHaveLength(1);
+    expect(await removeAs(alice, name)).toBe(1);
+    expect(await clear()).toBe(0);
+    expect((await evidence()).deleted_at).not.toBeNull();
+  });
+
+  it("deleting an account queues that member's files, and the queue empties only when they are gone", async () => {
+    const gone = "00000000-0000-0000-0000-0000000000f1";
+    await h.asOwner();
+    await h.db.query("insert into auth.users (id, email) values ($1, 'gone@example.com')", [gone]);
+    const files: [string, string][] = [
+      ["avatars", `${gone}/a.png`],
+      ["covers", `${gone}/c.png`],
+      [BUCKET, `${gone}/request/e.pdf`],
+    ];
+    for (const [bucket, name] of files) await putObject(bucket, name);
+    await putObject("avatars", `${bob}/keep.png`);
+    await h.db.query("delete from auth.users where id = $1", [gone]);
+
+    await h.asUser(bob);
+    expect(await h.rows("select 1 from public.storage_deletions")).toHaveLength(0);
+    expect(await h.failure("select public.clear_storage_deletions()")).toMatch(/not allowed/i);
+    expect(await removeAs(bob, files[2][1])).toBe(0);
+
+    const left = async () => {
+      await h.asUser(admin);
+      return (await h.rows<{ n: number }>("select public.clear_storage_deletions() as n"))[0].n;
+    };
+    await h.asUser(admin);
+    expect((await h.rows<{ name: string }>("select name from public.storage_deletions order by name")).map((r) => r.name).sort()).toEqual(files.map((f) => f[1]).sort());
+    expect(await left()).toBe(3);
+    for (const [, name] of files) expect(await removeAs(admin, name)).toBe(1);
+    expect(await left()).toBe(0);
+    expect(await removeAs(admin, `${bob}/keep.png`)).toBe(0);
+  });
+});

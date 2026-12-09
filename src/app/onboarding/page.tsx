@@ -43,8 +43,6 @@ async function OnboardingContent() {
         qualification: profile?.qualification ?? "",
         specialty: profile?.specialty ?? "",
         careerStage: profile?.career_stage ?? "",
-        country: profile?.country ?? "",
-        city: preferences?.city ?? "",
         purposes: preferences?.purposes ?? [],
         username: profile?.username ?? "",
         headline: profile?.headline ?? "",

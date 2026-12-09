@@ -54,7 +54,7 @@ export function UserMenu({
             </Menu.LinkItem>
             <Menu.Separator className="my-1 h-px bg-border" />
             <form action={signOut}>
-              <Menu.Item render={<button type="submit" />} className={item}>
+              <Menu.Item nativeButton render={<button type="submit" />} className={item}>
                 <LogOut className="size-4" aria-hidden="true" />
                 Sign out
               </Menu.Item>

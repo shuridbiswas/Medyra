@@ -72,15 +72,3 @@ export function formatYearRange(
   if (start) return `${start}`;
   return to ? `${to}` : null;
 }
-
-/** Location the member chose to show, plus their country. Never anything more precise. */
-export function generalLocation(
-  label: string | null,
-  country: string | null,
-): string | null {
-  const place = countryName(country);
-  if (label && place && !label.toLowerCase().includes(place.toLowerCase())) {
-    return `${label}, ${place}`;
-  }
-  return label ?? place;
-}

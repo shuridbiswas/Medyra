@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useCallback, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Camera, Check } from "lucide-react";
 import {
   Field,
@@ -8,22 +8,23 @@ import {
   SelectField,
   SubmitButton,
 } from "@/components/forms/fields";
+import { ImageCropper } from "@/components/forms/image-cropper";
+import { InstitutionField } from "@/components/forms/institution-field";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { completeOnboarding } from "@/features/onboarding/actions";
 import {
   CAREER_STAGES,
-  COUNTRY_CODES,
   FIELDS,
   MEMBER_TYPES,
   PURPOSES,
 } from "@/features/onboarding/options";
 import {
-  AVATAR_MAX_BYTES,
   AVATAR_TYPES,
   STEP_SCHEMAS,
   type OnboardingState,
 } from "@/features/onboarding/schemas";
+import { AVATAR_CROP, MAX_SOURCE_BYTES } from "@/lib/crop";
 import { cn } from "@/lib/utils";
 
 export type OnboardingInitial = {
@@ -34,8 +35,6 @@ export type OnboardingInitial = {
   qualification: string;
   specialty: string;
   careerStage: string;
-  country: string;
-  city: string;
   purposes: string[];
   username: string;
   headline: string;
@@ -50,7 +49,7 @@ const STEPS = [
   },
   {
     title: "Education and career",
-    blurb: "Where you learn or work, and where you're based.",
+    blurb: "Where you learn or work.",
   },
   {
     title: "Your purpose on Medyra",
@@ -72,9 +71,16 @@ export function OnboardingWizard({ initial }: { initial: OnboardingInitial }) {
     Record<string, string[] | undefined>
   >({});
   const [handled, setHandled] = useState(state);
-  const [photo, setPhoto] = useState<{ url: string; error?: string } | null>(
-    null,
-  );
+  // The picked photo, and the resized copy that is actually sent.
+  const [photo, setPhoto] = useState<{ file: File; key: number } | null>(null);
+  const [croppedPhoto, setCroppedPhoto] = useState<File | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const picks = useRef(0);
+  const photoFailed = useCallback((message: string) => {
+    setPhoto(null);
+    setCroppedPhoto(null);
+    setPhotoError(message);
+  }, []);
 
   // A server-side validation error sends the member back to the step that owns the field.
   if (state !== handled) {
@@ -126,35 +132,32 @@ export function OnboardingWizard({ initial }: { initial: OnboardingInitial }) {
   }
 
   function onPhoto(file: File | undefined) {
-    if (photo?.url) URL.revokeObjectURL(photo.url);
-    if (!file) return setPhoto(null);
+    setPhoto(null);
+    setCroppedPhoto(null);
+    setPhotoError(null);
+    if (!file) return;
     if (!(AVATAR_TYPES as readonly string[]).includes(file.type)) {
-      return setPhoto({ url: "", error: "Use a JPEG, PNG or WebP image." });
+      return setPhotoError("Use a JPEG, PNG or WebP image.");
     }
-    if (file.size > AVATAR_MAX_BYTES) {
-      return setPhoto({ url: "", error: "Choose an image under 2 MB." });
-    }
-    setPhoto({ url: URL.createObjectURL(file) });
+    if (file.size > MAX_SOURCE_BYTES) return setPhotoError("Choose an image under 20 MB.");
+    picks.current += 1;
+    setPhoto({ file, key: picks.current });
   }
-
-  const countries = useMemo(() => {
-    const names = new Intl.DisplayNames(["en"], { type: "region" });
-    return COUNTRY_CODES.map((code) => ({
-      code,
-      name: names.of(code) ?? code,
-    })).sort((a, b) => a.name.localeCompare(b.name));
-  }, []);
 
   return (
     <form
-      action={action}
+      action={(formData) => {
+        formData.delete("avatar");
+        if (croppedPhoto) formData.set("avatar", croppedPhoto);
+        action(formData);
+      }}
       noValidate
       onSubmit={(event) => {
         // Pressing Enter on an earlier step moves forward instead of submitting everything.
         if (!last) {
           event.preventDefault();
           goNext();
-        } else if (!validateStep()) {
+        } else if (!validateStep() || (photo && !croppedPhoto)) {
           event.preventDefault();
         }
       }}
@@ -169,8 +172,6 @@ export function OnboardingWizard({ initial }: { initial: OnboardingInitial }) {
       <input type="hidden" name="qualification" value={values.qualification} />
       <input type="hidden" name="specialty" value={values.specialty} />
       <input type="hidden" name="careerStage" value={values.careerStage} />
-      <input type="hidden" name="country" value={values.country} />
-      <input type="hidden" name="city" value={values.city} />
       {values.purposes.map((p) => (
         <input key={p} type="hidden" name="purposes" value={p} />
       ))}
@@ -236,11 +237,10 @@ export function OnboardingWizard({ initial }: { initial: OnboardingInitial }) {
 
       {step === 2 && (
         <div className="space-y-5">
-          <Field
-            label="Institution or organization"
-            autoComplete="organization"
+          <InstitutionField
+            memberType={values.memberType}
             value={values.institution}
-            onChange={(e) => set("institution", e.target.value)}
+            onChange={(v) => set("institution", v)}
             error={errors.institution?.[0]}
           />
           <Field
@@ -267,25 +267,6 @@ export function OnboardingWizard({ initial }: { initial: OnboardingInitial }) {
               label: c.label,
             }))}
           />
-          <div className="grid gap-5 sm:grid-cols-2">
-            <SelectField
-              label="Country"
-              value={values.country}
-              onChange={(v) => set("country", v)}
-              error={errors.country?.[0]}
-              options={countries.map((c) => ({ value: c.code, label: c.name }))}
-              autoComplete="country"
-            />
-            <Field
-              label="City"
-              optional
-              autoComplete="address-level2"
-              value={values.city}
-              onChange={(e) => set("city", e.target.value)}
-              error={errors.city?.[0]}
-              hint="Kept private. Used later to suggest nearby communities."
-            />
-          </div>
         </div>
       )}
 
@@ -302,32 +283,13 @@ export function OnboardingWizard({ initial }: { initial: OnboardingInitial }) {
 
       {step === 4 && (
         <div className="space-y-5">
-          <div className="flex items-center gap-4">
-            <span className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-maroon-50 text-maroon-600">
-              {photo?.url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={photo.url}
-                  alt="Your selected profile photo"
-                  className="size-full object-cover"
-                />
-              ) : (
-                <Camera className="size-6" aria-hidden="true" />
-              )}
-            </span>
-            <div className="min-w-0 space-y-1">
-              <Label
-                htmlFor="avatar"
-                className="text-sm font-semibold text-maroon-900"
-              >
-                Profile photo{" "}
-                <span className="font-normal text-muted-foreground">
-                  (optional)
-                </span>
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <Label htmlFor="avatar" className="text-sm font-semibold text-maroon-900">
+                Profile photo <span className="font-normal text-muted-foreground">(optional)</span>
               </Label>
               <input
                 id="avatar"
-                name="avatar"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 onChange={(e) => onPhoto(e.target.files?.[0])}
@@ -335,17 +297,29 @@ export function OnboardingWizard({ initial }: { initial: OnboardingInitial }) {
                 className="block w-full text-sm text-muted-foreground file:mr-3 file:cursor-pointer file:rounded-lg file:border file:border-border file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-maroon-700"
               />
               <p id="avatar-hint" className="text-xs text-muted-foreground">
-                JPEG, PNG or WebP, up to 2 MB.
+                JPEG, PNG or WebP. You can resize and centre it.
               </p>
-              {(photo?.error || errors.avatar?.[0]) && (
-                <p
-                  role="alert"
-                  className="text-xs font-medium text-destructive"
-                >
-                  {photo?.error ?? errors.avatar?.[0]}
+              {(photoError || errors.avatar?.[0]) && (
+                <p role="alert" className="text-xs font-medium text-destructive">
+                  {photoError ?? errors.avatar?.[0]}
                 </p>
               )}
             </div>
+            {photo ? (
+              <ImageCropper
+                key={photo.key}
+                file={photo.file}
+                aspect={AVATAR_CROP.aspect}
+                outputWidth={AVATAR_CROP.outputWidth}
+                round
+                onResult={setCroppedPhoto}
+                onError={photoFailed}
+              />
+            ) : (
+              <span className="flex size-20 items-center justify-center rounded-full border border-border bg-maroon-50 text-maroon-600">
+                <Camera className="size-6" aria-hidden="true" />
+              </span>
+            )}
           </div>
           <Field
             label="Username"

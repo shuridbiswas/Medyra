@@ -1,10 +1,9 @@
-import { BookOpen, GraduationCap, MapPin, Pencil, Sprout } from "lucide-react";
+import { BookOpen, GraduationCap, Pencil, Sprout } from "lucide-react";
 import { LogoMark } from "@/components/brand/logo";
 import { LinkButton } from "@/components/ui/link-button";
 import {
   careerStageLabel,
-  generalLocation,
-} from "@/features/profile/format";
+  } from "@/features/profile/format";
 import { fullName, type PublicProfile } from "@/features/profile/visibility";
 import { VerificationChip, type ChipBadge } from "@/components/verification-chip";
 
@@ -29,15 +28,14 @@ export function ProfileHeader({
   actions?: React.ReactNode;
 }) {
   const name = fullName(profile);
-  const location = generalLocation(profile.location_label, profile.country);
   const stage = careerStageLabel(profile.career_stage);
   const studyLine = [profile.qualification, profile.institution]
     .filter(Boolean)
     .join(" at ");
 
   return (
-    <header className="overflow-hidden rounded-3xl border border-border bg-surface shadow-[0_24px_60px_-44px_rgba(110,16,38,0.45)]">
-      <div className="relative h-32 overflow-hidden bg-maroon-100 sm:h-36">
+    <header className="rounded-3xl border border-border bg-surface shadow-[0_24px_60px_-44px_rgba(110,16,38,0.45)]">
+      <div className="relative aspect-[3/1] overflow-hidden rounded-t-3xl bg-maroon-100">
         {coverSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={coverSrc} alt="" className="size-full object-cover" />
@@ -69,10 +67,10 @@ export function ProfileHeader({
 
         <div className="mt-3 text-center">
           <h1 className="text-2xl leading-tight font-bold text-maroon-900">{name}</h1>
-          <p className="mt-0.5 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+          <div className="mt-0.5 flex items-center justify-center gap-2 text-sm text-muted-foreground">
             @{profile.username}
             <VerificationChip badge={badge} />
-          </p>
+          </div>
           {profile.headline ? (
             <p className="mt-2 text-base text-maroon-900/90">{profile.headline}</p>
           ) : isOwner ? (
@@ -93,12 +91,6 @@ export function ProfileHeader({
             <li className="flex items-start gap-3">
               <BookOpen className="mt-0.5 size-4.5 shrink-0 text-maroon-600" aria-hidden="true" />
               <span className="text-maroon-900/90">{profile.specialty}</span>
-            </li>
-          ) : null}
-          {location ? (
-            <li className="flex items-start gap-3">
-              <MapPin className="mt-0.5 size-4.5 shrink-0 text-maroon-600" aria-hidden="true" />
-              <span className="text-maroon-900/90">{location}</span>
             </li>
           ) : null}
           {stage ? (

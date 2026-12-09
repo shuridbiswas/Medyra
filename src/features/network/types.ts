@@ -35,14 +35,12 @@ export type NetworkMember = Pick<
   | "institution"
   | "specialty"
   | "fields"
-  | "country"
-  | "location_label"
   | "open_to_mentor"
   | "looking_for_mentorship"
 > & { badge?: MemberBadge | null };
 
 export const NETWORK_MEMBER_COLUMNS =
-  "id, username, first_name, last_name, headline, avatar_path, member_type, institution, specialty, fields, country, location_label, open_to_mentor, looking_for_mentorship";
+  "id, username, first_name, last_name, headline, avatar_path, member_type, institution, specialty, fields, open_to_mentor, looking_for_mentorship";
 
 export type NetworkCounts = {
   connections: number;

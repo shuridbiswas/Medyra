@@ -9,7 +9,6 @@ const valid = {
   qualification: "BSc Psychology",
   specialty: "",
   careerStage: "student",
-  country: "CA",
   city: "",
   purposes: ["find_mentor", "build_network"],
   username: "Amina_R",
@@ -34,9 +33,6 @@ describe("onboardingSchema", () => {
     ).toBe(false);
     expect(
       onboardingSchema.safeParse({ ...valid, fields: ["astrology"] }).success,
-    ).toBe(false);
-    expect(
-      onboardingSchema.safeParse({ ...valid, country: "Canada" }).success,
     ).toBe(false);
     expect(onboardingSchema.safeParse({ ...valid, purposes: [] }).success).toBe(
       false,

@@ -115,7 +115,7 @@ export function Comments({
               />
               <div className="min-w-0 flex-1 rounded-xl bg-sand/60 px-3.5 py-2.5">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                  <p className="text-sm">
+                  <div className="text-sm">
                     {c.author.username ? (
                       <Link
                         href={`/profile/${c.author.username}`}
@@ -133,7 +133,7 @@ export function Comments({
                       iso={c.created_at}
                       className="ml-2 text-xs text-muted-foreground"
                     />
-                  </p>
+                  </div>
                   {c.isOwn ? (
                     <button
                       type="button"

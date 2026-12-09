@@ -46,7 +46,6 @@ const visibleToMembers = [
   "Name, username and headline",
   "Photo and cover image",
   "Field, role, institution and specialty",
-  "Country and the location label you choose to show",
   "Bio, journey, aspirations, skills and interests",
   "Education, experience and mentorship preferences",
 ];
@@ -54,7 +53,7 @@ const visibleToMembers = [
 const privateItems = [
   "Your email address",
   "Your password and sign-in sessions",
-  "Your city from onboarding and your reasons for joining",
+  "Your reasons for joining",
 ];
 
 async function SettingsContent() {
@@ -158,9 +157,9 @@ async function SettingsContent() {
           <h2 id="student-verification" className="text-xl font-bold text-maroon-900">
             Student verification
           </h2>
-          <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             Your status: <VerificationChip badge={badge} />
-          </p>
+          </div>
           <p className="mt-2 text-sm text-muted-foreground">
             Optional. Verify that you are a current student at a Quebec university or CEGEP. It proves student status only, not a right to practise.
           </p>
