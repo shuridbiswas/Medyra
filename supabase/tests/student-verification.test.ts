@@ -323,6 +323,9 @@ describe("review and issuance", () => {
     await h.asUser(admin);
     expect(await h.failure("select public.approve_verification($1, 'CURRENT_PROGRAM_STUDENT', null)", [id])).toMatch(/Program evidence has not been confirmed/);
     await checks(id, { prog: true });
+    const e = await evidenceId(id);
+    await h.asUser(admin);
+    await h.db.query("select public.set_evidence_authenticity($1, 'ISSUER_VALIDATED')", [e]);
     await approve(id, "CURRENT_PROGRAM_STUDENT");
     expect((await badges(bob, [alice]))[0]).toMatchObject({ claim_type: "CURRENT_PROGRAM_STUDENT", program_name: "Fictional nursing programme (test)" });
   });
@@ -552,14 +555,20 @@ describe("expiry and revocation", () => {
     expect(await h.failure("select public.set_credential_expiry($1, now() + interval '5 days')", [credId])).toMatch(/not active/);
   });
 
-  it("a reviewer can shorten an expiry but not exceed the maximum lifespan", async () => {
+  it("a reviewer can move an expiry earlier, never later", async () => {
     await verified();
     await h.asOwner();
     const credId = (await h.rows<{ id: string }>("select id from public.student_verified_credentials"))[0].id;
     await h.asUser(admin);
+    // Later than the confirmed term, but inside the maximum lifespan: still refused.
+    expect(await h.failure("select public.set_credential_expiry($1, now() + interval '300 days')", [credId])).toMatch(/only be moved earlier/);
     await h.db.query("select public.set_credential_expiry($1, now() + interval '10 days')", [credId]);
-    expect(await h.failure("select public.set_credential_expiry($1, now() + interval '800 days')", [credId])).toMatch(/maximum lifespan/);
-    expect(await h.failure("select public.set_credential_expiry($1, now() - interval '1 day')", [credId])).toMatch(/maximum lifespan/);
+    expect(await h.failure("select public.set_credential_expiry($1, now() + interval '11 days')", [credId])).toMatch(/only be moved earlier/);
+    expect(await h.failure("select public.set_credential_expiry($1, now() - interval '1 day')", [credId])).toMatch(/in the future/);
+    await h.asOwner();
+    await h.db.exec("update public.student_verified_credentials set expires_at = now() - interval '1 second'");
+    await h.asUser(admin);
+    expect(await h.failure("select public.set_credential_expiry($1, now() + interval '1 day')", [credId])).toMatch(/only be moved earlier/); // a lapsed one is not revived
   });
 
   it("deleting an account removes its verification records without being blocked by the append-only logs", async () => {
@@ -720,5 +729,96 @@ describe("files really get deleted", () => {
     for (const [, name] of files) expect(await removeAs(admin, name)).toBe(1);
     expect(await left()).toBe(0);
     expect(await removeAs(admin, `${bob}/keep.png`)).toBe(0);
+  });
+});
+
+describe("reviewer guards", () => {
+  const BUCKET = "student-verification-evidence";
+
+  /** A submitted request, claimed by the reviewer, with its one evidence item. */
+  async function claimed(claim = "CURRENT_STUDENT", prog: string | null = null) {
+    const id = await submitted(alice, claim, prog);
+    await h.asUser(admin);
+    await h.db.query("select public.claim_student_verification($1)", [id]);
+    const e = await evidenceId(id);
+    await h.asUser(admin);
+    return { id, e };
+  }
+  const secondAdmin = async () => {
+    await h.asOwner();
+    await h.db.query("insert into public.staff_roles (user_id, role) values ($1, 'admin')", [carol]);
+  };
+  const scan = (e: string, result: string) => h.db.query("select public.set_evidence_scan($1, $2)", [e, result]);
+
+  it("a file quarantined after it was validated no longer supports approval", async () => {
+    const id = await submitted(alice);
+    await review(id);
+    const e = await evidenceId(id);
+    await h.asUser(admin);
+    await scan(e, "quarantined");
+    expect(await h.failure("select public.approve_verification($1, 'CURRENT_STUDENT', null)", [id])).toMatch(/Validate at least one/);
+    // Even if the row still said "validated", the inspection result is what counts.
+    await h.asOwner();
+    await h.db.query("update public.student_verification_evidence set validation_status = 'validated' where id = $1", [e]);
+    await h.asUser(admin);
+    expect(await h.failure("select public.approve_verification($1, 'CURRENT_STUDENT', null)", [id])).toMatch(/Validate at least one/);
+    expect(await badges(bob, [alice])).toHaveLength(0);
+  });
+
+  it("only the assigned reviewer records an inspection, and a quarantine is final", async () => {
+    const { e } = await claimed();
+    await secondAdmin();
+    await h.asUser(carol);
+    expect(await h.failure("select public.set_evidence_scan($1, 'static_ok')", [e])).toMatch(/not under your review/);
+    await h.asUser(admin);
+    await scan(e, "quarantined");
+    expect(await h.failure("select public.set_evidence_scan($1, 'static_ok')", [e])).toMatch(/stays quarantined/);
+  });
+
+  it("storage stops the assigned reviewer opening a quarantined file", async () => {
+    const id = await submitted(alice);
+    await h.asOwner();
+    await h.db.query("insert into storage.objects (bucket_id, name) values ($1, $2)", [BUCKET, `${alice}/${id}/file.pdf`]);
+    await h.asUser(admin);
+    await h.db.query("select public.claim_student_verification($1)", [id]);
+    const readable = async () => (await h.rows("select 1 from storage.objects")).length;
+    expect(await readable()).toBe(1); // not inspected yet: the app has to read it to inspect it
+    const e = await evidenceId(id);
+    await h.asUser(admin);
+    await scan(e, "quarantined");
+    expect(await readable()).toBe(0);
+    await h.asUser(alice);
+    expect(await readable()).toBe(1); // still the member's own file
+  });
+
+  it("a program credential needs a recorded reason to believe the document is genuine", async () => {
+    const prog = await program();
+    const { id, e } = await claimed("CURRENT_PROGRAM_STUDENT", prog);
+    await scan(e, "static_ok");
+    await h.db.query("select public.review_evidence($1, 'validated')", [e]);
+    await checks(id, { prog: true });
+    const approveProgram = "select public.approve_verification($1, 'CURRENT_PROGRAM_STUDENT', null)";
+    expect(await h.failure(approveProgram, [id])).toMatch(/genuine/);
+    for (const state of ["UNVERIFIABLE", "SUSPECTED_TAMPERING"]) {
+      await h.db.query("select public.set_evidence_authenticity($1, $2)", [e, state]);
+      expect(await h.failure(approveProgram, [id]), state).toMatch(/genuine/);
+    }
+    await h.db.query("select public.set_evidence_authenticity($1, 'DIGITAL_SIGNATURE_VALIDATED')", [e]);
+    expect(await h.failure(approveProgram, [id])).toBeNull();
+    expect(await badges(bob, [alice])).toHaveLength(1);
+  });
+
+  it("only the assigned reviewer records authenticity, and only for an inspected file", async () => {
+    const { e } = await claimed();
+    expect(await h.failure("select public.set_evidence_authenticity($1, 'ISSUER_VALIDATED')", [e])).toMatch(/Inspect the file/);
+    expect(await h.failure("select public.set_evidence_authenticity($1, 'TRUST_ME')", [e])).toMatch(/Unknown/);
+    await scan(e, "static_ok");
+    await secondAdmin();
+    await h.asUser(carol);
+    expect(await h.failure("select public.set_evidence_authenticity($1, 'ISSUER_VALIDATED')", [e])).toMatch(/not under your review/);
+    await h.asUser(alice);
+    expect(await h.failure("select public.set_evidence_authenticity($1, 'ISSUER_VALIDATED')", [e])).toMatch(/Not allowed/);
+    await h.asUser(null);
+    expect(await h.failure("select public.set_evidence_authenticity($1, 'ISSUER_VALIDATED')", [e])).toMatch(/permission denied/i);
   });
 });

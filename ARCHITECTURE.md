@@ -27,7 +27,7 @@ Status of this document: written from an audit of the code on the `dev` branch. 
 | Authentication | **Supabase Auth (kept).** Auth.js: not adopted, decision below | Blocked on an approval decision |
 | Database | Supabase PostgreSQL | In place, tested on the dev project |
 | File storage | Supabase Storage (`avatars`, `covers`) | In place, tested on the dev project |
-| Email | Resend (SMTP for Supabase Auth mail; SDK for app mail) | App code tested with mocks; **awaiting credentials** |
+| Email | Resend (SMTP for Supabase Auth mail; SDK for app mail) | App code tested with mocks; domain `medyra.ca` has Resend DKIM and Cloudflare Email Routing records in DNS; sender, Supabase SMTP and Netlify settings are owner steps (`docs/EMAIL_ARCHITECTURE.md`) |
 | Feedback | ProductBridge via documented direct URLs | Implemented; awaiting your organization id |
 | Monitoring | Sentry (`@sentry/nextjs` 11) | Implemented; awaiting DSN |
 | Rate limiting and cache | Upstash Redis (`@upstash/redis`, `@upstash/ratelimit`) | Implemented; awaiting credentials |

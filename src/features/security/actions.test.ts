@@ -16,7 +16,10 @@ let challenge: { h: string } | null = null;
 const calls: string[] = [];
 let counts: { send: number; failure: number } = { send: 0, failure: 0 };
 const requireUserArgs: unknown[] = [];
-const auth = { signInWithPassword: vi.fn(), signOut: vi.fn() };
+const challengeAndVerify = vi.fn();
+const getClaims = vi.fn();
+const auth = { signInWithPassword: vi.fn(), signOut: vi.fn(), getClaims, mfa: { challengeAndVerify } };
+let linkedApps: string[] = [];
 const sendToMember = vi.fn();
 const startChallenge = vi.fn(async (...args: unknown[]) => void args);
 const markVerified = vi.fn(async (...args: unknown[]) => void args);
@@ -31,6 +34,13 @@ vi.mock("@/lib/auth/session", () => ({
   },
   getSessionId: async () => sessionId,
 }));
+const forgetTrustedDevices = vi.fn(async (...args: unknown[]) => void args);
+const trustDevice = vi.fn(async (...args: unknown[]): Promise<number | null> => (void args, null));
+vi.mock("@/lib/auth/trusted-device", () => ({
+  forgetTrustedDevices: (...a: unknown[]) => forgetTrustedDevices(...a),
+  trustDevice: (...a: unknown[]) => trustDevice(...a),
+}));
+vi.mock("@/lib/auth/sign-in-app", () => ({ signInApps: () => linkedApps }));
 vi.mock("@/lib/rate-limit", () => ({ checkRateLimit: async () => limit }));
 vi.mock("@/lib/monitoring/report", () => ({ reportError: vi.fn() }));
 vi.mock("@/lib/email/send", () => ({ sendToMember: (...a: unknown[]) => sendToMember(...a) }));
@@ -70,6 +80,10 @@ beforeEach(() => {
   sendToMember.mockImplementation(async () => ({ status: sendStatus }));
   auth.signInWithPassword.mockResolvedValue({ data: {}, error: null });
   auth.signOut.mockResolvedValue({ error: null });
+  linkedApps = ["app-1", "app-2"];
+  trustDevice.mockResolvedValue(null);
+  challengeAndVerify.mockResolvedValue({ error: null });
+  getClaims.mockResolvedValue({ data: { claims: { session_id: SESSION } }, error: null });
   eventsDb();
 });
 
@@ -219,5 +233,76 @@ describe("re-authentication and sessions", () => {
     expect(auth.signOut).toHaveBeenCalledWith({ scope: "others" });
     expect(await redirectOf(() => actions.signOutEverywhere())).toBe("/login");
     expect(auth.signOut).toHaveBeenCalledWith({ scope: "global" });
+  });
+
+  it("ends the 30-day skip on every device whenever it signs devices out", async () => {
+    await actions.signOutOtherDevices();
+    await redirectOf(() => actions.signOutEverywhere());
+    expect(forgetTrustedDevices).toHaveBeenCalledTimes(2);
+    expect(forgetTrustedDevices.mock.calls[0][1]).toBe(ME);
+  });
+});
+
+describe("remembering a device", () => {
+  const code = (extra: Record<string, string> = {}) => makeFormData({ code: "482910", next: "/", ...extra });
+
+  it("confirms for the usual week unless the member ticked the box", async () => {
+    await redirectOf(() => actions.verifyEmailCode(idle, code()));
+    expect(trustDevice).not.toHaveBeenCalled();
+    expect(markVerified).toHaveBeenCalledWith(ME, SESSION);
+  });
+
+  it("confirms for as long as the trust when the box is ticked, with the email code or the app", async () => {
+    trustDevice.mockResolvedValue(1_900_000_000_000);
+    await redirectOf(() => actions.verifyEmailCode(idle, code({ trust: "on" })));
+    expect(markVerified).toHaveBeenLastCalledWith(ME, SESSION, 1_900_000_000_000);
+    await redirectOf(() => actions.verifyAppCode(idle, makeFormData({ code: "123456", trust: "on" })));
+    expect(markVerified).toHaveBeenLastCalledWith(ME, SESSION, 1_900_000_000_000);
+  });
+
+  it("falls back to the usual week when this account cannot trust a device", async () => {
+    await redirectOf(() => actions.verifyEmailCode(idle, code({ trust: "on" })));
+    expect(markVerified).toHaveBeenLastCalledWith(ME, SESSION);
+  });
+
+  it("remembers nothing when the code is wrong", async () => {
+    challenge = { h: "digest:000000" };
+    expect(await actions.verifyEmailCode(idle, code({ trust: "on" }))).toMatchObject({ status: "error" });
+    expect(trustDevice).not.toHaveBeenCalled();
+  });
+});
+
+describe("verifyAppCode", () => {
+  const submit = (code: string) => actions.verifyAppCode(idle, makeFormData({ code, next: "/admin/reports" }));
+
+  it("confirms the sign-in when a linked app accepts the code, including a spare", async () => {
+    challengeAndVerify.mockResolvedValueOnce({ error: { code: "mfa_verification_failed" } });
+    expect(await redirectOf(() => submit("123 456"))).toBe("/admin/reports");
+    expect(challengeAndVerify.mock.calls.map(([a]) => a)).toEqual([
+      { factorId: "app-1", code: "123456" },
+      { factorId: "app-2", code: "123456" },
+    ]);
+    expect(markVerified).toHaveBeenCalledWith(ME, SESSION);
+  });
+
+  it("records a wrong code once and confirms nothing", async () => {
+    challengeAndVerify.mockResolvedValue({ error: { code: "mfa_verification_failed" } });
+    expect(await submit("000000")).toMatchObject({ status: "error" });
+    expect(markVerified).not.toHaveBeenCalled();
+    expect(db.writes()).toEqual([expect.objectContaining({ payload: { user_id: ME, kind: "failure" } })]);
+  });
+
+  it("asks Supabase nothing without a linked app, past a limit, or for a malformed code", async () => {
+    expect(await submit("12")).toMatchObject({ status: "error" });
+    eventsDb({ failure: 5 });
+    expect(await submit("123456")).toMatchObject({ status: "error" });
+    eventsDb();
+    limit = { ok: false, message: "Too many attempts." };
+    expect(await submit("123456")).toMatchObject({ status: "error", message: "Too many attempts." });
+    limit = { ok: true };
+    linkedApps = [];
+    expect(await submit("123456")).toMatchObject({ status: "error" });
+    expect(challengeAndVerify).not.toHaveBeenCalled();
+    expect(markVerified).not.toHaveBeenCalled();
   });
 });

@@ -9,6 +9,7 @@ import {
 } from "@/lib/supabase/env";
 import { SESSION_ONLY_COOKIE } from "@/lib/supabase/session-cookie";
 import { CHALLENGE_COOKIE, VERIFIED_COOKIE } from "@/lib/auth/two-factor";
+import { applyTrustedDevice, forgetTrustedDevices } from "@/lib/auth/trusted-device";
 import { getUser } from "@/lib/auth/session";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { sendToMember } from "@/lib/email/send";
@@ -144,7 +145,7 @@ export async function signIn(
   }
 
   const supabase = await createClient({ sessionOnly: !remember });
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
     if (error.code === "email_not_confirmed") {
@@ -167,6 +168,8 @@ export async function signIn(
     return { status: "error", values, message: GENERIC_ERROR };
   }
 
+  // A device the member chose to trust is not asked for a code again.
+  if (data?.user) await applyTrustedDevice(supabase, data.user.id);
   redirect(safeNextPath(text(formData, "next")));
 }
 
@@ -240,10 +243,18 @@ export async function updatePassword(
     if (error.code === "weak_password") {
       return { status: "error", fieldErrors: { password: [error.message] } };
     }
+    // Supabase refuses password changes on an account with an authenticator app until it is confirmed.
+    if (error.code === "insufficient_aal") {
+      return {
+        status: "error",
+        message: "This account uses an authenticator app. Enter a code from it under Settings, Account security, then try again.",
+      };
+    }
     return { status: "error", message: GENERIC_ERROR };
   }
 
-  // Sign out every other device that still holds an old session.
+  // Sign out every other device that still holds an old session, and stop trusting any device.
+  await forgetTrustedDevices(supabase, user.id);
   await supabase.auth.signOut({ scope: "others" });
 
   // Tell the member, so a hijacked account is noticed. Best effort; never blocks the change.

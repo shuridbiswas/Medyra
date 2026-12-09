@@ -11,6 +11,7 @@ const order: string[] = [];
 const rpc = vi.fn();
 const upload = vi.fn();
 const remove = vi.fn();
+const download = vi.fn();
 const sendToAddress = vi.fn(async () => ({ status: "sent", id: "e" }));
 let selectData: unknown = { institution_id: INST };
 let listData: unknown[] = [];
@@ -59,7 +60,7 @@ vi.mock("@/lib/supabase/server", () => ({
       };
       return chain;
     },
-    storage: { from: () => ({ upload, remove, download: vi.fn(), createSignedUrl: vi.fn() }) },
+    storage: { from: () => ({ upload, remove, download, createSignedUrl: vi.fn() }) },
   }),
 }));
 
@@ -68,7 +69,7 @@ process.env.VERIFICATION_SECRET = "test-secret-test-secret-test-secret";
 const member = await import("@/features/student-verification/actions");
 const admin = await import("@/features/student-verification/admin-actions");
 const { inspectEvidence, cleanReference } = await import("@/features/student-verification/evidence");
-const { credentialTitle } = await import("@/features/student-verification/content");
+const { credentialTitle, METHOD_LABEL } = await import("@/features/student-verification/content");
 const { friendlyDbError } = await import("@/features/student-verification/errors");
 const crypto = await import("@/features/student-verification/crypto");
 
@@ -132,6 +133,15 @@ describe("wording and errors", () => {
     expect(credentialTitle({ ...base, claim_type: "CURRENT_PROGRAM_STUDENT", program_name: "X", category: "nursing", category_label_en: "Nursing", category_label_fr: "Sciences infirmières" }, "en")).toBe("Nursing Student");
     expect(credentialTitle({ ...base, claim_type: "CURRENT_PROGRAM_STUDENT", program_name: "X", category: "social_work", category_label_en: "Social Work", category_label_fr: "Travail social" }, "en")).toBe("Social Work Student");
     expect(credentialTitle({ ...base, claim_type: "CURRENT_STUDENT", program_name: null, category: null, category_label_en: null, category_label_fr: null }, "fr")).toBe("Étudiant");
+  });
+
+  it("labels every method the database allows, in both languages", () => {
+    const methods = ["INSTITUTIONAL_EMAIL", "ISSUER_BACKED_DOCUMENT_SHARE", "OFFICIAL_ATTESTATION_REVIEW", "REGISTRAR_CONFIRMATION", "FEDERATED_INSTITUTION_LOGIN", "PROVIDER_VERIFICATION"];
+    for (const method of methods) {
+      expect(METHOD_LABEL[method]?.en, method).toBeTruthy();
+      expect(METHOD_LABEL[method]?.fr, method).toBeTruthy();
+    }
+    expect(METHOD_LABEL.PROVIDER_VERIFICATION?.en).toBe("External verification provider");
   });
 
   it("shows our database sentences but hides internals", () => {
@@ -204,7 +214,7 @@ describe("member actions", () => {
 
   it("refuses an unsafe or disguised upload without storing it", async () => {
     const evil = new File([pdf("/JavaScript (x)")], "a.pdf", { type: "application/pdf" });
-    const url = await redirectOf(() => member.uploadEvidence(makeFormData({ requestId: REQ, file: evil as never })));
+    const url = await redirectOf(() => member.uploadEvidence(makeFormData({ requestId: REQ, acknowledged: "on", file: evil as never })));
     expect(url.searchParams.get("error")).toMatch(/scripts/);
     expect(upload).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalled();
@@ -212,15 +222,26 @@ describe("member actions", () => {
 
   it("stores a good upload under a random path in the member's own folder, then registers it; removes it if registering fails", async () => {
     const good = new File([pdf()], "attestation.pdf", { type: "application/pdf" });
-    await redirectOf(() => member.uploadEvidence(makeFormData({ requestId: REQ, file: good as never })));
+    await redirectOf(() => member.uploadEvidence(makeFormData({ requestId: REQ, acknowledged: "on", file: good as never })));
     const path = upload.mock.calls[0][0] as string;
     expect(path).toMatch(new RegExp(`^${ME}/${REQ}/[0-9a-f-]{36}\\.pdf$`));
     expect(path).not.toContain("attestation");
     expect(rpc).toHaveBeenCalledWith("add_verification_evidence", expect.objectContaining({ p_path: path, p_mime: "application/pdf" }));
 
     rpc.mockResolvedValueOnce({ data: null, error: { code: "23514", message: "You can attach up to 5 items to a request." } });
-    await redirectOf(() => member.uploadEvidence(makeFormData({ requestId: REQ, file: good as never })));
+    await redirectOf(() => member.uploadEvidence(makeFormData({ requestId: REQ, acknowledged: "on", file: good as never })));
     expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it("stores nothing until the member has acknowledged the information", async () => {
+    const good = new File([pdf()], "attestation.pdf", { type: "application/pdf" });
+    const file = await redirectOf(() => member.uploadEvidence(makeFormData({ requestId: REQ, file: good as never })));
+    const reference = await redirectOf(() => member.addReference(makeFormData({ requestId: REQ, reference: "ABC-123456" })));
+    for (const url of [file, reference]) expect(url.searchParams.get("error")).toMatch(/before you send anything/i);
+    expect(upload).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+    await redirectOf(() => member.addReference(makeFormData({ requestId: REQ, reference: "ABC-123456", acknowledged: "on" })));
+    expect(rpc).toHaveBeenCalledWith("add_verification_evidence", expect.objectContaining({ p_reference: "ABC-123456" }));
   });
 
   it("requires the consent box and the current consent version for submitting", async () => {
@@ -288,6 +309,46 @@ describe("reviewer actions", () => {
     expect(to).toBe("student@example.test");
     expect(message.text).toContain("/verification/student/status");
     expect(message.html + message.text).not.toContain("private-ish");
+  });
+});
+
+describe("reviewer file inspection", () => {
+  const inspect = () => redirectOf(() => admin.inspectEvidenceFile(makeFormData({ requestId: REQ, evidenceId: INST })));
+  const stored = (scan_status = "pending") => ({ private_storage_path: "a/b/c.pdf", mime_type: "application/pdf", scan_status });
+  const file = (bytes: Uint8Array) => ({ data: new Blob([bytes as BlobPart]), error: null });
+
+  it("records nothing when the file cannot be downloaded, because a quarantine is permanent", async () => {
+    selectData = stored();
+    download.mockResolvedValueOnce({ data: null, error: { message: "network" } });
+    const url = await inspect();
+    expect(url.searchParams.get("error")).toMatch(/nothing was recorded/);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("does not download a file that is already quarantined", async () => {
+    selectData = stored("quarantined");
+    const url = await inspect();
+    expect(url.searchParams.get("error")).toMatch(/already quarantined/);
+    expect(download).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("records the result from the file's real contents", async () => {
+    selectData = stored();
+    download.mockResolvedValueOnce(file(pdf()));
+    await inspect();
+    expect(rpc).toHaveBeenLastCalledWith("set_evidence_scan", { p_evidence: INST, p_status: "static_ok" });
+    download.mockResolvedValueOnce(file(pdf("/JavaScript (x)")));
+    await inspect();
+    expect(rpc).toHaveBeenLastCalledWith("set_evidence_scan", { p_evidence: INST, p_status: "quarantined" });
+  });
+
+  it("saves only a known genuineness finding", async () => {
+    await redirectOf(() => admin.recordEvidenceAuthenticity(makeFormData({ requestId: REQ, evidenceId: INST, state: "TRUST_ME" })));
+    expect(rpc).not.toHaveBeenCalled();
+    await redirectOf(() => admin.recordEvidenceAuthenticity(makeFormData({ requestId: REQ, evidenceId: INST, state: "ISSUER_VALIDATED" })));
+    expect(rpc).toHaveBeenCalledWith("set_evidence_authenticity", { p_evidence: INST, p_state: "ISSUER_VALIDATED" });
+    expect(order[0]).toBe("requireAdmin");
   });
 });
 

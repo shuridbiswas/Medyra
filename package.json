@@ -14,6 +14,7 @@
     "seed:clean": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed/clean.ts",
     "seed:verify": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed/verify.ts",
     "seed:wipe": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed/wipe.ts",
+    "email:test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/email-check.ts",
     "db:audit": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed/audit.ts",
     "db:backup": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed/audit.ts --backup",
     "db:migrate": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed/migrate.ts",
@@ -23,6 +24,7 @@
     "seed:login": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed/login.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
     "@base-ui/react": "^1.9.0",
     "@pinecone-database/pinecone": "^9.1.0",
     "@sentry/nextjs": "^11.10.0",

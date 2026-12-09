@@ -1,11 +1,27 @@
-<h2>Reset your Medyra password</h2>
-
-<p>We received a request to reset your password. Use the link below to choose a new one.</p>
-
-<p>
-  <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password">
-    Reset password
-  </a>
-</p>
-
-<p>If you didn't ask for this, you can ignore this email. Your password won't change.</p>
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reset your password</title></head>
+<body style="margin:0;background:#fbf7f7;font-family:Inter,Segoe UI,Arial,sans-serif;color:#2b1a20;">
+<span style="display:none;max-height:0;overflow:hidden;opacity:0;">Choose a new Medyra password.</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px;"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #ead9dd;border-radius:16px;">
+<tr><td style="padding:28px 32px 0;font-size:22px;font-weight:700;color:#7a1f35;">Medyra</td></tr>
+<tr><td style="padding:20px 32px 0;font-size:20px;font-weight:700;">Reset your password</td></tr>
+<tr><td style="padding:12px 32px 28px;font-size:15px;line-height:1.6;">
+<p style="margin:0 0 12px;">We received a request to reset your Medyra password. Use the button below to choose a new one.</p>
+<p style="margin:20px 0;"><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&amp;type=recovery&amp;next=/reset-password" style="display:inline-block;background:#7a1f35;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Reset password</a></p>
+<p style="margin:0 0 12px;">This link works once and expires after a short time.</p>
+<p style="margin:0;">If you didn't ask for this, you can ignore this email. Your password won't change.</p>
+<div lang="fr" style="margin-top:22px;padding-top:18px;border-top:1px solid #f0e4e7;">
+<p style="margin:0 0 12px;font-size:18px;font-weight:700;">Réinitialisez votre mot de passe</p>
+<p style="margin:0 0 12px;">Nous avons reçu une demande de réinitialisation de votre mot de passe Medyra. Utilisez le bouton ci-dessous pour en choisir un nouveau.</p>
+<p style="margin:20px 0;"><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&amp;type=recovery&amp;next=/reset-password" style="display:inline-block;background:#7a1f35;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Réinitialiser le mot de passe</a></p>
+<p style="margin:0 0 12px;">Ce lien ne fonctionne qu'une fois et expire après un court délai.</p>
+<p style="margin:0;">Si vous n'avez pas fait cette demande, ignorez ce courriel. Votre mot de passe ne changera pas.</p>
+</div>
+</td></tr>
+<tr><td style="padding:18px 32px 28px;border-top:1px solid #f0e4e7;font-size:12px;line-height:1.5;color:#6b5a5f;">
+Connect. Learn. Grow. Belong.<br>Medyra is a community space. It does not replace professional care.
+<div lang="fr" style="margin-top:10px;">Medyra est un espace communautaire. Il ne remplace pas les soins professionnels.</div></td></tr>
+</table></td></tr></table>
+</body></html>

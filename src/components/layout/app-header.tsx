@@ -10,6 +10,8 @@ import {
   BellLink,
   NotificationBell,
 } from "@/features/notifications/components/notification-bell";
+import { SetupBanner, WithSetup } from "@/features/setup/components/setup-slots";
+import type { SetupItem } from "@/features/setup/types";
 import { RequestCountBadge } from "@/features/network/components/request-count";
 import { avatarUrl } from "@/lib/storage-url";
 import type { ProfileRow } from "@/lib/supabase/database.types";
@@ -36,6 +38,10 @@ export function AppHeader({ member }: { member: HeaderMember }) {
     ),
   };
 
+  // The menus grey out their usual entries while there is something to finish (see SidebarNav).
+  const nav = (setup: SetupItem[]) => <SidebarNav username={member.username} badges={badges} setup={setup} />;
+  const menu = (setup: SetupItem[]) => <AppMenu username={member.username} badges={badges} setup={setup} />;
+
   return (
     <>
       <aside
@@ -46,7 +52,9 @@ export function AppHeader({ member }: { member: HeaderMember }) {
           <Logo />
         </div>
         <div className="flex-1 overflow-y-auto px-3 py-3">
-          <SidebarNav username={member.username} badges={badges} />
+          <Suspense fallback={nav([])}>
+            <WithSetup memberId={member.id}>{nav}</WithSetup>
+          </Suspense>
         </div>
         <div className="shrink-0 p-4">
           <LinkButton href="/#composer" className="h-11 w-full rounded-xl text-[0.95rem]">
@@ -59,7 +67,9 @@ export function AppHeader({ member }: { member: HeaderMember }) {
       <header className="sticky top-0 z-20 border-b border-border bg-surface">
         <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-1 lg:hidden">
-            <AppMenu username={member.username} badges={badges} />
+            <Suspense fallback={menu([])}>
+              <WithSetup memberId={member.id}>{menu}</WithSetup>
+            </Suspense>
             <Logo />
           </div>
 
@@ -95,6 +105,9 @@ export function AppHeader({ member }: { member: HeaderMember }) {
           </div>
         </div>
       </header>
+      <Suspense fallback={null}>
+        <SetupBanner memberId={member.id} />
+      </Suspense>
       <MobileTabBar username={member.username} />
     </>
   );

@@ -22,6 +22,7 @@ export const METHOD_LABEL: Record<string, Pair> = {
   OFFICIAL_ATTESTATION_REVIEW: { en: "Official enrolment evidence", fr: "Preuve officielle d'inscription" },
   REGISTRAR_CONFIRMATION: { en: "Registrar confirmation", fr: "Confirmation du registraire" },
   FEDERATED_INSTITUTION_LOGIN: { en: "Institutional login", fr: "Connexion institutionnelle" },
+  PROVIDER_VERIFICATION: { en: "External verification provider", fr: "Fournisseur de vérification externe" },
 };
 
 export const METHOD_HELP: Record<string, Pair> = {
@@ -82,6 +83,90 @@ export const REASON_LABEL: Record<string, Pair> = {
   other: { en: "Other reason", fr: "Autre raison" },
 };
 
+/** The home page reminder (English, like the rest of the home page). */
+export const NUDGE: Record<"unverified" | "unfinished" | "waiting" | "more_info", { title: string; body: string; note?: string; action: string }> = {
+  unverified: {
+    title: "You are not verified yet",
+    body: "Other members can see this and may be less likely to trust what you share. Verify your student status to get the Verified badge.",
+    note: "For students at Quebec universities, CEGEPs and colleges. The badge confirms that you are a student, not what you post.",
+    action: "Verify now",
+  },
+  unfinished: {
+    title: "You are not verified yet",
+    body: "You started verifying but have not sent it for review. Other members still see you as Not Verified.",
+    action: "Finish verification",
+  },
+  waiting: {
+    title: "Your verification is waiting for review",
+    body: "Nothing to do for now. Other members see you as Not Verified until a reviewer approves it.",
+    action: "View status",
+  },
+  more_info: {
+    title: "Your verification needs more information",
+    body: "The reviewer asked for something more. Other members see you as Not Verified until it is approved.",
+    action: "Add what is missing",
+  },
+};
+
+/**
+ * Read and ticked before any file or reference is sent. Every statement here describes how the
+ * system behaves today; change it in the same commit as the behaviour. `{days}` is the retention
+ * period from verification_policy.
+ */
+export const BEFORE_SENDING: { title: Pair; items: Pair[]; check: Pair; missing: Pair } = {
+  title: { en: "Before you send anything", fr: "Avant d'envoyer quoi que ce soit" },
+  items: [
+    {
+      en: "Send only your own, genuine and unaltered proof that you are enrolled now. A badge obtained with misleading evidence can be removed.",
+      fr: "N'envoyez que votre propre preuve, authentique et non modifiée, de votre inscription actuelle. Un badge obtenu avec une preuve trompeuse peut être retiré.",
+    },
+    {
+      en: "Never send a SIN, health insurance card, any password, a full transcript with grades, or anything about a patient.",
+      fr: "N'envoyez jamais un NAS, une carte d'assurance maladie, un mot de passe, un relevé de notes complet ni quoi que ce soit au sujet d'un patient.",
+    },
+    {
+      en: "Medyra keeps what you add, your institution and program, and the decision, and uses your evidence only to check your student status.",
+      fr: "Medyra conserve ce que vous ajoutez, votre établissement et votre programme ainsi que la décision, et n'utilise votre preuve que pour vérifier votre statut étudiant.",
+    },
+    {
+      en: "Only the verification reviewer who takes your request can open your file to review it, through a short-lived link. Other Medyra administrators can see the request and its records, including a pasted reference. Once a file is due for deletion, they can access it in order to delete it.",
+      fr: "Seul l'évaluateur qui prend votre demande en charge peut ouvrir votre fichier pour l'examiner, par un lien de courte durée. Les autres administrateurs de Medyra peuvent voir la demande et ses données, y compris une référence collée. Lorsqu'un fichier doit être supprimé, ils peuvent y accéder afin de le supprimer.",
+    },
+    {
+      en: "A person checks your evidence, and a person makes the decision. Nothing is approved automatically.",
+      fr: "Une personne examine votre preuve et une personne prend la décision. Rien n'est approuvé automatiquement.",
+    },
+    {
+      en: "Other members never see your document or a refusal. If you are approved, they see the Verified badge with your student status or program, your institution, how it was checked and the dates.",
+      fr: "Les autres membres ne voient jamais votre document ni un refus. Si votre demande est approuvée, ils voient le badge Vérifié avec votre statut ou programme, votre établissement, la méthode et les dates.",
+    },
+    {
+      en: "Each item is due to be deleted {days} days after you add it (a period still under legal review). Staff run the deletion; it is not automatic yet, so it can take longer. A record of the request and the decision stays after the file is gone.",
+      fr: "Chaque élément doit être supprimé {days} jours après son ajout (période encore soumise à un examen juridique). La suppression est lancée par le personnel; elle n'est pas encore automatique et peut donc prendre plus de temps. Une trace de la demande et de la décision demeure après la suppression du fichier.",
+    },
+    {
+      en: "You can withdraw before a decision. Withdrawing deletes what you attached.",
+      fr: "Vous pouvez retirer votre demande avant la décision. Le retrait supprime ce que vous avez joint.",
+    },
+    {
+      en: "The badge expires, usually when your term ends, and you can verify again. It confirms student status only: it does not confirm a licence, a right to practise, or anything you post.",
+      fr: "Le badge expire, généralement à la fin de votre session, et vous pouvez refaire la vérification. Il confirme uniquement le statut étudiant : il ne confirme ni un permis, ni le droit d'exercer, ni ce que vous publiez.",
+    },
+    {
+      en: "We email you about your request. This wording is a draft that has not had legal review yet.",
+      fr: "Nous vous écrivons par courriel au sujet de votre demande. Ce texte est une ébauche qui n'a pas encore fait l'objet d'un examen juridique.",
+    },
+  ],
+  check: {
+    en: "I have read “Before you send anything” and agree to send this.",
+    fr: "J'ai lu « Avant d'envoyer quoi que ce soit » et j'accepte d'envoyer ceci.",
+  },
+  missing: {
+    en: "Please read “Before you send anything” and tick the box.",
+    fr: "Veuillez lire « Avant d'envoyer quoi que ce soit » et cocher la case.",
+  },
+};
+
 export const t = {
   title: { en: "Student verification", fr: "Vérification étudiante" } as Pair,
   intro: {
@@ -127,10 +212,6 @@ export const t = {
     fr: "Medyra n'ouvre jamais un lien collé. Un évaluateur utilise le service de validation de l'établissement.",
   } as Pair,
   add: { en: "Add", fr: "Ajouter" } as Pair,
-  neverSend: {
-    en: "Never send a SIN, health insurance card, any password, or a full transcript with grades.",
-    fr: "N'envoyez jamais un NAS, une carte d'assurance maladie, un mot de passe ou un relevé de notes complet.",
-  } as Pair,
   consentTitle: { en: "Review and consent", fr: "Examen et consentement" } as Pair,
   consent: {
     en: "Medyra collects the document or reference you add, the institution and program you choose, and the decision. It does this only to check that you are a current student. Only Medyra's verification reviewers can open your evidence, through short-lived links. Evidence is deleted after a retention period (currently {days} days, pending legal review) and is never used for anything else. Only the credential scope, institution, method and dates are shown to other members. You can withdraw at any time.",

@@ -124,6 +124,7 @@ export async function createHarness() {
       delete from public.audit_logs;
       alter table public.audit_logs enable trigger audit_logs_append_only;
       delete from public.two_factor_events;
+      delete from public.trusted_device_resets;
       delete from public.consent_records;
       delete from public.data_requests;
       delete from public.storage_deletions;

@@ -10,12 +10,18 @@ vi.mock("@/features/notifications/components/notification-bell", () => ({
   NotificationBell: () => null,
   BellLink: () => null,
 }));
+// Reads the member's setup state from the database; covered by the setup tests.
+vi.mock("@/features/setup/components/setup-slots", () => ({
+  WithSetup: ({ children }: { children: (items: never[]) => React.ReactNode }) => children([]),
+  SetupBanner: () => null,
+}));
 vi.mock("@/features/network/components/request-count", () => ({
   RequestCountBadge: () => null,
 }));
 
 const { AppHeader } = await import("@/components/layout/app-header");
 const { MobileTabBar } = await import("@/components/layout/mobile-tab-bar");
+const { SidebarNav } = await import("@/components/layout/sidebar-nav");
 const { appNav, isActivePath } = await import("@/features/home/nav");
 
 const member = {
@@ -163,6 +169,29 @@ describe("AppHeader", () => {
     expect(
       within(screen.getByRole("navigation", { name: "Sections" })).getByRole("link", { name: "Profile" }),
     ).toHaveAttribute("href", "/profile/edit");
+  });
+});
+
+describe("SidebarNav while there is something to finish", () => {
+  const setup = [
+    { key: "authenticator" as const, label: "Set up authenticator", href: "/settings/authenticator" },
+    { key: "verification" as const, label: "Verify your account", href: "/verification/student" },
+  ];
+
+  it("lists the to-do entries first and greys the usual ones, which stay usable", () => {
+    render(<SidebarNav username="amina_r" setup={setup} />);
+    const links = within(screen.getByRole("navigation", { name: "Sections" })).getAllByRole("link");
+    expect(links.slice(0, 2).map((l) => l.getAttribute("href"))).toEqual(["/settings/authenticator", "/verification/student"]);
+    const network = screen.getByRole("link", { name: "Network" });
+    expect(network).toHaveAttribute("href", "/network");
+    expect(network).toHaveClass("text-muted-foreground");
+    expect(screen.getByRole("link", { name: "Set up authenticator" })).toHaveClass("font-semibold");
+  });
+
+  it("looks as usual when nothing is left to do", () => {
+    render(<SidebarNav username="amina_r" setup={[]} />);
+    expect(screen.getByRole("link", { name: "Network" })).not.toHaveClass("text-muted-foreground");
+    expect(screen.queryByText("To do")).toBeNull();
   });
 });
 

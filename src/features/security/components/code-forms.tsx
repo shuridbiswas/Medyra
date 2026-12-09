@@ -1,19 +1,40 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { Mail } from "lucide-react";
+import { Mail, Smartphone } from "lucide-react";
 import { FormAlert, Field, PasswordField, SubmitButton } from "@/components/forms/fields";
 import { Button } from "@/components/ui/button";
-import { reauthenticate, sendEmailCode, verifyEmailCode } from "@/features/security/actions";
+import { reauthenticate, sendEmailCode, verifyAppCode, verifyEmailCode } from "@/features/security/actions";
 import { idleSecurityForm } from "@/features/security/schemas";
+import { TRUSTED_DEVICE_DAYS } from "@/lib/auth/mfa";
 
 type Sent = { sentTo: string; minutes: number };
+
+/** Kept ticked or unticked across a wrong code; React 19 would otherwise reset it. */
+function TrustDevice() {
+  const [checked, setChecked] = useState(false);
+  return (
+    <label className="flex items-start gap-2.5 text-sm text-maroon-900/85">
+      <input
+        type="checkbox"
+        name="trust"
+        checked={checked}
+        onChange={(e) => setChecked(e.target.checked)}
+        className="mt-0.5 size-4 accent-maroon-700"
+      />
+      <span>
+        Don&apos;t ask again on this device for {TRUSTED_DEVICE_DAYS} days.
+        <span className="block text-xs text-muted-foreground">Leave this off on a shared computer.</span>
+      </span>
+    </label>
+  );
+}
 
 /**
  * Sign-in step two. A code is emailed as soon as the page opens (once), then the member types it
  * in. "Send a new code" is available if it did not arrive; the server enforces the cooldown.
  */
-export function EmailCodeForm({ next }: { next?: string }) {
+export function EmailCodeForm({ next, canTrust = false }: { next?: string; canTrust?: boolean }) {
   const [state, action] = useActionState(verifyEmailCode, idleSecurityForm);
   const [sent, setSent] = useState<Sent | null>(null);
   const [notice, setNotice] = useState<{ tone: "error" | "info"; text: string } | null>(null);
@@ -63,6 +84,7 @@ export function EmailCodeForm({ next }: { next?: string }) {
           autoFocus
           required
         />
+        {canTrust ? <TrustDevice /> : null}
         {state.status === "error" ? <FormAlert tone="error">{state.message}</FormAlert> : null}
         {notice ? <FormAlert tone={notice.tone === "error" ? "error" : "info"}>{notice.text}</FormAlert> : null}
         <SubmitButton pendingLabel="Checking…">Confirm</SubmitButton>
@@ -70,6 +92,43 @@ export function EmailCodeForm({ next }: { next?: string }) {
 
       <Button type="button" variant="ghost" disabled={pending} onClick={() => send(false)} className="h-10 px-3 text-sm">
         Send a new code
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * Sign-in step two for an account with a linked authenticator app. Nothing is emailed unless the
+ * member asks for it, which is the way in when the phone is not at hand.
+ */
+export function AppCodeForm({ next, canTrust = false }: { next?: string; canTrust?: boolean }) {
+  const [state, action] = useActionState(verifyAppCode, idleSecurityForm);
+  const [useEmail, setUseEmail] = useState(false);
+  if (useEmail) return <EmailCodeForm next={next} canTrust={canTrust} />;
+
+  return (
+    <div className="space-y-4">
+      <p className="flex items-start gap-2.5 text-sm text-maroon-900/85">
+        <Smartphone className="mt-0.5 size-4.5 shrink-0 text-maroon-600" aria-hidden="true" />
+        Open your authenticator app and enter the 6-digit code it shows for Medyra.
+      </p>
+      <form action={action} className="space-y-4" noValidate>
+        <input type="hidden" name="next" value={next ?? ""} />
+        <Field
+          label="6-digit code from the app"
+          name="code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={7}
+          autoFocus
+          required
+        />
+        {canTrust ? <TrustDevice /> : null}
+        {state.status === "error" ? <FormAlert tone="error">{state.message}</FormAlert> : null}
+        <SubmitButton pendingLabel="Checking…">Confirm</SubmitButton>
+      </form>
+      <Button type="button" variant="ghost" onClick={() => setUseEmail(true)} className="h-10 px-3 text-sm">
+        Email me a code instead
       </Button>
     </div>
   );

@@ -13,6 +13,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { signOut } from "@/features/auth/actions";
+import type { SetupItem } from "@/features/setup/types";
 
 /**
  * The three-line button beside the logo, for screens too narrow for the sidebar. It pops out
@@ -21,9 +22,11 @@ import { signOut } from "@/features/auth/actions";
 export function AppMenu({
   username,
   badges,
+  setup,
 }: {
   username: string | null;
   badges?: Record<string, React.ReactNode>;
+  setup?: SetupItem[];
 }) {
   const [open, setOpen] = useState(false);
 
@@ -55,7 +58,7 @@ export function AppMenu({
           </SheetTitle>
         </SheetHeader>
         <div className="flex-1 overflow-y-auto px-3 py-3">
-          <SidebarNav username={username} badges={badges} />
+          <SidebarNav username={username} badges={badges} setup={setup} />
         </div>
         <div className="shrink-0 space-y-2 border-t border-border p-4">
           <LinkButton href="/#composer" className="h-11 w-full rounded-xl text-[0.95rem]">

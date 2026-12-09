@@ -11,7 +11,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { reportError } from "@/lib/monitoring/report";
 import { sendToAddress, sendToMember } from "@/lib/email/send";
 import { institutionalCodeEmail, verificationNoticeEmail } from "@/lib/email/templates";
-import { parseLang, type Lang } from "@/features/student-verification/content";
+import { BEFORE_SENDING, parseLang, type Lang } from "@/features/student-verification/content";
 import { EVIDENCE_BUCKET, cleanReference, inspectEvidence } from "@/features/student-verification/evidence";
 import { emailAddressHash, emailCodeHash, generateEmailCode, isVerificationHashConfigured } from "@/features/student-verification/crypto";
 import { friendlyDbError } from "@/features/student-verification/errors";
@@ -150,7 +150,7 @@ export async function confirmInstitutionalCode(formData: FormData): Promise<void
     in_use: { en: "That school address already confirmed another account.", fr: "Cette adresse scolaire a déjà confirmé un autre compte." },
   };
   if (data !== "ok") back(requestId, lang, "error", (messages[String(data)] ?? messages.invalid)[lang]);
-  void sendToMember(user, verificationNoticeEmail({ firstName: String(user.user_metadata?.first_name ?? ""), notice: "email_confirmed" }), "transactional");
+  void sendToMember(user, verificationNoticeEmail({ firstName: String(user.user_metadata?.first_name ?? ""), notice: "email_confirmed" }), "verification");
   back(requestId, lang, "notice", lang === "fr" ? "Courriel scolaire confirmé. Cela ne vérifie pas votre inscription." : "School email confirmed. This does not verify your enrolment yet.");
 }
 
@@ -169,6 +169,7 @@ export async function uploadEvidence(formData: FormData): Promise<void> {
   const requestId = requestField(formData);
   const user = await guard(lang, requestId);
   if (!requestId) back(null, lang, "error", friendlyDbError(null));
+  if (formData.get("acknowledged") !== "on") back(requestId, lang, "error", BEFORE_SENDING.missing[lang]);
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) back(requestId, lang, "error", lang === "fr" ? "Choisissez un fichier." : "Choose a file.");
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -206,6 +207,7 @@ export async function addReference(formData: FormData): Promise<void> {
   const requestId = requestField(formData);
   await guard(lang, requestId);
   if (!requestId) back(null, lang, "error", friendlyDbError(null));
+  if (formData.get("acknowledged") !== "on") back(requestId, lang, "error", BEFORE_SENDING.missing[lang]);
   const cleaned = cleanReference(str(formData, "reference"));
   if (!cleaned.ok) back(requestId, lang, "error", cleaned.reason);
   // Stored as text only. Medyra never requests this address.
@@ -234,7 +236,7 @@ export async function submitVerification(formData: FormData): Promise<void> {
     reportError("student_verification.submit", error);
     back(requestId, lang, "error", friendlyDbError(error));
   }
-  void sendToMember(user, verificationNoticeEmail({ firstName: String(user.user_metadata?.first_name ?? ""), notice: "received" }), "transactional");
+  void sendToMember(user, verificationNoticeEmail({ firstName: String(user.user_metadata?.first_name ?? ""), notice: "received" }), "verification");
   back(requestId, lang, "notice", lang === "fr" ? "Demande soumise. Un évaluateur l'examinera." : "Submitted. A reviewer will look at it.");
 }
 

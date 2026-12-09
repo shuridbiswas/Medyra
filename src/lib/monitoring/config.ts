@@ -29,6 +29,8 @@ export function baseSentryOptions() {
       httpHeaders: false,
       httpBodies: [],
       urlQueryParams: false,
+      // The document check sends student files to a model: never record AI inputs or replies.
+      genAI: { inputs: false, outputs: false },
     },
     // Performance sampling: light in production, fuller elsewhere.
     tracesSampleRate: isProduction() ? 0.1 : 1.0,

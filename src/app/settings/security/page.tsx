@@ -3,9 +3,11 @@ import Link from "next/link";
 import { Mail } from "lucide-react";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
-import { requireMember } from "@/lib/auth/session";
-import { CODE_TTL_MINUTES, maskEmail, mfaMode } from "@/lib/auth/mfa";
+import { isAdmin, requireMember } from "@/lib/auth/session";
+import { signInApps } from "@/lib/auth/sign-in-app";
+import { CODE_TTL_MINUTES, TRUSTED_DEVICE_DAYS, maskEmail, mfaMode } from "@/lib/auth/mfa";
 import { isTwoFactorConfigured } from "@/lib/auth/two-factor";
+import { AuthenticatorCard } from "@/features/security/components/authenticator-card";
 import { SessionsPanel } from "@/features/security/components/sessions-panel";
 
 export const metadata: Metadata = {
@@ -29,6 +31,8 @@ async function SecurityContent({ searchParams }: Props) {
   const { user, profile } = await requireMember();
   const params = await searchParams;
   const active = mfaMode() !== "off" && isTwoFactorConfigured();
+  const admin = await isAdmin(user.id);
+  const usesApp = active && signInApps(user).length > 0;
 
   return (
     <>
@@ -53,11 +57,13 @@ async function SecurityContent({ searchParams }: Props) {
         <section aria-labelledby="two-step" className={section}>
           <h2 id="two-step" className="flex items-center gap-2 text-xl font-bold text-maroon-900">
             <Mail className="size-5 text-maroon-600" aria-hidden="true" />
-            Two-step sign-in by email
+            {usesApp ? "Two-step sign-in" : "Two-step sign-in by email"}
           </h2>
           <p className="mt-3 text-sm text-maroon-900/85">
-            {active
-              ? `Every time you sign in, we email a 6-digit code to ${maskEmail(user.email)} and you enter it to continue. The code works once and for ${CODE_TTL_MINUTES} minutes. This is on for every member and can't be turned off.`
+            {usesApp
+              ? `Every time you sign in, you confirm it with your authenticator app, or with a 6-digit code emailed to ${maskEmail(user.email)} if you choose that.`
+              : active
+              ? `When you sign in, we email a 6-digit code to ${maskEmail(user.email)} and you enter it to continue. The code works once and for ${CODE_TTL_MINUTES} minutes. You can choose to skip it on a device you trust for ${TRUSTED_DEVICE_DAYS} days. This is on for every member and can't be turned off.`
               : "Two-step sign-in by email is not switched on for this server yet. When it is, every sign-in will ask for a 6-digit code sent to your email address."}
           </p>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
@@ -67,6 +73,8 @@ async function SecurityContent({ searchParams }: Props) {
             <li>Lost access to your email? Use the <Link href="/contact" className="underline underline-offset-2">contact page</Link>; you will be asked to prove who you are.</li>
           </ul>
         </section>
+
+        {active ? <AuthenticatorCard linked={usesApp} href={admin ? "/admin/security" : "/settings/authenticator"} /> : null}
 
         <section aria-labelledby="sessions" className={section}>
           <h2 id="sessions" className="text-xl font-bold text-maroon-900">

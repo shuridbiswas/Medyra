@@ -24,7 +24,9 @@ import {
   readChallenge,
   startChallenge,
 } from "@/lib/auth/two-factor";
-import { emailCodeSchema, reauthSchema, type SecurityFormState } from "@/features/security/schemas";
+import { signInApps } from "@/lib/auth/sign-in-app";
+import { forgetTrustedDevices, trustDevice } from "@/lib/auth/trusted-device";
+import { appCodeSchema, emailCodeSchema, reauthSchema, type SecurityFormState } from "@/features/security/schemas";
 
 /**
  * Account-security actions. A code is generated here, emailed to the member's own verified
@@ -35,6 +37,7 @@ import { emailCodeSchema, reauthSchema, type SecurityFormState } from "@/feature
 
 const GENERIC_ERROR = "Something went wrong. Please try again.";
 const BAD_CODE = "That code didn't work. Check the newest email and try again.";
+const BAD_APP_CODE = "That code didn't work. Use the newest code shown for Medyra in your app.";
 const REAUTH_PASSWORD = "That password isn't right.";
 
 type Fail = { ok: false; error: string };
@@ -60,6 +63,13 @@ async function logEvent(kind: "send" | "failure", userId: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("two_factor_events").insert({ user_id: userId, kind });
   if (error) reportError("two_factor_events.insert", error);
+}
+
+/** Marks this sign-in as confirmed, and remembers the device if the member ticked the box. */
+async function confirmSignIn(userId: string, sessionId: string, formData: FormData) {
+  const until = formData.get("trust") === "on" ? await trustDevice(await createClient(), userId) : null;
+  if (until) await markVerified(userId, sessionId, until);
+  else await markVerified(userId, sessionId);
 }
 
 /** Emails a fresh 6-digit code to the signed-in member's own address. */
@@ -132,7 +142,57 @@ export async function verifyEmailCode(
     return { status: "error", message: BAD_CODE };
   }
 
-  await markVerified(user.id, sessionId);
+  await confirmSignIn(user.id, sessionId, formData);
+  redirect(safeNextPath(typeof next === "string" ? next : null));
+}
+
+/**
+ * The same step with an authenticator app, for accounts that linked one (see sign-in-app.ts).
+ * Supabase checks the code; success confirms this sign-in exactly like the emailed code does.
+ */
+export async function verifyAppCode(
+  _prev: SecurityFormState,
+  formData: FormData,
+): Promise<SecurityFormState> {
+  const user = await requireUser({ mfa: "skip" });
+  const next = formData.get("next");
+  const parsed = appCodeSchema.safeParse(formData.get("code"));
+  if (!parsed.success) return { status: "error", message: parsed.error.issues[0]?.message ?? BAD_APP_CODE };
+  const apps = isTwoFactorConfigured() ? signInApps(user) : [];
+  if (apps.length === 0) return { status: "error", message: "No authenticator app is linked. Use an emailed code." };
+
+  const limited = await checkRateLimit("mfa", user.id);
+  if (!limited.ok) return { status: "error", message: limited.message };
+  try {
+    if ((await countEvents("failure", WRONG_CODE_WINDOW_MINUTES, user.id)) >= MAX_WRONG_CODES) {
+      return { status: "error", message: "Too many wrong codes. Please wait 15 minutes and try again." };
+    }
+  } catch (error) {
+    reportError("two_factor.limits", error);
+    return { status: "error", message: GENERIC_ERROR };
+  }
+
+  const supabase = await createClient();
+  let accepted = false;
+  // With a spare app the code may belong to either one.
+  for (const factorId of apps) {
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: parsed.data });
+    if (!error) {
+      accepted = true;
+      break;
+    }
+  }
+  if (!accepted) {
+    await logEvent("failure", user.id);
+    return { status: "error", message: BAD_APP_CODE };
+  }
+
+  // Read the session id from the new token rather than the one cached before the code.
+  const { data, error } = await supabase.auth.getClaims();
+  const sessionId = data?.claims?.session_id;
+  if (error || typeof sessionId !== "string") return { status: "error", message: GENERIC_ERROR };
+
+  await confirmSignIn(user.id, sessionId, formData);
   redirect(safeNextPath(typeof next === "string" ? next : null));
 }
 
@@ -156,16 +216,18 @@ export async function reauthenticate(
 }
 
 export async function signOutOtherDevices(): Promise<Result> {
-  await requireUser();
+  const user = await requireUser();
   const supabase = await createClient();
+  await forgetTrustedDevices(supabase, user.id);
   const { error } = await supabase.auth.signOut({ scope: "others" });
   if (error) return fail(GENERIC_ERROR);
   return { ok: true };
 }
 
 export async function signOutEverywhere(): Promise<void> {
-  await requireUser();
+  const user = await requireUser();
   const supabase = await createClient();
+  await forgetTrustedDevices(supabase, user.id);
   await supabase.auth.signOut({ scope: "global" });
   redirect("/login");
 }

@@ -12,8 +12,10 @@ let tables: Record<string, { data?: unknown; error?: unknown }>;
 let configured = true;
 let verified = false;
 let verifiedCalls: [string, string][] = [];
+let reviewer: { data: unknown; error: unknown } = { data: null, error: null };
 
 const client = () => ({
+  rpc: async () => reviewer,
   auth: {
     getUser: async () => ({ data: { user }, error: user ? null : { message: "no session" } }),
     getClaims: async () => claims,
@@ -194,6 +196,40 @@ describe("requireAdmin", () => {
   it("does not let a suspended administrator in", async () => {
     tables.member_status = { data: { status: "suspended" } };
     expect(await redirectOf(() => session.requireAdmin())).toBe("/suspended");
+  });
+});
+
+describe("requireReviewer", () => {
+  const security = (required: boolean, confirmed: boolean) => ({ data: [{ required, confirmed }], error: null });
+  beforeEach(() => {
+    user = { id: ME, email_confirmed_at: "2026-01-01T00:00:00Z" };
+    claims = { data: { claims: { session_id: SESSION } }, error: null };
+    tables = { profiles: { data: { id: ME, onboarding_completed: true } }, staff_roles: { data: { role: "admin" } } };
+    configured = true;
+    verified = true;
+  });
+
+  it("sends an administrator without the authenticator code to the code screen when it is required", async () => {
+    reviewer = security(true, false);
+    expect(await redirectOf(() => session.requireReviewer())).toBe("/admin/security?next=%2Fadmin%2Fstudent-verifications");
+  });
+
+  it("lets them in once confirmed, or while it is not required", async () => {
+    reviewer = security(true, true);
+    expect((await session.requireReviewer()).user.id).toBe(ME);
+    reviewer = security(false, false);
+    expect((await session.requireReviewer()).user.id).toBe(ME);
+  });
+
+  it("does not block anyone before the database change is applied", async () => {
+    reviewer = { data: null, error: { code: "PGRST202" } };
+    expect((await session.requireReviewer()).user.id).toBe(ME);
+  });
+
+  it("still applies every administrator check first", async () => {
+    reviewer = security(false, false);
+    tables.staff_roles = { data: null };
+    expect((await outcome(() => session.requireReviewer())).error).toBe("NEXT_NOT_FOUND");
   });
 });
 

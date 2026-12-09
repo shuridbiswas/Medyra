@@ -14,6 +14,10 @@ import { EVIDENCE_BUCKET, inspectEvidence } from "@/features/student-verificatio
 import { removeQueuedFiles } from "@/lib/storage-cleanup";
 import { bindingHash, isVerificationHashConfigured } from "@/features/student-verification/crypto";
 import { friendlyDbError } from "@/features/student-verification/errors";
+import { documentAiEnv, documentAiState, isTestMember } from "@/features/verification/documents/ai-config";
+import { readDocument } from "@/features/verification/documents/ai-reader";
+import { compareNames, matchProgram, normalizeName } from "@/features/verification/documents/program-matcher";
+import { recordDocumentAnalysis } from "@/features/verification/server/trusted-writer";
 
 /**
  * Reviewer actions. Every one starts with requireAdmin() (404 for everyone else, and a confirmed
@@ -55,7 +59,7 @@ async function notify(supabase: SupabaseClient, request: string, notice: Verific
   try {
     const { data } = await supabase.rpc("verification_notice_recipient", { p_request: request });
     const row = (Array.isArray(data) ? data[0] : data) as { user_id: string; email: string; first_name: string } | null;
-    if (row?.email) await sendToAddress(row.email, verificationNoticeEmail({ firstName: row.first_name ?? "", notice }), row.user_id, "transactional");
+    if (row?.email) await sendToAddress(row.email, verificationNoticeEmail({ firstName: row.first_name ?? "", notice }), row.user_id, "verification");
   } catch (error) {
     reportError("student_verification.notify", error);
   }
@@ -91,25 +95,24 @@ export async function inspectEvidenceFile(formData: FormData): Promise<void> {
   const supabase = await db();
   const { data: row } = await supabase
     .from("student_verification_evidence")
-    .select("private_storage_path, mime_type, request_id")
+    .select("private_storage_path, mime_type, scan_status")
     .eq("id", evidenceId)
     .eq("request_id", id)
     .maybeSingle();
-  const path = (row as { private_storage_path: string | null; mime_type: string | null } | null)?.private_storage_path;
-  if (!path) done(id, "error", "That item is not a stored file.", "review");
-  const file = await supabase.storage.from(EVIDENCE_BUCKET).download(path);
-  let result: "static_ok" | "quarantined" = "quarantined";
-  let message = "The file could not be read, so it was quarantined.";
-  if (!file.error && file.data) {
-    const inspected = inspectEvidence(new Uint8Array(await file.data.arrayBuffer()), (row as { mime_type: string | null }).mime_type ?? undefined);
-    if (inspected.ok) {
-      result = "static_ok";
-      message = "Inspection passed (static checks only; this is not an antivirus scan).";
-    } else message = `Quarantined: ${inspected.reason}`;
-  }
-  await rpc("set_evidence_scan", { p_evidence: evidenceId, p_status: result }, id);
-  done(id, result === "static_ok" ? "notice" : "error", message, "review");
+  const evidence = row as { private_storage_path: string | null; mime_type: string | null; scan_status: string } | null;
+  if (!evidence?.private_storage_path) done(id, "error", "That item is not a stored file.", "review");
+  if (evidence.scan_status === "quarantined") done(id, "error", "This file is already quarantined. Ask the member for a new one.", "review");
+  const file = await supabase.storage.from(EVIDENCE_BUCKET).download(evidence.private_storage_path);
+  // A quarantine is permanent, so a failed download records nothing: only the file's contents can cause one.
+  if (file.error || !file.data) done(id, "error", "The file could not be read, so nothing was recorded. Try again.", "review");
+  const inspected = inspectEvidence(new Uint8Array(await file.data.arrayBuffer()), evidence.mime_type ?? undefined);
+  await rpc("set_evidence_scan", { p_evidence: evidenceId, p_status: inspected.ok ? "static_ok" : "quarantined" }, id);
+  if (!inspected.ok) done(id, "error", `Quarantined: ${inspected.reason}`, "review");
+  done(id, "notice", "Inspection passed (static checks only; this is not an antivirus scan).", "review");
 }
+
+/** Files stay closed until they pass inspection (and an antivirus scan, when that is required). */
+const openableStatuses = () => (process.env.EVIDENCE_AV_REQUIRED === "true" ? ["av_clean"] : ["static_ok", "av_clean"]);
 
 /** A short-lived link, created only for a file that passed inspection (and an AV scan if required). */
 export async function openEvidenceFile(formData: FormData): Promise<void> {
@@ -126,13 +129,144 @@ export async function openEvidenceFile(formData: FormData): Promise<void> {
     .is("deleted_at", null)
     .maybeSingle();
   const evidence = row as { private_storage_path: string | null; scan_status: string } | null;
-  const allowed = process.env.EVIDENCE_AV_REQUIRED === "true" ? ["av_clean"] : ["static_ok", "av_clean"];
-  if (!evidence?.private_storage_path || !allowed.includes(evidence.scan_status)) {
+  if (!evidence?.private_storage_path || !openableStatuses().includes(evidence.scan_status)) {
     done(id, "error", process.env.EVIDENCE_AV_REQUIRED === "true" ? "Files stay closed until an antivirus scan passes." : "Inspect the file first.", "review");
   }
   const { data, error } = await supabase.storage.from(EVIDENCE_BUCKET).createSignedUrl(evidence.private_storage_path, 60);
   if (error || !data?.signedUrl) done(id, "error", "The file could not be opened.", "review");
   redirect(data.signedUrl);
+}
+
+/**
+ * Optional AI reading of one file, started by the assigned reviewer. It stores a minimal structured
+ * result and decides nothing. Test documents only: see documents/ai-config.ts.
+ */
+export async function runDocumentCheck(formData: FormData): Promise<void> {
+  const id = requestId(formData);
+  const user = await guard(id);
+  const evidenceId = str(formData, "evidenceId");
+  if (!id || !uuid.safeParse(evidenceId).success) done(id, "error", friendlyDbError(null));
+  const state = documentAiState();
+  if (!state.ready) done(id, "error", state.reason, "review");
+  const limited = await checkRateLimit("documentAi", user.id);
+  if (!limited.ok) done(id, "error", limited.message, "review");
+
+  const supabase = await db();
+  const { data: requestRow } = await supabase
+    .from("student_verification_requests")
+    .select("user_id, institution_id, status, assigned_to")
+    .eq("id", id)
+    .maybeSingle();
+  const request = requestRow as { user_id: string; institution_id: string; status: string; assigned_to: string | null } | null;
+  if (!request || request.status !== "UNDER_REVIEW" || request.assigned_to !== user.id || request.user_id === user.id) {
+    done(id, "error", "This request is not under your review.", "review");
+  }
+  const { data: memberRow } = await supabase.from("profiles").select("username, first_name, last_name").eq("id", request.user_id).maybeSingle();
+  const member = memberRow as { username: string | null; first_name: string | null; last_name: string | null } | null;
+  // Checked before the file is even downloaded: a real member's document is never sent.
+  if (!member || !isTestMember(member.username)) {
+    done(id, "error", "Not sent. The AI check only reads documents from the test members listed in DOCUMENT_AI_TEST_USERNAMES.", "review");
+  }
+
+  const { data: row } = await supabase
+    .from("student_verification_evidence")
+    .select("private_storage_path, mime_type, scan_status")
+    .eq("id", evidenceId)
+    .eq("request_id", id)
+    .is("deleted_at", null)
+    .maybeSingle();
+  const evidence = row as { private_storage_path: string | null; mime_type: string | null; scan_status: string } | null;
+  if (!evidence?.private_storage_path || !openableStatuses().includes(evidence.scan_status)) {
+    done(id, "error", "Inspect the file first.", "review");
+  }
+  const file = await supabase.storage.from(EVIDENCE_BUCKET).download(evidence.private_storage_path);
+  if (file.error || !file.data) done(id, "error", "The file could not be read.", "review");
+  const bytes = new Uint8Array(await file.data.arrayBuffer());
+  const inspected = inspectEvidence(bytes, evidence.mime_type ?? undefined);
+  if (!inspected.ok) done(id, "error", `Not sent: ${inspected.reason}`, "review");
+
+  const outcome = await readDocument(
+    { bytes, mime: inspected.mime },
+    { apiKey: documentAiEnv().apiKey ?? "", today: new Date().toISOString().slice(0, 10) },
+  );
+  if (outcome.status === "failed") {
+    reportError("student_verification.document_check", new Error(`document_check_${outcome.code}`));
+    done(id, "error", outcome.message, "review");
+  }
+
+  // Names are compared here and then dropped: neither is sent to the model or stored.
+  const analysis = outcome.analysis;
+  const [institution, programs] = await Promise.all([
+    supabase.from("academic_institutions").select("name, name_en, name_fr").eq("id", request.institution_id).maybeSingle(),
+    supabase
+      .from("academic_programs")
+      .select("id, institution_id, official_name, name_fr, aliases, classification")
+      .eq("institution_id", request.institution_id)
+      .eq("active", true)
+      .not("source_reviewed_at", "is", null),
+  ]);
+  const schoolNames = Object.values((institution.data ?? {}) as Record<string, string | null>).filter(Boolean) as string[];
+  const issuer = normalizeName(analysis.issuerName ?? "");
+  const programRows = (programs.data ?? []) as {
+    id: string; institution_id: string; official_name: string; name_fr: string | null; aliases: string[] | null;
+    classification: "direct_entry_professional" | "pre_professional" | "general_health" | "research";
+  }[];
+  const program = matchProgram(
+    analysis.exactProgramName,
+    request.institution_id,
+    programRows.map((p) => ({
+      id: p.id,
+      institutionId: p.institution_id,
+      names: [p.official_name, p.name_fr, ...(p.aliases ?? [])].filter((n): n is string => Boolean(n)),
+      classification: p.classification,
+    })),
+  );
+
+  let saved = true;
+  try {
+    await recordDocumentAnalysis(evidenceId, analysis, {
+      programId: program.programId,
+      institutionId: issuer && schoolNames.some((n) => normalizeName(n) === issuer) ? request.institution_id : null,
+      nameMatch: compareNames(analysis.studentName, [member.first_name, member.last_name].filter(Boolean).join(" ")),
+    });
+  } catch (error) {
+    saved = false;
+    reportError("student_verification.document_record", error);
+  }
+  if (!saved) done(id, "error", "The result could not be saved. Check that VERIFICATION_WRITER_KEY matches the database.", "review");
+  done(id, "notice", "AI check finished. It is a reading aid: check the document yourself.", "review");
+}
+
+const AUTHENTICITY = ["ISSUER_VALIDATED", "DIGITAL_SIGNATURE_VALIDATED", "REGISTRAR_CONFIRMED", "UNVERIFIABLE", "SUSPECTED_TAMPERING"];
+
+/** The reviewer's own finding about whether the document is genuine. The AI cannot set this. */
+export async function recordAuthenticity(formData: FormData): Promise<void> {
+  const id = requestId(formData);
+  await guard(id);
+  const analysisId = str(formData, "analysisId");
+  const state = str(formData, "state");
+  if (!id || !uuid.safeParse(analysisId).success || !AUTHENTICITY.includes(state)) done(id, "error", "Choose what you found.", "review");
+  await rpc("set_document_authenticity", { p_analysis: analysisId, p_state: state }, id);
+  done(id, "notice", "Your finding was saved.", "review");
+}
+
+/** The same finding for an item the document check has not read, which is every item when it is off. */
+export async function recordEvidenceAuthenticity(formData: FormData): Promise<void> {
+  const id = requestId(formData);
+  await guard(id);
+  const evidenceId = str(formData, "evidenceId");
+  const state = str(formData, "state");
+  if (!id || !uuid.safeParse(evidenceId).success || !AUTHENTICITY.includes(state)) done(id, "error", "Choose what you found.", "review");
+  await rpc("set_evidence_authenticity", { p_evidence: evidenceId, p_state: state }, id);
+  done(id, "notice", "Your finding was saved.", "review");
+}
+
+export async function copyAnalysisToChecklist(formData: FormData): Promise<void> {
+  const id = requestId(formData);
+  await guard(id);
+  if (!id) done(null, "error", friendlyDbError(null));
+  await rpc("apply_document_analysis_to_review", { p_request: id }, id);
+  done(id, "notice", "Copied into the checklist. Check it, then approve or reject.", "review");
 }
 
 export async function reviewEvidenceItem(formData: FormData): Promise<void> {

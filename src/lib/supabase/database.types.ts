@@ -162,14 +162,15 @@ export type NotificationType =
   | "forum_answer"
   | "forum_reply"
   | "forum_answer_accepted"
-  | "message_request";
+  | "message_request"
+  | "verification_update";
 
 export type NotificationRow = {
   id: string;
   recipient_id: string;
   actor_id: string | null;
   type: NotificationType;
-  entity_type: "post" | "connection" | "community" | "mentorship" | "forum_question" | "conversation" | null;
+  entity_type: "post" | "connection" | "community" | "mentorship" | "forum_question" | "conversation" | "verification" | null;
   entity_id: string | null;
   created_at: string;
   read_at: string | null;
@@ -592,6 +593,12 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      trusted_device_resets: {
+        Row: { id: number; user_id: string; at: string };
+        Insert: { user_id: string };
+        Update: never;
+        Relationships: [];
+      };
       consent_records: {
         Row: ConsentRecordRow;
         Insert: Pick<ConsentRecordRow, "user_id" | "kind" | "version">;
@@ -709,6 +716,11 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      reviewer_security_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: { required: boolean; confirmed: boolean }[];
+      };
+      set_reviewer_mfa_required: { Args: { p_required: boolean }; Returns: undefined };
       submit_report: {
         Args: { p_target_type: ReportTargetType; p_target_id: string; p_reason: string; p_details?: string | null };
         Returns: string;

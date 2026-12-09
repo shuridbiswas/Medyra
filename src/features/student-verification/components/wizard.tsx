@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { controlClass, labelClass } from "@/components/forms/controls";
 import {
+  BEFORE_SENDING,
   METHOD_HELP,
   METHOD_LABEL,
   NEXT_STEP,
@@ -138,6 +139,29 @@ const SCAN_LABEL: Record<string, { en: string; fr: string }> = {
   quarantined: { en: "quarantined", fr: "en quarantaine" },
 };
 
+function BeforeSending({ retentionDays, lang }: { retentionDays: number; lang: Lang }) {
+  return (
+    <section aria-labelledby="before-sending" className="space-y-2 rounded-lg border border-maroon-200 bg-maroon-50 p-4">
+      <h4 id="before-sending" className="text-sm font-semibold text-maroon-900">{text(BEFORE_SENDING.title, lang)}</h4>
+      <ul className="list-disc space-y-1.5 pl-5 text-sm text-maroon-900/90">
+        {BEFORE_SENDING.items.map((item) => (
+          <li key={item.en}>{text(item, lang).replace("{days}", String(retentionDays))}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Ticked afresh for each thing sent; the server refuses to store anything without it. */
+function Acknowledge({ lang }: { lang: Lang }) {
+  return (
+    <label className="flex w-full items-start gap-2 text-sm">
+      <input type="checkbox" name="acknowledged" required className="mt-1" />
+      <span>{text(BEFORE_SENDING.check, lang)}</span>
+    </label>
+  );
+}
+
 /** Steps 4 to 8 for one request. */
 export function RequestPanel({
   request,
@@ -219,7 +243,7 @@ export function RequestPanel({
       {evidenceStep ? (
         <section aria-label={text(t.evidence, lang)} className="space-y-4 rounded-xl border border-border bg-surface p-4">
           <h3 className="text-sm font-semibold text-maroon-900">5-6. {text(t.evidence, lang)}</h3>
-          <p className="text-xs text-muted-foreground">{text(t.neverSend, lang)}</p>
+          <BeforeSending retentionDays={retentionDays} lang={lang} />
           {evidence.length > 0 ? (
             <ul className="space-y-1 text-sm">
               {evidence.map((e) => (
@@ -240,6 +264,7 @@ export function RequestPanel({
                     <label htmlFor="file" className={labelClass}>{text(t.upload, lang)}</label>
                     <input id="file" name="file" type="file" accept="application/pdf,image/jpeg,image/png" required className="block w-full text-sm" />
                   </div>
+                  <Acknowledge lang={lang} />
                   <Button type="submit" variant="outline">{text(t.add, lang)}</Button>
                 </form>
               ) : null}
@@ -251,6 +276,7 @@ export function RequestPanel({
                   <input id="reference" name="reference" maxLength={500} required className={controlClass} />
                   <p className="mt-1 text-xs text-muted-foreground">{text(t.referenceHelp, lang)}</p>
                 </div>
+                <Acknowledge lang={lang} />
                 <Button type="submit" variant="outline">{text(t.add, lang)}</Button>
               </form>
             </>
