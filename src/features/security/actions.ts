@@ -26,6 +26,7 @@ import {
 } from "@/lib/auth/two-factor";
 import { signInApps } from "@/lib/auth/sign-in-app";
 import { forgetTrustedDevices, trustDevice } from "@/lib/auth/trusted-device";
+import { recordReviewerStepUp } from "@/features/verification/server/reviewer-stepup";
 import { appCodeSchema, emailCodeSchema, reauthSchema, type SecurityFormState } from "@/features/security/schemas";
 
 /**
@@ -70,6 +71,8 @@ async function confirmSignIn(userId: string, sessionId: string, formData: FormDa
   const until = formData.get("trust") === "on" ? await trustDevice(await createClient(), userId) : null;
   if (until) await markVerified(userId, sessionId, until);
   else await markVerified(userId, sessionId);
+  // Lets the database tell this checked session from one that only has a password (reviewers only).
+  await recordReviewerStepUp(userId, sessionId);
 }
 
 /** Emails a fresh 6-digit code to the signed-in member's own address. */

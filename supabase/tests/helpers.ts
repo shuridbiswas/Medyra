@@ -78,10 +78,10 @@ export async function createHarness() {
   await db.query("insert into public.staff_roles (user_id, role) values ($1, 'admin')", [ids.admin]);
 
   /** Act as a member. `aal` is the assurance level of the session ("aal1" until a second factor passes). */
-  async function asUser(id: string | null, aal: "aal1" | "aal2" = "aal1") {
+  async function asUser(id: string | null, aal: "aal1" | "aal2" = "aal1", session?: string) {
     await db.exec("reset role");
     await db.query("select set_config('request.jwt.claim.sub', $1, false)", [id ?? ""]);
-    await db.query("select set_config('request.jwt.claims', $1, false)", [JSON.stringify({ aal })]);
+    await db.query("select set_config('request.jwt.claims', $1, false)", [JSON.stringify(session ? { aal, session_id: session } : { aal })]);
     await db.exec(id ? "set role authenticated" : "set role anon");
   }
   const asOwner = () => db.exec("reset role");
@@ -125,6 +125,7 @@ export async function createHarness() {
       alter table public.audit_logs enable trigger audit_logs_append_only;
       delete from public.two_factor_events;
       delete from public.trusted_device_resets;
+      delete from private.reviewer_stepups;
       delete from public.consent_records;
       delete from public.data_requests;
       delete from public.storage_deletions;

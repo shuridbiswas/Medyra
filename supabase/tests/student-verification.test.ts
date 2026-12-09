@@ -71,11 +71,24 @@ const checks = (request: string, over: Over = {}) => {
   return h.db.query("select public.record_verification_checks($1,$2,'Fictional Registrar',$3,$4,$5,$6,$7,$8,$9,'test note')", [request, v.issuer, v.link, v.enrol, v.prog, v.start, v.end, v.registrar, v.binding]);
 };
 
+/** The files a request's items point at are in storage, as they are when a member really uploads them. */
+async function storedObjects(request: string) {
+  await h.asOwner();
+  await h.db.query(
+    `insert into storage.objects (bucket_id, name)
+     select 'student-verification-evidence', e.private_storage_path from public.student_verification_evidence e
+     where e.request_id = $1 and e.private_storage_path is not null
+       and not exists (select 1 from storage.objects o where o.bucket_id = 'student-verification-evidence' and o.name = e.private_storage_path)`,
+    [request],
+  );
+}
+
 /** The reviewer takes a submitted request through inspection and the checklist, ready to approve. */
 async function review(request: string, over: Over = {}) {
   await h.asUser(admin);
   await h.db.query("select public.claim_student_verification($1)", [request]);
   const e = await evidenceId(request);
+  await storedObjects(request);
   await h.asUser(admin);
   await h.db.query("select public.set_evidence_scan($1, 'static_ok')", [e]);
   await h.db.query("select public.review_evidence($1, 'validated')", [e]);
@@ -352,6 +365,7 @@ describe("review and issuance", () => {
     await h.db.query("select public.claim_student_verification($1)", [id]);
     expect(await h.failure("select public.approve_verification($1, 'CURRENT_STUDENT', null)", [id])).toMatch(/Complete the checklist/);
     const e = await evidenceId(id);
+    await storedObjects(id);
     await h.asUser(admin);
     expect(await h.failure("select public.review_evidence($1, 'validated')", [e])).toMatch(/Inspect the file/);
     await checks(id);
@@ -741,6 +755,7 @@ describe("reviewer guards", () => {
     await h.asUser(admin);
     await h.db.query("select public.claim_student_verification($1)", [id]);
     const e = await evidenceId(id);
+    await storedObjects(id);
     await h.asUser(admin);
     return { id, e };
   }
