@@ -68,3 +68,8 @@ src/
   drop them to save vertical space, and do not add a verification badge: the badge may only come
   from `verified_badges()`, through one component, and this app does not have it yet.
 - `npm run typecheck` before finishing. There are no tests yet, which is a gap, not a style.
+- The repository's root `tsconfig.json` excludes `mobile`, and it must stay excluded. Its `include`
+  is `**/*.ts`/`**/*.tsx`, so without that the web app's typecheck tries to compile this app --
+  which appears to work locally, because `mobile/node_modules` is sitting there, and then fails on
+  a clean checkout where it is not. That is exactly how the Netlify build broke the first time.
+  The root ESLint run does still cover `mobile/`, deliberately: it catches real React mistakes.
