@@ -70,7 +70,7 @@ export function ChipChoice({
           styles.choice,
           {
             backgroundColor: on ? theme.color.primary : theme.color.surface,
-            borderColor: on ? theme.color.primary : theme.color.border,
+            borderColor: on ? theme.color.primary : theme.color.borderStrong,
           },
         ]}
       >

@@ -54,6 +54,10 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      // Named explicitly rather than left to the child text: while `busy` the label is replaced
+      // by a spinner, and without this the button would lose its name exactly when a screen
+      // reader user most needs to know which action is in flight.
+      accessibilityLabel={label}
       accessibilityState={{ disabled: off, busy }}
       disabled={off}
       onPress={(event) => {

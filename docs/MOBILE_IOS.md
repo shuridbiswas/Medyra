@@ -5,6 +5,19 @@ security gap that must be closed in the *web* app first, and it is not optional.
 
 Written 2026-12-09. The app lives in [`mobile/`](../mobile).
 
+> **Superseded in part, 2026-12-10.** This page is the *decision record*: why Expo, why the
+> native second sign-in step had to exist, and what a native client may touch. The app has since
+> been built out, and the current reference is:
+>
+> - [MOBILE_ARCHITECTURE.md](MOBILE_ARCHITECTURE.md) — layout, the boundary with the web app, what is deliberately not built
+> - [MOBILE_DESIGN_SYSTEM.md](MOBILE_DESIGN_SYSTEM.md) — tokens, the dark palette, the contrast test
+> - [MOBILE_AUTHENTICATION.md](MOBILE_AUTHENTICATION.md) — the session machine, the Keychain, the step-up
+> - [MOBILE_SUPABASE_INTEGRATION.md](MOBILE_SUPABASE_INTEGRATION.md) — every table the app touches
+> - [MOBILE_TESTING.md](MOBILE_TESTING.md) — what passed and what was never run
+> - [IOS_BUILD_AND_TESTFLIGHT.md](IOS_BUILD_AND_TESTFLIGHT.md) — EAS, signing, TestFlight
+>
+> Where §4, §5 or §6 below disagree with those, they are right and this is stale.
+
 ---
 
 ## 1. The decision

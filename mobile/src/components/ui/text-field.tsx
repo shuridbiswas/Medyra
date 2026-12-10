@@ -62,7 +62,7 @@ export function TextField({
           styles.input,
           {
             backgroundColor: color.surface,
-            borderColor: error ? color.danger : color.border,
+            borderColor: error ? color.danger : color.borderStrong,
             color: color.ink,
             ...theme.type.body,
             // 16pt or more, or iOS zooms the page on focus in the web build.

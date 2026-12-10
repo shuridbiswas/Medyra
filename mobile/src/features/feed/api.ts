@@ -109,8 +109,8 @@ export async function fetchFeed(
   }));
 
   // A short page means the end; a full one may or may not have more, and asking is cheap.
-  const nextCursor =
-    data.length === PAGE_SIZE && posts.length > 0 ? cursorOf(posts[posts.length - 1]) : null;
+  const last = posts[posts.length - 1];
+  const nextCursor = data.length === PAGE_SIZE && last ? cursorOf(last) : null;
   return { posts, nextCursor };
 }
 
@@ -174,7 +174,7 @@ const fail = (message: string): Result<never> => ({ ok: false, message });
  * would confirm something the other member did not choose to share. `P0001` is a trigger, which
  * today means the hourly rate limit.
  */
-function writeError(code: string | undefined, what: string): string {
+export function writeError(code: string | undefined, what: string): string {
   if (code === "P0001") return `You have posted a lot in the last hour. Try again later.`;
   if (code === "42501" || code === "23503") return `That ${what} is no longer available to you.`;
   return "Something went wrong. Please try again.";

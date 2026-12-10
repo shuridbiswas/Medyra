@@ -1,0 +1,25 @@
+# Editing your own headline and seeing it on your profile. Restores the old value at the end.
+appId: ca.medyra.app
+---
+- launchApp
+- tapOn: "Profile"
+- assertVisible: "Edit profile"
+- tapOn: "Edit profile"
+
+- assertVisible: "Headline"
+- tapOn: "Headline"
+- eraseText: 200
+- inputText: "Maestro headline"
+- hideKeyboard
+- tapOn: "Save changes"
+
+- extendedWaitUntil:
+    visible: "Maestro headline"
+    timeout: 15000
+
+- tapOn: "Edit profile"
+- tapOn: "Headline"
+- eraseText: 200
+- inputText: "Nursing student"
+- hideKeyboard
+- tapOn: "Save changes"

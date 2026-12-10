@@ -181,7 +181,10 @@ export async function incomingRequests(viewerId: string): Promise<PendingRequest
   const rows = (data as unknown as { id: string; created_at: string; member: DirectoryMember | null }[])
     .filter((r) => r.member !== null);
   const withBadge = await withBadges(rows.map((r) => r.member as DirectoryMember));
-  return rows.map((r, i) => ({ id: r.id, created_at: r.created_at, member: withBadge[i] }));
+  return rows.flatMap((r, i) => {
+    const member = withBadge[i];
+    return member ? [{ id: r.id, created_at: r.created_at, member }] : [];
+  });
 }
 
 /** The viewer's accepted connections. */

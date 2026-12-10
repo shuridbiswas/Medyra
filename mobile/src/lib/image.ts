@@ -40,7 +40,8 @@ const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
  * something that is not base64 at all.
  */
 export function decodeBase64(input: string): Uint8Array {
-  const clean = input.replace(/[\r\n=]/g, "");
+  // Padding and any whitespace an encoder wrapped the string in carry no bits.
+  const clean = input.replace(/[\s=]/g, "");
   const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
   let bits = 0;
   let value = 0;

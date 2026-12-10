@@ -35,7 +35,7 @@ const METHOD_LABEL: Record<string, string> = {
 };
 
 export const methodLabel = (method: string): string =>
-  METHOD_LABEL[method] ?? METHOD_LABEL.OFFICIAL_ATTESTATION_REVIEW;
+  METHOD_LABEL[method] ?? "Reviewed credential";
 
 const STUDENT_NOUN: Record<string, string> = {
   nursing: "Nursing Student",

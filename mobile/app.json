@@ -9,10 +9,17 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "ca.medyra.app"
+      "bundleIdentifier": "ca.medyra.app",
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryUsageDescription": "Medyra asks for your photo library only when you choose a profile photo or cover image. Nothing is read or uploaded until you pick a picture.",
+        "NSCameraUsageDescription": "Medyra asks for the camera only if you choose to take a new profile photo."
+      }
     },
     "android": {
       "package": "ca.medyra.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#fff4f5",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -26,9 +33,31 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#fffdfd",
+          "dark": {
+            "backgroundColor": "#141011"
+          }
+        }
+      ],
       "expo-secure-store",
       "expo-image",
-      "expo-font"
-    ]
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Medyra asks for your photo library only when you choose a profile photo or cover image. Nothing is read or uploaded until you pick a picture.",
+          "cameraPermission": "Medyra asks for the camera only if you choose to take a new profile photo."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }

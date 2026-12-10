@@ -44,13 +44,14 @@ export function VerificationChip({ badge }: { badge?: MemberBadge | null }) {
   // flourish, and the website uses blue for the same reason.
   const blueFill = theme.scheme === "dark" ? "#1e3a5f" : "#dbeafe";
   const blueText = theme.scheme === "dark" ? "#bfdbfe" : "#1e40af";
+  const first = credentials[0];
 
   return (
     <>
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel={`Verified: ${credentialTitle(credentials[0])}. Shows what was verified.`}
+        accessibilityLabel={`Verified: ${first ? credentialTitle(first) : "credential"}. Shows what was verified.`}
         style={[styles.pill, { backgroundColor: blueFill, borderColor: blueFill }]}
       >
         <Text variant="tiny" style={{ color: blueText }}>
@@ -69,7 +70,7 @@ export function VerificationChip({ badge }: { badge?: MemberBadge | null }) {
                 <Row label="Credential" value={credentialTitle(c)} strong />
                 <Row label="Institution" value={institutionName(c)} />
                 <Row label="Verification method" value={methodLabel(c.verification_method)} />
-                <Row label="Last verified" value={c.verified_at.slice(0, 10)} />
+                <Row label="Last verified" value={c.verified_at?.slice(0, 10) ?? "Unknown"} />
               </View>
             ))}
             <Text variant="small" tone="muted">

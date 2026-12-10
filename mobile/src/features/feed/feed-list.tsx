@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { space, useTheme } from "../../theme";
 import { EmptyState, ErrorNotice, Text } from "../../components/ui";
@@ -118,10 +118,25 @@ export function FeedList({
     }
   }
 
-  async function remove(post: PostCardPost) {
-    const result = await deletePost(post.id, viewerId);
-    if (result.ok) setPosts((previous) => previous.filter((p) => p.id !== post.id));
-    else setNotice(result.message);
+  /**
+   * Deleting a post also removes its comments, likes, saves and notifications by trigger, and
+   * none of that comes back -- so it asks first. One accidental tap on a phone should not be
+   * able to take a thread down.
+   */
+  function remove(post: PostCardPost) {
+    Alert.alert("Delete this post?", "Its comments and likes go with it. This cannot be undone.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: () => {
+          void deletePost(post.id, viewerId).then((result) => {
+            if (result.ok) setPosts((previous) => previous.filter((p) => p.id !== post.id));
+            else setNotice(result.message);
+          });
+        },
+      },
+    ]);
   }
 
   if (status === "first-load") {

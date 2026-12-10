@@ -14,15 +14,14 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     ".agents/**",
     ".claude/**",
+    // The iOS app is React Native, not the DOM, and it has its own ESLint setup
+    // (`cd mobile; npm run lint`, which uses Expo's config). Linting it with
+    // eslint-config-next produces false positives -- `jsx-a11y/alt-text` on a React Native
+    // <Image>, `react/no-unescaped-entities` suggesting `&apos;`, which an RN <Text> renders
+    // as those literal characters -- and misses the React Native rules that do apply.
+    // See docs/MOBILE_ARCHITECTURE.md.
+    "mobile/**",
   ]),
-  {
-    // The iOS app (see docs/MOBILE_IOS.md) is React Native, not the DOM. Every other rule here
-    // is worth keeping on it, but `react/no-unescaped-entities` assumes HTML: its suggested fix
-    // is to write `&apos;`, which a React Native <Text> renders literally as those characters
-    // instead of an apostrophe. Following the rule would put visible markup in the UI.
-    files: ["mobile/**/*.{ts,tsx}"],
-    rules: { "react/no-unescaped-entities": "off" },
-  },
 ]);
 
 export default eslintConfig;

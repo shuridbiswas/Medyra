@@ -36,8 +36,15 @@ export type Palette = {
   ink: string;
   /** Secondary text: timestamps, hints, counts. */
   muted: string;
-  /** Hairlines and input outlines. */
+  /** Decorative hairlines: the line between two rows, a card's edge. */
   border: string;
+  /**
+   * The outline of a control a member has to find and tap -- a text input above all. Kept apart
+   * from `border` because WCAG 1.4.11 asks 3:1 of a control's own boundary, and a hairline faint
+   * enough to be tasteful between rows is not findable as the edge of a field. `src/theme` has
+   * a contrast test for both.
+   */
+  borderStrong: string;
   /** The brand colour for filled buttons. `onPrimary` goes on top of it. */
   primary: string;
   primaryPressed: string;
@@ -63,6 +70,7 @@ export const lightPalette: Palette = {
   ink: "#251617",
   muted: "#68595a",
   border: "#eae2e3",
+  borderStrong: "#9c8386",
   primary: maroon[700],
   primaryPressed: maroon[800],
   onPrimary: "#ffffff",
@@ -82,6 +90,7 @@ export const darkPalette: Palette = {
   ink: "#f7f1f2",
   muted: "#b3a5a6",
   border: "#332a2b",
+  borderStrong: "#7a6467",
   // A mid maroon, not the web's maroon-700: on a dark canvas the darker fill reads as a hole.
   primary: maroon[500],
   primaryPressed: maroon[600],

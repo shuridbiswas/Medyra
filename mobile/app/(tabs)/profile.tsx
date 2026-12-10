@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { space } from "../../src/theme";
@@ -37,10 +37,6 @@ export default function MyProfile() {
       void load();
     }, [load]),
   );
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   if (session.state === "loading") return <Loading />;
   if (session.state !== "member") return <Redirect href="/" />;

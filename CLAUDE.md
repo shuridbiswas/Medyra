@@ -190,6 +190,56 @@ Student verification (Quebec students; migration `20261105000001_student_verific
 
 - **Work email** (migration `20261130000001`, `src/features/work-email/`, `/verification/work-email`, docs `docs/verification/WORK_EMAIL.md`): a member with a personal sign-in address confirms they control an address at an organization with an emailed 8-digit code. It proves mailbox control only: it is private to the member, creates no badge, role or credential, and every line says it does not verify employment. An address counts only if the registry has confirmed that exact host for `work_email` for the organization the member chose (not stale), speaking for people who work there; personal providers, role mailboxes and `+` addresses are refused; one address confirms one account; a shared host confirms at network scope only. `work_email_start` / `work_email_confirm` need the server-only `VERIFICATION_WRITER_KEY` and take the member id from the server, so a member cannot pick a code they know; the address and code are never stored (keyed digests and the domain only). It depends on the registry migrations (`20261120*`) and does nothing until a steward confirms a work-email host in `/admin/registry`. Do not show a confirmation publicly or as a badge without an explicit design.
 
+## iOS app (`mobile/`)
+
+A real React Native app (Expo SDK 58, React Native 0.88, React 19.3, Expo Router, TypeScript
+strict), not a WebView wrapper, against the **same** Supabase project, identities, tables and
+row level security as the website. Docs: `docs/MOBILE_ARCHITECTURE.md`,
+`MOBILE_DESIGN_SYSTEM.md`, `MOBILE_AUTHENTICATION.md`, `MOBILE_SUPABASE_INTEGRATION.md`,
+`MOBILE_TESTING.md`, `IOS_BUILD_AND_TESTFLIGHT.md`. `docs/MOBILE_IOS.md` is the decision record.
+
+- **The path is `mobile/`, not `apps/mobile/`.** It is excluded from the web app's typecheck,
+  lint and build; it has its own `package.json`, `tsconfig.json` and Jest.
+- **Never import from `src/` into `mobile/`** — Metro cannot resolve outside `mobile/`, and the
+  web modules pull in `next/*`, `server-only`, the DOM and shadcn. A handful of files are
+  therefore **copies**: `lib/{validation,storage-url,legal}.ts`, `lib/image.ts` (`sniffImage`),
+  `features/onboarding/options.ts`, the feed categories and limits, the profile column whitelist,
+  and `safety-notice.tsx`. `MOBILE_ARCHITECTURE.md` §4 is the table; change both sides together.
+  `mobile/src/features/onboarding/onboarding.test.ts` reads the web's `options.ts` as text and
+  fails on drift — that test is the contract.
+- **Every mobile read and write is a plain PostgREST call under the existing RLS and column
+  grants.** No migration, policy, grant or function was changed for the app, and none should be
+  weakened to make a mobile screen work. If an operation cannot be done safely under RLS, fix the
+  architecture — do not loosen access. Three things need the server and stay there: the second
+  sign-in step (`POST /api/auth/step-up/{start,verify}`), the welcome email (Resend key), and
+  password changes / linking an authenticator app (`aal2`).
+- **Only four variables reach the app**, all `EXPO_PUBLIC_*` and therefore public:
+  `EXPO_PUBLIC_{SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,ALLOWED_PROJECT_REF,WEB_URL}`. Everything
+  in a bundle is readable by anyone holding the app: never the Supabase secret/service_role key,
+  `VERIFICATION_WRITER_KEY`, `TWO_FACTOR_SECRET`, the Resend key or a database password — not in
+  the app, its config, or an EAS environment a build profile uses. `src/lib/env.ts` refuses to
+  start on a key that looks secret, and `ALLOWED_PROJECT_REF` allowlists the one project a build
+  may talk to. No browser cookie is ever copied into mobile code.
+- **Design tokens** are in `mobile/src/theme/tokens.ts`: the web's `oklch()` values converted to
+  hex (React Native cannot parse `oklch`). `accent` is brand-coloured **text**, `primary` is a
+  button **fill**, `border` is a decorative hairline and `borderStrong` outlines a control — they
+  are not interchangeable. The **dark palette has no web counterpart** (the site is light-only),
+  so it is unreviewed design work. `src/theme/theme.test.ts` computes every contrast pair on
+  every run; a new token that carries text or outlines a control goes into its lists in the same
+  commit. No colour literals in screens; everything goes through `src/components/ui`.
+- **Honest limits hold here too**: `SafetyNotice` carries the web's three statements word for
+  word (there is a test), `VerificationChip` has exactly two states and shows "Verified" only
+  from `verified_badges()` — any failure means Not Verified, and nothing in the app can write a
+  credential. Mentorship flags say self-reported. Communities, forums, messaging, mentorship,
+  reporting, verification applications, username changes and account deletion are **not built
+  here** and the screens say so or link to the website. No push notifications are registered.
+- **Not verified**: no iOS build has ever been produced, no simulator or Maestro run has
+  happened, the second sign-in step has not been exercised end to end, and the cross-platform
+  parity matrix has not been run. `MOBILE_TESTING.md` §1 is the table — keep it true, and never
+  claim an iOS build or device test passed unless it actually ran.
+- Before finishing work in `mobile/`: `cd mobile; npm run typecheck; npm test` (110 tests), then
+  the web gates from the root.
+
 Out of scope until later phases: employer and job features, jobs, automated or AI moderation, post media, AI features (other than the test-only document check), per-field privacy settings, username changes, organization profiles (follows are member-only), mentions.
 
 ## Infrastructure (Netlify, Sentry, Upstash, Resend, ProductBridge, Pinecone)

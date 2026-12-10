@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Redirect, useRouter } from "expo-router";
-import { Stack } from "expo-router";
+import { Redirect, Stack, useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { radius, space, useTheme } from "../../src/theme";
 import { Avatar, ChipChoice, Icon, Loading, Text } from "../../src/components/ui";
@@ -51,7 +50,7 @@ export default function Home() {
               accessibilityLabel="Write a post"
               style={[
                 styles.composer,
-                { backgroundColor: theme.color.surface, borderColor: theme.color.border },
+                { backgroundColor: theme.color.surface, borderColor: theme.color.borderStrong },
                 theme.shadow.card,
               ]}
             >

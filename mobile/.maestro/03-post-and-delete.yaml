@@ -1,0 +1,28 @@
+# Writing a post, seeing it in the feed, then deleting it. Leaves nothing behind.
+appId: ca.medyra.app
+env:
+  BODY: "Maestro test post, safe to ignore."
+---
+- launchApp
+- assertVisible: "Share something with the community"
+- tapOn: "Write a post"
+
+- assertVisible: "What would you like to share?"
+- tapOn: "What would you like to share?"
+- inputText: ${BODY}
+- hideKeyboard
+- tapOn: "Questions"
+- tapOn: "Post"
+
+- extendedWaitUntil:
+    visible: ${BODY}
+    timeout: 15000
+
+- tapOn:
+    text: "Delete post"
+    index: 0
+- assertVisible: "Delete this post?"
+- tapOn: "Delete"
+- extendedWaitUntil:
+    notVisible: ${BODY}
+    timeout: 15000

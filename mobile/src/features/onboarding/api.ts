@@ -43,7 +43,11 @@ export async function completeOnboarding(input: {
   });
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
-    return { ok: false, message: issue.message, field: String(issue.path[0] ?? "form") };
+    return {
+      ok: false,
+      message: issue?.message ?? "Please check your answers.",
+      field: String(issue?.path[0] ?? "form"),
+    };
   }
   const values = parsed.data;
 

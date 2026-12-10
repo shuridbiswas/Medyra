@@ -48,7 +48,7 @@ const secureStorage: SupportedStorage = {
     if (chunks.length === 0) chunks.push("");
 
     for (let i = 0; i < chunks.length; i += 1) {
-      await SecureStore.setItemAsync(partKey(key, i), chunks[i]);
+      await SecureStore.setItemAsync(partKey(key, i), chunks[i] ?? "");
     }
     await SecureStore.setItemAsync(countKey(key), String(chunks.length));
 

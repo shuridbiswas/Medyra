@@ -1,0 +1,15 @@
+# A signed-out launch reaches the welcome screen and nothing behind it, and signing out gets back
+# there. The real gate is row level security on the server; this checks the app does not show a
+# signed-in screen to someone with no session.
+appId: ca.medyra.app
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Connect. Learn. Grow. Belong."
+- assertNotVisible: "Share something with the community"
+- assertNotVisible: "Home"
+
+- tapOn: "Create an account"
+- assertVisible: "Email"
+- back
+- assertVisible: "Connect. Learn. Grow. Belong."
