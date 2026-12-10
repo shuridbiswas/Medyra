@@ -1,23 +1,19 @@
 import { useEffect, useState } from "react";
 import { Redirect } from "expo-router";
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { StyleSheet, View } from "react-native";
+import { space } from "../src/theme";
+import { Button, Loading, Panel, Screen, Text, TextField } from "../src/components/ui";
 import { useSession, signOut } from "../src/lib/session";
 import { requestCode, submitCode } from "../src/features/step-up/api";
-import { color, radius, space, text } from "../src/theme";
 
 /**
  * The second sign-in step. The code is emailed by the Medyra web app and checked by it; this
- * screen only collects six digits and forwards them. Nothing about the code is stored here.
+ * screen only collects six digits and forwards them, with the member's own access token as the
+ * whole authorisation. Nothing about the code is stored on the device.
+ *
+ * The limits (one code a minute, five an hour, five wrong guesses in fifteen minutes) are
+ * enforced in SQL against the same `two_factor_events` rows the website uses, so this screen
+ * shares one budget with the browser and cannot be used to get around it.
  */
 export default function StepUp() {
   const session = useSession();
@@ -29,8 +25,8 @@ export default function StepUp() {
 
   const needed = session.state === "step-up-required";
 
-  // Ask for the first code as soon as the screen opens, so the member is not left wondering
-  // where it is. Resending is theirs to choose, and the server limits it either way.
+  // Ask for the first code as soon as the screen opens, so the member is not left wondering where
+  // it is. Resending is theirs to choose, and the server limits it either way.
   useEffect(() => {
     if (!needed) return;
     let active = true;
@@ -45,14 +41,8 @@ export default function StepUp() {
     };
   }, [needed]);
 
-  if (session.state === "signed-out") return <Redirect href="/sign-in" />;
-  if (session.state === "loading") {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color={color.maroon600} />
-      </View>
-    );
-  }
+  if (session.state === "signed-out") return <Redirect href="/welcome" />;
+  if (session.state === "loading") return <Loading label="Checking your sign-in" />;
   if (!needed) return <Redirect href="/" />;
 
   async function resend() {
@@ -81,94 +71,54 @@ export default function StepUp() {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
-        <Text style={text.title}>Check your email</Text>
-        <Text style={text.body}>
-          {sentTo
-            ? `We sent a 6-digit code to ${sentTo}. Enter it to finish signing in.`
-            : "We are sending a 6-digit code to your email address."}
+    <Screen keyboard>
+      <Text variant="title" tone="heading">
+        Check your email
+      </Text>
+      <Text variant="body">
+        {sentTo
+          ? `We sent a 6-digit code to ${sentTo}. Enter it to finish signing in.`
+          : "We are sending a 6-digit code to your email address."}
+      </Text>
+
+      <TextField
+        label="6-digit code"
+        value={code}
+        onChangeText={(next) => setCode(next.replace(/\D/g, "").slice(0, 6))}
+        keyboardType="number-pad"
+        textContentType="oneTimeCode"
+        autoComplete="sms-otp"
+        autoFocus
+        maxLength={6}
+        placeholder="123456"
+        returnKeyType="go"
+        onSubmitEditing={check}
+      />
+
+      {error ? (
+        <Text variant="small" tone="danger" accessibilityLiveRegion="polite">
+          {error}
         </Text>
+      ) : null}
 
-        <View style={styles.field}>
-          <Text style={styles.label}>6-digit code</Text>
-          <TextInput
-            style={styles.input}
-            value={code}
-            onChangeText={(value) => setCode(value.replace(/[^\d]/g, "").slice(0, 6))}
-            keyboardType="number-pad"
-            textContentType="oneTimeCode"
-            autoComplete="one-time-code"
-            maxLength={6}
-            accessibilityLabel="6-digit code"
-          />
-        </View>
+      <Button label="Finish signing in" block busy={checking} disabled={code.length !== 6} onPress={check} />
 
-        {error ? (
-          <Text style={styles.error} accessibilityLiveRegion="polite">
-            {error}
-          </Text>
-        ) : null}
+      <View style={styles.row}>
+        <Button label="Send a new code" variant="quiet" busy={sending} haptic={false} onPress={resend} />
+        <Button label="Sign out" variant="quiet" haptic={false} onPress={signOut} />
+      </View>
 
-        <Pressable
-          onPress={check}
-          disabled={checking || code.length !== 6}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.button,
-            (pressed || checking || code.length !== 6) && styles.buttonPressed,
-          ]}
-        >
-          {checking ? (
-            <ActivityIndicator color={color.surface} />
-          ) : (
-            <Text style={styles.buttonText}>Finish signing in</Text>
-          )}
-        </Pressable>
-
-        <Pressable onPress={resend} disabled={sending} accessibilityRole="button" style={styles.link}>
-          <Text style={styles.linkText}>{sending ? "Sending…" : "Send another code"}</Text>
-        </Pressable>
-
-        <Text style={text.tiny}>
-          One code a minute, five an hour. Five wrong guesses and you will have to wait 15 minutes.
+      <Panel>
+        <Text variant="tiny" tone="muted">
+          Medyra asks for this code to be sure it is you, not just somebody with your password.
+          There is no "remember this device" option in the app yet, so you will be asked each time
+          you sign in here.
         </Text>
-
-        <Pressable onPress={signOut} accessibilityRole="button" style={styles.link}>
-          <Text style={styles.linkText}>Sign out instead</Text>
-        </Pressable>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </Panel>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: color.canvas },
-  screen: { padding: space.xl, gap: space.lg, flexGrow: 1 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: color.canvas },
-  field: { gap: space.xs },
-  label: { ...text.small, fontWeight: "600", color: color.maroon900 },
-  input: {
-    borderColor: color.border,
-    borderWidth: 1,
-    borderRadius: radius.md,
-    backgroundColor: color.surface,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
-    fontSize: 24,
-    letterSpacing: 8,
-    textAlign: "center",
-    color: color.ink,
-  },
-  button: {
-    backgroundColor: color.maroon700,
-    borderRadius: radius.md,
-    paddingVertical: space.lg,
-    alignItems: "center",
-  },
-  buttonPressed: { backgroundColor: color.maroon800 },
-  buttonText: { color: color.surface, fontWeight: "700", fontSize: 16 },
-  error: { ...text.small, color: color.destructive, fontWeight: "600" },
-  link: { alignSelf: "center", paddingVertical: space.sm },
-  linkText: { ...text.small, color: color.maroon700, fontWeight: "600" },
+  row: { flexDirection: "row", justifyContent: "space-between", gap: space.md },
 });

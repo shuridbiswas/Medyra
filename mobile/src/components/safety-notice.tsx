@@ -1,37 +1,36 @@
-import { StyleSheet, Text, View } from "react-native";
-import { color, radius, space, text } from "../theme";
+import { StyleSheet, View } from "react-native";
+import { space, useTheme } from "../theme";
+import { Icon } from "./ui/icon";
+import { Text } from "./ui/text";
 
 /**
- * The web app's `SafetyNotice`, carried over deliberately. These three statements are honesty
- * requirements, not decoration: do not shorten or remove them because the screen is small, and
- * update them only when the behaviour they describe actually changes.
+ * The same three statements the web app's `SafetyNotice` makes, kept word for word. They are
+ * honesty requirements, not decoration: do not shorten them because the screen is small, and
+ * change them only in the same commit as the behaviour they describe.
+ *
+ * `compact` drops the second sentence for the version shown under a list, exactly as on the web.
  */
-export function SafetyNotice() {
+export function SafetyNotice({ compact = false }: { compact?: boolean }) {
+  const theme = useTheme();
   return (
-    <View style={styles.box} accessibilityRole="summary">
-      <Text style={styles.heading}>Before you post</Text>
-      <Text style={styles.line}>
-        Never include details that could identify a patient or client.
-      </Text>
-      <Text style={styles.line}>
-        Posts here are peer perspectives, not medical, clinical or legal advice.
-      </Text>
-      <Text style={styles.line}>
-        Member verification and automated moderation are not active on Medyra.
-      </Text>
+    <View style={styles.row} accessibilityRole="summary">
+      <Icon sf="exclamationmark.shield" md="gpp-maybe" size="sm" color={theme.color.accent} />
+      <View style={styles.body}>
+        <Text variant="tiny" tone="heading">
+          Never share identifiable patient information.
+        </Text>
+        <Text variant="tiny" tone="muted">
+          Posts are written by members and are not verified medical advice.
+          {compact
+            ? ""
+            : " Member identities are not verified yet and posts are not automatically moderated."}
+        </Text>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: {
-    backgroundColor: color.sand,
-    borderColor: color.maroon200,
-    borderWidth: 1,
-    borderRadius: radius.md,
-    padding: space.lg,
-    gap: space.xs,
-  },
-  heading: { ...text.small, fontWeight: "700", color: color.maroon800 },
-  line: { ...text.small, color: color.maroon900 },
+  row: { flexDirection: "row", gap: space.sm, alignItems: "flex-start" },
+  body: { flex: 1, gap: 2 },
 });

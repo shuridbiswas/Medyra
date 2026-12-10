@@ -1,29 +1,22 @@
 import { Redirect } from "expo-router";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useSession } from "../src/lib/session";
-import { color } from "../src/theme";
+import { Loading } from "../src/components/ui";
 
 /**
- * The entry gate, matching the web's routing: a signed-in, onboarded member who has passed the
- * second step lands on the feed; a session that still owes the step goes to the code screen;
- * someone mid-onboarding is sent to finish it; everyone else signs in.
+ * The entry gate, in the same order as the web's routing and `proxy.ts`: a signed-in, onboarded
+ * member who has passed the second step lands on the feed; a session that still owes the step
+ * goes to the code screen; someone mid-onboarding is sent to finish it; everyone else sees the
+ * welcome screen.
+ *
+ * This is a convenience, not a control. Every read and write behind it is checked again by row
+ * level security, which is what actually decides what a session can see.
  */
 export default function Index() {
   const session = useSession();
 
-  if (session.state === "loading") {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color={color.maroon600} />
-      </View>
-    );
-  }
-  if (session.state === "signed-out") return <Redirect href="/sign-in" />;
+  if (session.state === "loading") return <Loading label="Signing you in" />;
+  if (session.state === "signed-out") return <Redirect href="/welcome" />;
   if (session.state === "step-up-required") return <Redirect href="/step-up" />;
   if (session.state === "onboarding-pending") return <Redirect href="/onboarding" />;
-  return <Redirect href="/feed" />;
+  return <Redirect href="/(tabs)" />;
 }
-
-const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: color.canvas },
-});

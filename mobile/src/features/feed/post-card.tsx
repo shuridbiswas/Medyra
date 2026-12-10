@@ -1,145 +1,201 @@
-import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { color, radius, space, text } from "../../theme";
-import { categoryLabel, setLiked, type FeedPost } from "./api";
+import { Link } from "expo-router";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
+import * as Haptics from "expo-haptics";
+import { MIN_TAP, radius, space, useTheme } from "../../theme";
+import { Avatar, Card, Chip, Icon, Text } from "../../components/ui";
+import { RelativeTime } from "../../components/relative-time";
+import { VerificationChip } from "../../components/verification-chip";
+import type { MemberBadge } from "../verification/api";
+import { categoryLabel, type FeedPost } from "./api";
+
+export type PostCardPost = FeedPost & { saved?: boolean; badge?: MemberBadge | null };
 
 /**
- * One post. No verification chip is shown here: the badge may only come from
- * `verified_badges()` and must be rendered through a single component, which this app does not
- * have yet (`docs/MOBILE_IOS.md` §4, step 4). Showing nothing is correct; inventing a chip, or
- * labelling everyone "Unverified" including verified students, would not be.
+ * One post. Tapping the body opens the post; tapping the author opens their profile.
+ *
+ * Counts are the server's. The like button updates optimistically because a round trip on a
+ * phone network is long enough to feel broken, and the caller rolls the count back and shows the
+ * server's number if the write fails -- the same contract as the web's `FeedList`.
  */
-export function PostCard({ post, viewerId }: { post: FeedPost; viewerId: string }) {
-  const [liked, setLikedState] = useState(post.likedByViewer);
-  const [count, setCount] = useState(post.likeCount);
-  const [busy, setBusy] = useState(false);
-
-  const displayName =
-    [post.author.first_name, post.author.last_name].filter(Boolean).join(" ") ||
-    post.author.username ||
-    "Member";
-
-  async function toggle() {
-    if (busy) return;
-    setBusy(true);
-    const next = !liked;
-    // Optimistic, and rolled back on failure, as the web client does.
-    setLikedState(next);
-    setCount((n) => n + (next ? 1 : -1));
-    const result = await setLiked(post.id, next, viewerId);
-    if (!result.ok) {
-      setLikedState(!next);
-      setCount((n) => n + (next ? -1 : 1));
-    }
-    setBusy(false);
-  }
+export function PostCard({
+  post,
+  viewerId,
+  onToggleLike,
+  onToggleSave,
+  onEdit,
+  onDelete,
+}: {
+  post: PostCardPost;
+  viewerId: string;
+  onToggleLike?: (post: PostCardPost) => void;
+  onToggleSave?: (post: PostCardPost) => void;
+  onEdit?: (post: PostCardPost) => void;
+  onDelete?: (post: PostCardPost) => void;
+}) {
+  const theme = useTheme();
+  const name = [post.author.first_name, post.author.last_name].filter(Boolean).join(" ") || "Member";
+  const mine = post.author.id === viewerId;
 
   return (
-    <View style={styles.card}>
+    <Card padded={false}>
       <View style={styles.header}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{displayName.slice(0, 1).toUpperCase()}</Text>
-        </View>
-        <View style={styles.headerText}>
-          <Text style={styles.name} numberOfLines={1}>
-            {displayName}
-          </Text>
-          {post.author.headline ? (
-            <Text style={text.small} numberOfLines={1}>
-              {post.author.headline}
+        <Link href={`/member/${post.author.username ?? ""}`} asChild>
+          <Pressable
+            style={styles.author}
+            accessibilityRole="link"
+            accessibilityLabel={`${name}, open profile`}
+            disabled={!post.author.username}
+          >
+            <Avatar name={name} path={post.author.avatar_path} />
+            <View style={styles.authorText}>
+              <View style={styles.nameRow}>
+                <Text variant="bodyStrong" tone="heading" numberOfLines={1} style={styles.name}>
+                  {name}
+                </Text>
+                <VerificationChip badge={post.badge} />
+              </View>
+              {post.author.headline ? (
+                <Text variant="tiny" tone="muted" numberOfLines={1}>
+                  {post.author.headline}
+                </Text>
+              ) : null}
+            </View>
+          </Pressable>
+        </Link>
+        <View style={styles.meta}>
+          <RelativeTime iso={post.created_at} />
+          {post.edited_at ? (
+            <Text variant="tiny" tone="muted">
+              edited
             </Text>
           ) : null}
         </View>
-        <Text style={text.tiny}>{relativeTime(post.created_at)}</Text>
       </View>
 
-      <View style={styles.pill}>
-        <Text style={styles.pillText}>{categoryLabel(post.category)}</Text>
-      </View>
-
-      <Text style={text.body}>{post.body}</Text>
-      {post.edited_at ? <Text style={text.tiny}>Edited</Text> : null}
-
-      <View style={styles.actions}>
+      <Link href={`/post/${post.id}`} asChild>
         <Pressable
-          onPress={toggle}
-          disabled={busy}
-          accessibilityRole="button"
-          accessibilityLabel={liked ? "Remove your like" : "Like this post"}
-          accessibilityState={{ selected: liked, disabled: busy }}
-          style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
+          style={styles.body}
+          accessibilityRole="link"
+          accessibilityLabel={`Post by ${name}. ${post.body}`}
         >
-          <Text style={[styles.actionText, liked && styles.actionTextOn]}>
-            {liked ? "Liked" : "Like"}
-            {count > 0 ? ` · ${count}` : ""}
+          <Chip label={categoryLabel(post.category)} tone="brand" />
+          <Text variant="body" numberOfLines={12}>
+            {post.body}
           </Text>
         </Pressable>
-        <Text style={text.small}>
-          {post.commentCount === 1 ? "1 comment" : `${post.commentCount} comments`}
-        </Text>
+      </Link>
+
+      <View style={[styles.actions, { borderTopColor: theme.color.border }]}>
+        <Action
+          sf={post.likedByViewer ? "heart.fill" : "heart"}
+          md={post.likedByViewer ? "favorite" : "favorite-border"}
+          count={post.likeCount}
+          label={post.likedByViewer ? "Unlike" : "Like"}
+          active={post.likedByViewer}
+          onPress={onToggleLike ? () => onToggleLike(post) : undefined}
+        />
+        <Link href={`/post/${post.id}`} asChild>
+          <Pressable style={styles.action} accessibilityRole="link" accessibilityLabel={`${post.commentCount} comments`}>
+            <Icon sf="bubble.left" md="chat-bubble-outline" size="sm" color={theme.color.muted} />
+            <Text variant="tiny" tone="muted">
+              {post.commentCount}
+            </Text>
+          </Pressable>
+        </Link>
+        <Action
+          sf={post.saved ? "bookmark.fill" : "bookmark"}
+          md={post.saved ? "bookmark" : "bookmark-border"}
+          label={post.saved ? "Remove from saved" : "Save"}
+          active={post.saved}
+          onPress={onToggleSave ? () => onToggleSave(post) : undefined}
+        />
+        <View style={styles.spacer} />
+        {mine && onEdit ? (
+          <Action sf="pencil" md="edit" label="Edit post" onPress={() => onEdit(post)} />
+        ) : null}
+        {mine && onDelete ? (
+          <Action
+            sf="trash"
+            md="delete-outline"
+            label="Delete post"
+            danger
+            onPress={() => onDelete(post)}
+          />
+        ) : null}
       </View>
-    </View>
+    </Card>
   );
 }
 
-/** Coarse and local; the web uses a shared `RelativeTime` component. */
-export function relativeTime(iso: string, now: number = Date.now()): string {
-  const then = new Date(iso).getTime();
-  if (Number.isNaN(then)) return "";
-  const seconds = Math.max(0, Math.round((now - then) / 1000));
-  if (seconds < 60) return "just now";
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-  const days = Math.round(hours / 24);
-  if (days < 7) return `${days}d`;
-  const weeks = Math.round(days / 7);
-  if (weeks < 5) return `${weeks}w`;
-  return new Date(then).toLocaleDateString();
+function Action({
+  sf,
+  md,
+  count,
+  label,
+  active,
+  danger,
+  onPress,
+}: {
+  sf: Parameters<typeof Icon>[0]["sf"];
+  md: Parameters<typeof Icon>[0]["md"];
+  count?: number;
+  label: string;
+  active?: boolean;
+  danger?: boolean;
+  onPress?: () => void;
+}) {
+  const theme = useTheme();
+  const tint = danger ? theme.color.danger : active ? theme.color.accent : theme.color.muted;
+  return (
+    <Pressable
+      onPress={() => {
+        if (Platform.OS === "ios") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onPress?.();
+      }}
+      disabled={!onPress}
+      accessibilityRole="button"
+      accessibilityLabel={count === undefined ? label : `${label}. ${count}`}
+      accessibilityState={{ selected: active }}
+      style={styles.action}
+    >
+      <Icon sf={sf} md={md} size="sm" color={tint} />
+      {count === undefined ? null : (
+        <Text variant="tiny" style={{ color: tint }}>
+          {count}
+        </Text>
+      )}
+    </Pressable>
+  );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: color.surface,
-    borderColor: color.border,
-    borderWidth: 1,
-    borderRadius: radius.lg,
+  header: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: space.sm,
     padding: space.lg,
-    gap: space.md,
+    paddingBottom: space.sm,
   },
-  header: { flexDirection: "row", alignItems: "center", gap: space.md },
-  headerText: { flex: 1 },
-  name: { ...text.heading, fontSize: 15 },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.pill,
-    backgroundColor: color.maroon100,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: { color: color.maroon700, fontWeight: "700", fontSize: 16 },
-  pill: {
-    alignSelf: "flex-start",
-    backgroundColor: color.maroon50,
-    borderColor: color.maroon200,
-    borderWidth: 1,
-    borderRadius: radius.pill,
-    paddingHorizontal: space.md,
-    paddingVertical: space.xs,
-  },
-  pillText: { ...text.tiny, color: color.maroon700, fontWeight: "600" },
+  author: { flexDirection: "row", alignItems: "center", gap: space.sm, flex: 1 },
+  authorText: { flex: 1, gap: 1 },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: space.xs, flexWrap: "wrap" },
+  name: { flexShrink: 1 },
+  meta: { alignItems: "flex-end" },
+  body: { paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.sm },
   actions: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    borderTopColor: color.border,
-    borderTopWidth: 1,
-    paddingTop: space.md,
+    gap: space.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: space.lg,
   },
-  action: { paddingVertical: space.xs, paddingHorizontal: space.sm, borderRadius: radius.sm },
-  actionPressed: { backgroundColor: color.maroon50 },
-  actionText: { ...text.small, fontWeight: "600", color: color.maroon700 },
-  actionTextOn: { color: color.maroon500 },
+  action: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.xs,
+    minHeight: MIN_TAP,
+    paddingRight: space.xs,
+    borderRadius: radius.sm,
+  },
+  spacer: { flex: 1 },
 });

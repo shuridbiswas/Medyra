@@ -87,6 +87,8 @@ export const supabase = result.ok
 
 export const configError = result.ok ? null : result.reason;
 export const projectRef = result.ok ? result.config.projectRef : null;
+/** The project URL, for building public storage URLs. */
+export const supabaseUrl = result.ok ? result.config.supabaseUrl : null;
 /** The web app, which is the only place that may hold a sign-in code or the writer key. */
 export const webUrl = result.ok ? result.config.webUrl : null;
 
