@@ -1,0 +1,159 @@
+# Medyra on iOS
+
+Status: **foundation only, not releasable.** Read §2 before planning a launch — there is a
+security gap that must be closed in the *web* app first, and it is not optional.
+
+Written 2026-12-09. The app lives in [`mobile/`](../mobile).
+
+---
+
+## 1. The decision
+
+**Expo (React Native) with TypeScript**, in `mobile/`, as a second client against the same
+Supabase project.
+
+| Option | Verdict |
+|---|---|
+| **Expo / React Native** | **Chosen.** Authored and typechecked on Windows; iOS binaries built on Expo's cloud macOS runners (EAS) or on a Mac. Shares a language, a validation library (zod) and the same Supabase SDK family with the web app. |
+| Native SwiftUI | Better platform fit and the nicer end product, but every step — compile, simulator, signing, submission — needs macOS, and it means a second implementation of all logic. Reconsider if the project gets a Mac and a dedicated iOS developer. |
+| PWA (install the web app to the home screen) | Cheapest by far and nothing new to maintain, but no App Store presence, and iOS web push only works for an installed PWA. Worth keeping as the stopgap while the native app is incomplete. |
+
+**This was written on Windows.** Xcode, the iOS Simulator, code signing and App Store
+submission are macOS-only; Expo's own CLI says so when it scaffolds a project. Nothing in
+`mobile/` has been compiled, run on a device or run in a simulator. It typechecks, and that is
+the whole of what has been verified.
+
+## 2. Release blocker: the second sign-in step does not exist for a native client
+
+This is the important part of this document.
+
+Medyra's second sign-in step (the emailed code) is implemented **entirely in the Next.js
+layer**: two HMAC-signed HttpOnly cookies, `medyra-2fa-c` and `medyra-2fa`, checked by
+`requireUser()` in `src/lib/auth/session.ts`, which responds with `redirect("/mfa/verify")`.
+`aal` and `aal2` appear nowhere in `src/lib/auth/`. The database is never told that the step
+happened; `two_factor_events` is an append-only log of attempts, not a gate.
+
+Consequence: **a native client that signs into Supabase directly holds a fully authorized
+session with no second step.** Row level security and all 54 security-definer functions accept
+it, because from the database's point of view nothing distinguishes it from a web session that
+passed the challenge. Someone with only a password, who the web app would have challenged,
+gets in through the app.
+
+So shipping this app as it stands would quietly remove MFA from the product. Do not do that.
+
+Three ways out, in the order they should be considered:
+
+1. **Move the proof into the database.** The pattern already exists for reviewers:
+   `record_reviewer_stepup` writes a server-recorded step-up, `private.reviewer_mfa_ok()`
+   reads it, and a restrictive policy enforces it — all behind `VERIFICATION_WRITER_KEY` so a
+   client cannot forge it. Generalising that to every member (`member_stepup` +
+   `private.stepup_ok()`) makes the step enforceable for *any* client, web or native, and is
+   the only option that fixes the gap rather than routing around it.
+2. **Require Supabase's own MFA.** Members with an authenticator app linked already reach
+   `aal2`, which *is* visible to the database through `auth.jwt()`. A policy could require it.
+   But members who rely on emailed codes have no equivalent signal, so this only covers part
+   of the population and would mean making the authenticator app mandatory.
+3. **Put every write behind the web app's own API.** The native app would call route handlers
+   in `src/app/api/` that run the existing gates. It preserves the gates exactly, but it means
+   building and versioning a real API surface — today there are four route handlers, none of
+   them for app traffic — and reads would still need a Supabase session.
+
+Until one of these lands, `mobile/` points at the development Supabase project only, and
+`mobile/src/lib/env.ts` refuses to start against anything that looks like production.
+
+## 3. What a native client may and may not touch
+
+**Safe to call directly.** Reads under row level security, and the security-definer functions,
+which do their own checks and write their own audit rows. The security model is genuinely in
+the database for most of the product — that is why this app is feasible at all.
+
+**Must stay server-side, never in the app bundle.** Anything needing `VERIFICATION_WRITER_KEY`
+or another server-only secret: `work_email_start` / `work_email_confirm`,
+`record_document_analysis`, `ingest_provider_result`, `record_reviewer_stepup`, and all email
+sending. A mobile build is a file on a stranger's phone; treat every string in it as public.
+Those flows have to be reached through the web app, in a web view or by deferring the feature.
+
+**Weaker in the app than on the web.** `src/lib/rate-limit.ts` (Upstash, per member) sits in
+the Next.js layer, so direct RPC calls skip it. The database's own hourly triggers still apply
+— 20 posts and 60 comments an hour, 5 questions, 30 answers — so there is a hard limit, just a
+coarser one. Acceptable for now; worth noting before opening the app to everyone.
+
+**Not reachable at all.** Administrator and reviewer surfaces. They need `requireAdmin()`, a
+confirmed second step and, when the switch is on, `aal2`. Keep them on the web, deliberately.
+
+## 4. Parity plan
+
+Ordered so that each step is useful on its own. Nothing here is a commitment to a date.
+
+| Step | Scope | State |
+|---|---|---|
+| 1 | Sign in, sign up, session that survives a restart, onboarding gate, sign out | **in `mobile/`** |
+| 2 | Home feed: read, categories, like, open a post | **in `mobile/` (read + like)** |
+| 3 | Composer, edit, delete; comments | not started |
+| 4 | Profiles: own and others', the verification chip | not started |
+| 5 | Network: directory, connect, follow, requests | not started |
+| 6 | Messaging, with Realtime | not started |
+| 7 | Communities and forums, anonymity preserved exactly as the web does it | not started |
+| 8 | Mentorship | not started |
+| 9 | Push notifications — needs an Apple developer account and a server-side sender | not started |
+
+Two product rules carry over unchanged and must not be softened on the way to a smaller
+screen: the safety notices (no identifiable patient information; posts are not medical advice;
+verification and automated moderation are not active) and the "Unverified" chip. A native UI
+that drops them because they are long is a regression, not a simplification.
+
+## 5. Building it
+
+None of this can run on Windows.
+
+```bash
+cd mobile
+npm install
+npx expo start            # Expo Go on a physical iPhone; works from Windows, JS only
+```
+
+Expo Go is enough to see screens and test logic from any machine. It is **not** enough to
+produce a shippable build, and native modules added later may not work in it.
+
+For a real iOS build, either a Mac with Xcode, or EAS:
+
+```bash
+npx eas build --platform ios      # cloud macOS runner; needs an Expo account
+```
+
+An App Store release additionally needs an Apple Developer Program membership (paid, annual),
+a bundle identifier, signing credentials and App Store Connect metadata. None of that exists
+yet, and none of it can be set up from this machine.
+
+## 6. What was verified, and what was not
+
+Verified, on Windows:
+
+- `npm run typecheck` in `mobile/` is clean, and the repository's own `npm run lint`,
+  `npm run typecheck`, `npm test` (1726 tests) and `npm run build` still pass with `mobile/`
+  present.
+- The app boots. It was run through Expo's **web** target (`npx expo start --web`), which
+  exercises the same JavaScript: expo-router loads, `/` redirects to `/sign-in`, sign-in
+  navigates to sign-up, and the console is free of errors.
+- The three refusals in `src/lib/env.ts` were each triggered with deliberately wrong values and
+  each one stopped the app with the right message: missing configuration, a URL whose project
+  ref is not the allowed one, and a key that looks like a secret.
+- The maroon tokens render as intended.
+
+Not verified, and not possible here:
+
+- **Never built or run as an actual iOS app.** Xcode, the simulator and signing are macOS-only;
+  this machine is Windows. The web target shares the JavaScript but not the native layer, so
+  nothing below is covered by the checks above.
+- `expo-secure-store` has never run. The chunked keychain adapter in `src/lib/supabase.ts` is
+  the part most likely to be wrong, because the web target uses the AsyncStorage path instead.
+  Test it on a device before trusting session persistence.
+- Keyboard behaviour, safe-area insets, the iOS back gesture, and `AppState` token refresh.
+- No tests. The web app has 1726; this has none.
+- No app icon, splash screen or bundle identifier beyond the scaffold's defaults
+  (`ca.medyra.app` is a placeholder and has never been registered).
+- Section 2's blocker is unresolved, so the app is development-only by construction.
+- No push notifications, no deep links, no offline behaviour, no accessibility pass.
+- Plus Jakarta Sans and Inter are not loaded; the app renders in the system font.
+- The design tokens were converted from the web app's `oklch()` values to hex (React Native
+  cannot parse `oklch`). They should match, but nobody has compared them side by side.
