@@ -721,6 +721,11 @@ export type Database = {
         Returns: { required: boolean; confirmed: boolean }[];
       };
       set_reviewer_mfa_required: { Args: { p_required: boolean }; Returns: undefined };
+      member_security_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: { required: boolean; confirmed: boolean }[];
+      };
+      set_member_mfa_required: { Args: { p_required: boolean }; Returns: undefined };
       submit_report: {
         Args: { p_target_type: ReportTargetType; p_target_id: string; p_reason: string; p_details?: string | null };
         Returns: string;

@@ -6,6 +6,7 @@ import {
   CODE_TTL_MINUTES,
   VERIFIED_DAYS,
 } from "@/lib/auth/mfa";
+import { recordMemberStepUp } from "@/lib/auth/step-up-record";
 
 /**
  * Email sign-in codes, without storing any code anywhere.
@@ -96,12 +97,19 @@ export async function isVerified(userId: string, sessionId: string, now = Date.n
   return Boolean(payload && payload.t === "v" && payload.u === userId && payload.s === sessionId && payload.e > now);
 }
 
-/** `until` is set for a trusted device, whose sign-in stays confirmed for as long as the trust. */
+/**
+ * `until` is set for a trusted device, whose sign-in stays confirmed for as long as the trust.
+ *
+ * Every path that confirms a sign-in goes through here -- the emailed code, the authenticator app
+ * and the trusted-device shortcut -- which is why the database record is written here rather than
+ * at each call site: a future fourth path gets it without anyone remembering to add it.
+ */
 export async function markVerified(userId: string, sessionId: string, until?: number): Promise<void> {
   const jar = await cookies();
   const seconds = until ? Math.max(0, Math.floor((until - Date.now()) / 1000)) : VERIFIED_DAYS * 24 * 60 * 60;
   jar.set(VERIFIED_COOKIE, sign({ t: "v", u: userId, s: sessionId, e: Date.now() + seconds * 1000 } satisfies Verified), cookieOptions(seconds));
   jar.delete(CHALLENGE_COOKIE);
+  await recordMemberStepUp(userId, sessionId);
 }
 
 export async function startChallenge(userId: string, sessionId: string, code: string): Promise<void> {

@@ -179,6 +179,24 @@ export const getReviewerSecurity = cache(
 );
 
 /**
+ * The database's own view of the second-step requirement for members (migration 20261209000001).
+ * `available` is false before that migration is applied, when nothing is required.
+ *
+ * This is only for showing the switch. The requirement itself is enforced in the database, by
+ * `private.is_member()` and the feed read policies, so it holds for every client -- including one
+ * that never speaks to this app.
+ */
+export const getMemberSecurity = cache(
+  async (): Promise<{ available: boolean; required: boolean; confirmed: boolean }> => {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("member_security_status");
+    const row = Array.isArray(data) ? data[0] : null;
+    if (error || !row) return { available: false, required: false, confirmed: false };
+    return { available: true, required: row.required === true, confirmed: row.confirmed === true };
+  },
+);
+
+/**
  * For pages that show verification evidence. The database enforces the requirement itself; this
  * only sends the administrator to the code screen instead of showing them an empty page.
  */
