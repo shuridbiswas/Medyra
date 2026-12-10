@@ -49,6 +49,11 @@ mobile/
     member/[username].tsx     Another member's profile
     profile/edit.tsx
     settings/index.tsx
+    settings/privacy.tsx      Reports sent, notices, export, account deletion
+    saved/index.tsx           What this member has saved
+    report.tsx                Form sheet: report a post, comment or profile
+    verification/             Student verification: index, start, request/[id], history
+    communities/[slug]/       One community: index, members
   src/
     theme/                    tokens.ts, index.tsx (provider), fonts.ts
     components/ui/            The primitives every screen goes through
@@ -82,6 +87,12 @@ That means a handful of things are **copies**, not imports:
 | `src/features/feed/api.ts` (categories, limits) | `src/features/feed/options.ts` | Same |
 | `src/features/profile/api.ts` (`PUBLIC_COLUMNS`) | `src/features/profile/visibility.ts` | The same whitelist, expressed as a select list |
 | `src/components/safety-notice.tsx` | `src/components/safety-notice.tsx` | The three statements, word for word |
+| `src/features/student-verification/machine.ts` | `src/features/student-verification/machine.ts` | The status machine, which mirrors `private.can_transition` in SQL |
+| `src/features/student-verification/evidence.ts` | `src/features/student-verification/evidence.ts` | Byte inspection; `Buffer` replaced by a chunked latin1 decode for Hermes |
+| `src/features/student-verification/content.ts` | `src/features/student-verification/content.ts` | The EN/FR consent and retention statements, word for word |
+| `src/features/network/options.ts` | `src/features/network/options.ts` | Directory groups; the member types are SQL CHECK values |
+| `src/features/communities/options.ts` | `src/features/communities/options.ts` | Community kinds are a SQL CHECK constraint |
+| `src/features/safety/options.ts` | `src/features/safety/options.ts` | Report reasons are a SQL CHECK constraint |
 
 A copy drifts silently, so two of them are tested against the web source directly:
 `src/features/onboarding/onboarding.test.ts` reads `../../src/features/onboarding/options.ts` as
@@ -127,16 +138,24 @@ before the feed read policies will answer. That is the intended behaviour, not a
 
 ## 6. What the app does not do, and says so
 
+Phase 2 built verification, networking filters and saved content, communities, the notification
+inbox, and the safety surfaces. [MOBILE_FEATURES.md](MOBILE_FEATURES.md) is the detail. What
+remains out:
+
 | Area | Mobile | Why |
 |---|---|---|
-| Communities, forums | A signpost with a link to the website | Built on the web (Phase 6); the screen says plainly it is not here yet |
+| Communities: moderation and creating one | Not present; the screen says so | Deciding requests, roles, bans and removals are `security definer` functions that check a role and write an audit row. A second implementation of a moderator's permissions is a second thing that can be wrong about who may do what |
+| Forums | Not present | The anonymity rules (`forum_identity`, `author_id = NULL`) are the strongest guarantee in the product; they are not something to port in a hurry |
 | Messaging, mentorship | Not present | Phase 7 on the web; nothing is implied here |
 | Education, experience, skills | Read-only on a profile | Per-row lists with their own forms; a half-built editor is worse than none |
 | Username changes | Shown, not editable | Not built on either platform |
-| Verification | Status shown; no way to apply | The upload and review flow is web-only and evidence handling is not something to half-port |
-| Reporting | Not present | Blocking is; reporting needs the web's reason list and snapshot behaviour |
-| Push notifications | Not present | Nothing is registered, so nothing can leak in a preview |
-| Account deletion, data export | Entry point links to the website | Request + 30 days + an administrator; one implementation of that is enough |
+| Verification: the school-email step | Not available; the screen explains | `create_email_challenge` needs `VERIFICATION_SECRET`, a server-only value. It is not offered on the website either, because no institution has a confirmed domain |
+| Verification: anything a reviewer does | Not present, and must stay that way | Inspection, the checklist, approval and revocation are behind `requireReviewer()` and a database-enforced authenticator requirement |
+| Reporting the forum, a message, a mentor listing | Not offered | `submit_report` handles those types, but the app has no screen showing the thing being reported |
+| Appeals | Not present | The screen points to the website; an appeal is written once and decided by a person |
+| Push notifications | Groundwork only, inert | No server endpoint to register a token with, and no sender to keep content out of a payload. `src/features/notifications/push.ts` lists what the server must do |
+| Data export | Links to the website | A POST-only route that streams a file |
+| Account deletion | **Started in the app** | Apple requires it. The app records the request; the 30-day window and the administrator step stay on the server |
 
 ## 7. Conventions
 

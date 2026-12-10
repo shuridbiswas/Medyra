@@ -85,6 +85,22 @@ export const supabase = result.ok
     })
   : null;
 
+/**
+ * The client, for code that only runs on a signed-in screen.
+ *
+ * `supabase` above is nullable because configuration can be missing or refused. But
+ * `app/_layout.tsx` checks `configError` and renders the error screen *instead of* the navigator,
+ * so no screen -- and nothing a screen calls -- can reach this with a null client. Feature code
+ * uses this rather than repeating the same unreachable guard in every function.
+ *
+ * It throws rather than returning null so a mistake is loud in development instead of becoming a
+ * screen that silently shows nothing.
+ */
+export function db() {
+  if (!supabase) throw new Error("Supabase is not configured; this should be unreachable from a screen.");
+  return supabase;
+}
+
 export const configError = result.ok ? null : result.reason;
 export const projectRef = result.ok ? result.config.projectRef : null;
 /** The project URL, for building public storage URLs. */

@@ -45,6 +45,22 @@ export default function Settings() {
 
       <Card>
         <Text variant="heading" tone="heading">
+          Verification
+        </Text>
+        <Text variant="small" tone="muted">
+          Optional. A reviewer can confirm that you are a current student at a Quebec university,
+          CEGEP or college. It confirms student status only -- never a licence or a right to
+          practise -- and nothing on Medyra requires it.
+        </Text>
+        <Button
+          label="Student verification"
+          variant="secondary"
+          onPress={() => router.push("/verification")}
+        />
+      </Card>
+
+      <Card>
+        <Text variant="heading" tone="heading">
           Security
         </Text>
         <Text variant="small" tone="muted">
@@ -66,12 +82,15 @@ export default function Settings() {
           Your profile, posts and comments are visible to signed-in Medyra members. Your email
           address, your onboarding answers and anything you save are private to you.
         </Text>
-        <Button label="Privacy settings on the website" variant="secondary" onPress={() => open("/settings")} />
-        <Button label="Download your data" variant="secondary" onPress={() => open("/settings")} />
-        <Button label="Delete your account" variant="danger" onPress={() => open("/settings")} />
+        <Button
+          label="Privacy and safety"
+          variant="secondary"
+          onPress={() => router.push("/settings/privacy")}
+        />
         <Text variant="tiny" tone="muted">
-          Deleting an account is a request, then a 30-day wait, then an administrator carries it
-          out. It is not immediate and it is not reversible once carried out.
+          Reports you have sent, notices from Medyra, downloading your data and deleting your
+          account are all there. Deleting an account is a request, then a 30-day wait, then an
+          administrator carries it out: not immediate, and not reversible once carried out.
         </Text>
       </Card>
 
@@ -93,9 +112,10 @@ export default function Settings() {
           Honest limits
         </Text>
         <Text variant="tiny" tone="muted">
-          Member verification and automated moderation are not active. Posts here are peer
-          perspectives, not medical, clinical or legal advice. Peer support is not therapy or
-          crisis intervention. Messages are not end-to-end encrypted.
+          Automated moderation is not active. Verification covers student status at a Quebec
+          institution only, reviewed by a person; no professional licence is verified. Posts here
+          are peer perspectives, not medical, clinical or legal advice. Peer support is not
+          therapy or crisis intervention. Messages are not end-to-end encrypted.
         </Text>
       </Panel>
 

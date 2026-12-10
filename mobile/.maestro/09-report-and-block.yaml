@@ -1,0 +1,47 @@
+# Reporting and blocking, up to the point of actually sending.
+#
+# It stops before "Send report" and before confirming a block: both create real rows that a
+# person then has to deal with. Everything before that is what matters here -- that the actions
+# are reachable from where the content is, that the reasons list is complete, and that nothing
+# promises an outcome.
+appId: ca.medyra.app
+env:
+  EMAIL: ${MAESTRO_EMAIL}
+  PASSWORD: ${MAESTRO_PASSWORD}
+---
+- runFlow: 01-sign-in.yaml
+
+# Report a post from the feed. "Report post" appears only on somebody else's post.
+- extendedWaitUntil:
+    visible: "Report post"
+    timeout: 15000
+- tapOn: "Report post"
+
+- assertVisible:
+    text: "Report this post"
+# A person reads it, and it does not remove anything by itself.
+- assertVisible:
+    text: ".*A person on Medyra's safety team reads.*"
+- assertVisible: "Harassment or bullying"
+- assertVisible: "Identifiable patient or client information"
+- assertVisible: "Someone may be at risk of harm"
+# No promise of automatic action, and a pointer to emergency services.
+- assertVisible:
+    text: ".*not a crisis service.*"
+- takeScreenshot: artifacts/report-post
+- tapOn: "Cancel"
+
+# Blocking and muting live on a member's profile.
+- tapOn: "Network"
+- extendedWaitUntil:
+    visible: "Connect"
+    timeout: 15000
+- tapOn:
+    point: "50%,45%"
+- extendedWaitUntil:
+    visible:
+      text: "Report this profile"
+    timeout: 15000
+- assertVisible: "Mute this member"
+- assertVisible: "Block this member"
+- takeScreenshot: artifacts/profile-safety-actions

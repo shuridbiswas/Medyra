@@ -5,6 +5,7 @@ import { space } from "../src/theme";
 import { Button, ChipChoice, Loading, Screen, Text, TextField } from "../src/components/ui";
 import { SafetyNotice } from "../src/components/safety-notice";
 import { useSession } from "../src/lib/session";
+import { createCommunityPost } from "../src/features/communities/api";
 import {
   POST_CATEGORIES,
   POST_MAX_LENGTH,
@@ -25,8 +26,13 @@ import {
 export default function Compose() {
   const session = useSession();
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, community } = useLocalSearchParams<{ id?: string; community?: string }>();
   const editing = typeof id === "string" && id.length > 0;
+  // Set when the sheet was opened from a community. A new post then goes into that community
+  // instead of the home feed; editing never moves a post between the two.
+  const communityId = !editing && typeof community === "string" && community.length > 0
+    ? community
+    : null;
 
   const [body, setBody] = useState("");
   const [category, setCategory] = useState<PostCategory>("general_discussion");
@@ -67,7 +73,9 @@ export default function Compose() {
     setError(null);
     const result = editing
       ? await updatePost({ id, body, category, authorId: author })
-      : await createPost({ body, category, authorId: author });
+      : communityId
+        ? await createCommunityPost({ viewerId: author, communityId, body, category })
+        : await createPost({ body, category, authorId: author });
     setBusy(false);
     if (!result.ok) {
       setError(result.message);

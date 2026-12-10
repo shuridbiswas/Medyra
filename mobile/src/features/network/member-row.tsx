@@ -51,12 +51,18 @@ export function MemberRow({
         {action}
       </View>
 
-      {fields.length > 0 || member.open_to_mentor ? (
+      {fields.length > 0 || member.open_to_mentor || member.looking_for_mentorship ? (
         <View style={styles.chips}>
           {fields.map((field) => (
             <Chip key={field} label={field} />
           ))}
+          {/*
+            Both of these are flags the member ticked about themselves. The label carries
+            "self-reported" because the chip is read as a claim about them either way, and only
+            the badge from `verified_badges()` means anything was checked.
+          */}
           {member.open_to_mentor ? <Chip label="Open to mentor (self-reported)" tone="brand" /> : null}
+          {member.looking_for_mentorship ? <Chip label="Looking for a mentor (self-reported)" /> : null}
         </View>
       ) : null}
     </Card>

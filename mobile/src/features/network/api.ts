@@ -1,5 +1,6 @@
 import { supabase } from "../../lib/supabase";
 import { withBadges, type MemberBadge } from "../verification/api";
+import { typesInGroup, type MemberGroup, type MentorshipFilter } from "./options";
 
 /**
  * The member directory, connections and follows.
@@ -43,7 +44,10 @@ export const DIRECTORY_PAGE_SIZE = 20;
 export async function searchMembers(options: {
   q?: string;
   field?: string | null;
-  mentorsOnly?: boolean;
+  /** Students, professionals or researchers; the group's member types are matched with `in`. */
+  group?: MemberGroup | null;
+  /** Offering mentorship or looking for it. These are self-reported flags, never verified. */
+  mentorship?: MentorshipFilter | null;
   viewerId: string;
   page?: number;
 }): Promise<{ members: DirectoryMember[]; total: number }> {
@@ -76,7 +80,14 @@ export async function searchMembers(options: {
     ) as Query;
   }
   if (options.field) query = query.contains("fields", [options.field]) as Query;
-  if (options.mentorsOnly) query = query.eq("open_to_mentor", true) as Query;
+
+  const types = typesInGroup(options.group ?? null);
+  if (types) query = query.in("member_type", [...types]) as Query;
+
+  // Both mentorship flags are self-reported: a member ticks them in onboarding or on their
+  // profile. Nothing verifies them, and the UI that uses this filter has to say so.
+  if (options.mentorship === "offering") query = query.eq("open_to_mentor", true) as Query;
+  if (options.mentorship === "seeking") query = query.eq("looking_for_mentorship", true) as Query;
 
   const page = options.page ?? 0;
   const { data, error, count } = await query
@@ -239,6 +250,50 @@ export async function setFollowing(
     .eq("follower_id", viewerId)
     .eq("followee_id", otherId);
   return error ? { ok: false, message: REFUSED } : { ok: true };
+}
+
+/**
+ * Requests the viewer sent that are still waiting. Shown so a member can see what is outstanding
+ * and take it back; the other person is never told a request was withdrawn.
+ */
+export async function sentRequests(viewerId: string): Promise<PendingRequest[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("connections")
+    .select(`id, created_at, member:profiles!connections_addressee_id_fkey(${MEMBER_COLUMNS})`)
+    .eq("requester_id", viewerId)
+    .eq("status", "pending")
+    .order("created_at", { ascending: false });
+  if (error || !data) return [];
+  const rows = (data as unknown as { id: string; created_at: string; member: DirectoryMember | null }[])
+    .filter((r) => r.member !== null);
+  const withBadge = await withBadges(rows.map((r) => r.member as DirectoryMember));
+  return rows.flatMap((r, i) => {
+    const member = withBadge[i];
+    return member ? [{ id: r.id, created_at: r.created_at, member }] : [];
+  });
+}
+
+/**
+ * Declining a request, or taking back one you sent. Both are deletes of the same row, and both
+ * are scoped to the viewer's own side of it -- row level security allows a delete only for the
+ * two people in the pair, and the extra filter here means a wrong id deletes nothing rather than
+ * someone else's row.
+ */
+export async function dropRequest(
+  id: string,
+  viewerId: string,
+  side: "incoming" | "sent",
+): Promise<Result> {
+  if (!supabase) return { ok: false, message: "Not configured." };
+  const { error, count } = await supabase
+    .from("connections")
+    .delete({ count: "exact" })
+    .eq("id", id)
+    .eq("status", "pending")
+    .eq(side === "incoming" ? "addressee_id" : "requester_id", viewerId);
+  if (error || count === 0) return { ok: false, message: REFUSED };
+  return { ok: true };
 }
 
 /** Blocking from the app, matching the web's profile and Settings actions. */

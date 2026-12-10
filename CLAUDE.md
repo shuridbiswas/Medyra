@@ -196,7 +196,8 @@ A real React Native app (Expo SDK 58, React Native 0.88, React 19.3, Expo Router
 strict), not a WebView wrapper, against the **same** Supabase project, identities, tables and
 row level security as the website. Docs: `docs/MOBILE_ARCHITECTURE.md`,
 `MOBILE_DESIGN_SYSTEM.md`, `MOBILE_AUTHENTICATION.md`, `MOBILE_SUPABASE_INTEGRATION.md`,
-`MOBILE_TESTING.md`, `IOS_BUILD_AND_TESTFLIGHT.md`. `docs/MOBILE_IOS.md` is the decision record.
+`MOBILE_TESTING.md`, `MOBILE_FEATURES.md`, `IOS_BUILD_AND_TESTFLIGHT.md`. `docs/MOBILE_IOS.md`
+is the decision record.
 
 - **The path is `mobile/`, not `apps/mobile/`.** It is excluded from the web app's typecheck,
   lint and build; it has its own `package.json`, `tsconfig.json` and Jest.
@@ -204,15 +205,19 @@ row level security as the website. Docs: `docs/MOBILE_ARCHITECTURE.md`,
   web modules pull in `next/*`, `server-only`, the DOM and shadcn. A handful of files are
   therefore **copies**: `lib/{validation,storage-url,legal}.ts`, `lib/image.ts` (`sniffImage`),
   `features/onboarding/options.ts`, the feed categories and limits, the profile column whitelist,
-  and `safety-notice.tsx`. `MOBILE_ARCHITECTURE.md` §4 is the table; change both sides together.
+  `safety-notice.tsx`, the student-verification `machine.ts` / `evidence.ts` / `content.ts`, and
+  the `network`, `communities` and `safety` `options.ts`.
+  `MOBILE_ARCHITECTURE.md` §4 is the table; change both sides together.
   `mobile/src/features/onboarding/onboarding.test.ts` reads the web's `options.ts` as text and
   fails on drift — that test is the contract.
 - **Every mobile read and write is a plain PostgREST call under the existing RLS and column
   grants.** No migration, policy, grant or function was changed for the app, and none should be
   weakened to make a mobile screen work. If an operation cannot be done safely under RLS, fix the
   architecture — do not loosen access. Three things need the server and stay there: the second
-  sign-in step (`POST /api/auth/step-up/{start,verify}`), the welcome email (Resend key), and
-  password changes / linking an authenticator app (`aal2`).
+  sign-in step (`POST /api/auth/step-up/{start,verify}`), the welcome email (Resend key),
+  password changes / linking an authenticator app (`aal2`), and the school-email verification
+  step (`VERIFICATION_SECRET` keyed hashes — not offered anywhere today, since no institution has
+  a confirmed domain).
 - **Only four variables reach the app**, all `EXPO_PUBLIC_*` and therefore public:
   `EXPO_PUBLIC_{SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,ALLOWED_PROJECT_REF,WEB_URL}`. Everything
   in a bundle is readable by anyone holding the app: never the Supabase secret/service_role key,
@@ -227,17 +232,45 @@ row level security as the website. Docs: `docs/MOBILE_ARCHITECTURE.md`,
   so it is unreviewed design work. `src/theme/theme.test.ts` computes every contrast pair on
   every run; a new token that carries text or outlines a control goes into its lists in the same
   commit. No colour literals in screens; everything goes through `src/components/ui`.
+- **Phase 2 built** student verification (`app/verification/`), directory filters and saved posts,
+  communities (discovery, join or ask, posts, members), the notification inbox, and the safety
+  surfaces: report a post / comment / profile, block, mute, and **starting account deletion in
+  the app** (Apple requires it; the 30-day window and the administrator step stay on the server).
+  `MOBILE_FEATURES.md` is the detail. Verification writes all go through the member-callable
+  `security definer` functions (`start_student_verification`, `skip_email_step`,
+  `add_verification_evidence`, `submit_student_verification`, `withdraw_student_verification`);
+  reporting goes through `submit_report`. Nothing in the app can issue, alter or imply a
+  credential, and there is **no reviewer or administrator surface** in it.
+- **The verification retention period is read from `verification_policy`, never hardcoded** —
+  `{days}` is substituted into the consent and retention text, and a test fails if a literal
+  number replaces it. The row's defaults are 365 / 90 / 90 / 14. Any instruction mentioning a
+  "60-day verification policy" does not match this codebase: the only 60s are a 60-second code
+  cooldown and a 60-second reviewer signed URL.
+- **A private community's contents are never probed.** The embedded member count comes back as 0
+  for an outsider because the rows are hidden; the app turns that into `null` and says "members
+  only" rather than reporting zero or rendering an empty feed. Which shape the community screen
+  shows is decided from the visibility and the viewer's own role, never from a failed read.
+  Community moderation and creating a community are **not** in the app.
 - **Honest limits hold here too**: `SafetyNotice` carries the web's three statements word for
   word (there is a test), `VerificationChip` has exactly two states and shows "Verified" only
-  from `verified_badges()` — any failure means Not Verified, and nothing in the app can write a
-  credential. Mentorship flags say self-reported. Communities, forums, messaging, mentorship,
-  reporting, verification applications, username changes and account deletion are **not built
-  here** and the screens say so or link to the website. No push notifications are registered.
+  from `verified_badges()` — any failure means Not Verified, and the badge is never derived from a
+  request's status. Mentorship flags say self-reported, and a test refuses the words "verified",
+  "qualified", "approved", "certified" and "licensed" in those labels. Report confirmations
+  promise nothing and state that there is no automated moderation. Forums, messaging, mentorship,
+  community moderation, username changes and appeals are **not built here** and the screens say so
+  or link to the website.
+- **Push notifications are not enabled**, and `expo-notifications` is deliberately not a
+  dependency. `src/features/notifications/push.ts` is inert groundwork that asks for no
+  permission and lists what the server must provide first: a route that validates a device token
+  against a verified session (there is no push-token table, and the app must not create an
+  unvalidated write path to invent one), and a sender that builds a payload from the notification
+  **type** only. Nothing about verification, a message, a report or a private community may ever
+  appear in a push payload.
 - **Not verified**: no iOS build has ever been produced, no simulator or Maestro run has
-  happened, the second sign-in step has not been exercised end to end, and the cross-platform
-  parity matrix has not been run. `MOBILE_TESTING.md` §1 is the table — keep it true, and never
+  happened, the second sign-in step has not been exercised end to end, no evidence file has ever
+  been uploaded from a device, and the cross-platform parity matrix has not been run. `MOBILE_TESTING.md` §1 is the table — keep it true, and never
   claim an iOS build or device test passed unless it actually ran.
-- Before finishing work in `mobile/`: `cd mobile; npm run typecheck; npm test` (110 tests), then
+- Before finishing work in `mobile/`: `cd mobile; npm run typecheck; npm test` (171 tests), then
   the web gates from the root.
 
 Out of scope until later phases: employer and job features, jobs, automated or AI moderation, post media, AI features (other than the test-only document check), per-field privacy settings, username changes, organization profiles (follows are member-only), mentions.

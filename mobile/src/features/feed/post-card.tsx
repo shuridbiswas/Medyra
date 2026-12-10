@@ -1,4 +1,4 @@
-import { Link } from "expo-router";
+import { Link, useRouter } from "expo-router";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { MIN_TAP, radius, space, useTheme } from "../../theme";
@@ -33,6 +33,7 @@ export function PostCard({
   onDelete?: (post: PostCardPost) => void;
 }) {
   const theme = useTheme();
+  const router = useRouter();
   const name = [post.author.first_name, post.author.last_name].filter(Boolean).join(" ") || "Member";
   const mine = post.author.id === viewerId;
 
@@ -122,6 +123,21 @@ export function PostCard({
             onPress={() => onDelete(post)}
           />
         ) : null}
+        {/*
+          Reporting sits on every post that is not the viewer's own. `submit_report` refuses a
+          self-report anyway, so hiding it here is about not offering something nonsensical, not
+          about enforcement.
+        */}
+        {mine ? null : (
+          <Action
+            sf="flag"
+            md="flag"
+            label="Report post"
+            onPress={() =>
+              router.push({ pathname: "/report", params: { target: "post", id: post.id } })
+            }
+          />
+        )}
       </View>
     </Card>
   );

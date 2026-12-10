@@ -88,6 +88,23 @@ function Gate({ scheme }: { scheme: "light" | "dark" }) {
         <Stack.Screen name="member/[username]" options={{ title: "" }} />
         <Stack.Screen name="profile/edit" options={{ title: "Edit profile" }} />
         <Stack.Screen name="settings/index" options={{ title: "Settings" }} />
+        <Stack.Screen name="settings/privacy" options={{ title: "Privacy and safety" }} />
+        <Stack.Screen name="saved/index" options={{ title: "Saved" }} />
+        {/*
+          Reporting is a sheet, like composing: it is a short task done from somewhere else, and
+          it should dismiss back to whatever the member was looking at.
+        */}
+        <Stack.Screen
+          name="report"
+          options={{
+            presentation: "formSheet",
+            sheetAllowedDetents: [0.75, 1],
+            sheetGrabberVisible: true,
+            title: "Report",
+          }}
+        />
+        <Stack.Screen name="verification" options={{ headerShown: false }} />
+        <Stack.Screen name="communities" options={{ headerShown: false }} />
       </Stack>
     </SessionProvider>
   );

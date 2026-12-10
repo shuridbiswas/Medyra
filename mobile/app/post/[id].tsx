@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Redirect, useLocalSearchParams } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { space, useTheme } from "../../src/theme";
 import {
@@ -33,6 +33,7 @@ import { fullName } from "../../src/features/profile/api";
 /** One post with its comments. Comments read oldest first, as a conversation does. */
 export default function PostDetail() {
   const session = useSession();
+  const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [post, setPost] = useState<PostCardPost | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
@@ -135,6 +136,9 @@ export default function PostDetail() {
             if (result.ok) await load();
             else setError(result.message);
           }}
+          onReport={() =>
+            router.push({ pathname: "/report", params: { target: "comment", id: comment.id } })
+          }
         />
       ))}
 
@@ -171,10 +175,12 @@ function CommentRow({
   comment,
   viewerId,
   onDelete,
+  onReport,
 }: {
   comment: Comment;
   viewerId: string;
   onDelete: () => void;
+  onReport: () => void;
 }) {
   const theme = useTheme();
   const name = fullName(comment.author);
@@ -190,7 +196,9 @@ function CommentRow({
         </View>
         {comment.author.id === viewerId ? (
           <Button label="Delete" variant="quiet" haptic={false} onPress={onDelete} />
-        ) : null}
+        ) : (
+          <Button label="Report" variant="quiet" haptic={false} onPress={onReport} />
+        )}
       </View>
       <Text variant="body" style={{ color: theme.color.ink }}>
         {comment.body}

@@ -7,18 +7,22 @@ What is tested, what passed, and -- the part that matters -- what was **not** ru
 | Check | Ran | Result |
 |---|---|---|
 | `npm run typecheck` in `mobile/` | Yes | Clean, strict + `noUncheckedIndexedAccess` |
-| `npm test` in `mobile/` (Jest) | Yes | 110 tests, 7 suites, all pass |
+| `npm test` in `mobile/` (Jest) | Yes | 171 tests, 12 suites, all pass |
 | Web app `npm run lint` / `typecheck` / `test` / `build` | Yes | See the PR; `mobile/` is excluded from the web typecheck |
 | Expo Go on a physical iPhone | Yes, earlier in this work | The app loads, signs in and renders the feed |
 | `npx expo-doctor` | Yes | See §6 |
 | **An iOS build (EAS or Xcode)** | **No** | No Apple Developer account connected; Windows cannot build locally |
 | **The iOS Simulator** | **No** | Windows has none |
-| **Maestro end-to-end flows** | **No** | Written in `mobile/.maestro/`; need a Mac or a device |
+| **Maestro end-to-end flows** | **No** | Eleven flows written in `mobile/.maestro/`; need a Mac or a device |
 | **The second sign-in step end to end** | **No** | Needs `TWO_FACTOR_SECRET` + Resend on the target deployment and a real inbox |
 | **SecureStore surviving a force-quit** | **No** | Needs a device session that was not driven from Metro |
 | **Cross-platform parity matrix** | **No** | Procedure in [MOBILE_SUPABASE_INTEGRATION.md](MOBILE_SUPABASE_INTEGRATION.md) §8 |
 | **Dynamic Type at the largest size, VoiceOver** | **No** | Needs a device pass |
 | **Dark mode on a real screen** | **No** | Contrast is computed and tested; it has not been looked at |
+| **An evidence upload to the verification bucket** | **No** | Needs a device and a real file; the policy path is read from the migration, not exercised |
+| **Submitting a verification request** | **No** | Would put a real request in a reviewer's queue on the dev project |
+| **Joining a community, sending a report, requesting deletion** | **No** | Same reason: each creates a real row a person then handles |
+| **Push notifications** | **No** | Not built. There is no server endpoint to register a device token with, and no sender |
 
 **A passing TypeScript build does not prove the iOS application works.** The rows marked No are
 the honest limit of what this work established.
@@ -39,7 +43,7 @@ cannot run under Node (`expo-haptics`, `expo-secure-store`, `expo-font`, `expo-s
 that reaches for one fails loudly instead of quietly using a developer's key. Nothing in the
 suite touches the network.
 
-## 3. What the 110 tests cover
+## 3. What the 171 tests cover
 
 ### `src/lib/image.test.ts` -- 10 tests
 
@@ -65,12 +69,71 @@ against the copies in `mobile/` drifting. Also: the list asks for no country, ci
 (by design); the old product name stays reserved; the wizard refuses an empty step, enforces
 1-5 fields, and accepts and rejects the username shapes the DB constraint does.
 
-### `src/features/notifications/notifications.test.ts` -- 9 tests
+### `src/features/notifications/notifications.test.ts` -- 12 tests
 
-The sentence for every notification type, built on the device because the rows carry no text. An
-anonymous forum notification must never reach for a name. An unknown type gets a generic
-sentence, never a raw `snake_case` value. And where each one navigates, including that it goes
-nowhere rather than to a broken link.
+The sentence for every notification type, **cross-checked against the `notifications_type_valid`
+CHECK constraint in the migration**, so a type added in SQL cannot quietly fall through to the
+generic sentence -- **that check found `message_request` had no sentence.** The rows carry no
+text, so no sentence may contain a quotation mark; an anonymous forum notification must say
+"Someone" and never reach for a name. And where each one navigates, including returning null
+rather than guessing for messaging, the forum and mentorship, which have no screens here.
+
+### `src/features/student-verification/verification.test.ts` -- 34 tests
+
+The four things about verification that must not drift.
+
+**The status machine**, checked line by line against the web's `machine.ts`, which itself mirrors
+`private.can_transition` in SQL: the eleven statuses in order, every transition, nothing leaving
+a finished status, `APPROVED` deliberately *not* finished (it expires and can be revoked), and --
+the one that matters most -- **no status a member can reach ever transitions to `APPROVED`**.
+Approval happens only inside `approve_verification`, which no client can call.
+
+**The byte inspection**: a PDF, JPEG or PNG identified by its own header *and* trailer; a GIF
+refused however it is declared; a JPEG declared as a PDF refused outright rather than silently
+corrected; a truncated file of each type refused; a PDF carrying `/JavaScript` refused, and
+`/JSONData` not mistaken for `/JS`. A pasted reference must be https or a plain share number --
+`javascript:`, `http:` and `file:` are refused, because a reviewer will look at it.
+
+**The wording**, in both languages: all ten "Before you send anything" statements present and
+substantial, the ones that have to be there (no SIN, nothing approved automatically, a person
+checks it, other members never see your document, you can withdraw, it is not a licence), and
+`{days}` left as a placeholder in exactly one of them and in the consent text -- **the retention
+period is read from `verification_policy`, never hardcoded.** Also: nothing anywhere claims a
+licence, a right to practise, AI, or instant approval, and the intro says verification is
+optional.
+
+**The school-email step** is unavailable from the app whether or not the institution has a
+confirmed domain, because the challenge needs `VERIFICATION_SECRET`; the test pins that, and
+that the help text still says email ownership never verifies enrolment by itself.
+
+### `src/features/network/network.test.ts` -- 7 tests
+
+The directory groups against the web's `options.ts` and against the real member types, with no
+type in two groups -- a wrong value returns an empty list rather than failing, which is the kind
+of bug nobody notices. And the mentorship filter labels may not contain "verified", "qualified",
+"approved", "certified" or "licensed": both flags are ticked by the member themselves.
+
+### `src/features/communities/communities.test.ts` -- 6 tests
+
+The kinds against `communities_kind_valid` in the migration and against the web's list. Then the
+visibility wording, which is a promise: the private hint must say posts, the member list and
+moderator approval, *and* that the name, description and rules are listed -- nobody should think
+a private community is hidden.
+
+### `src/features/safety/safety.test.ts` -- 8 tests
+
+Report reasons against the web's list and against `reports_reason_valid`, including the four this
+product specifically needs (patient privacy, someone at risk, medical misinformation,
+impersonation). Target types against the `p_target_type` branches in `submit_report`, and limited
+to the three the app can actually show. Notice kinds against `member_notices_kind_valid`. A value
+this app invents is refused at insert time, and a refused report at the moment somebody is being
+harassed is the worst possible failure.
+
+### `src/features/saved/saved.test.ts` -- 4 tests
+
+Saving is private, and the guarantee lives in the grants: every `saved_items` policy constrains
+`user_id` to the caller, there is **no update grant** (so a save cannot be moved to another
+member or item), and the app writes only an item type the CHECK constraint allows.
 
 ### `src/theme/theme.test.ts` -- 49 tests
 
@@ -109,8 +172,9 @@ rather than `NaN`, and a phone whose clock is behind the server not showing a ne
 
 ## 5. The Maestro flows
 
-Five flows in `mobile/.maestro/`, written against the accessibility labels the screens really
-use. **None has been run.**
+Eleven flows in `mobile/.maestro/`, written against the accessibility labels the screens really
+use. Every one parses as YAML. **None has been run**, so none of the screenshots they would write
+to `.maestro/artifacts/` exists.
 
 | Flow | Covers |
 |---|---|
@@ -119,13 +183,25 @@ use. **None has been run.**
 | `03-post-and-delete.yaml` | Write a post, see it, confirm the delete, see it go |
 | `04-profile-edit.yaml` | Change a headline, see it on the profile, put it back |
 | `05-signed-out-gates.yaml` | A cleared launch shows welcome and nothing behind it |
+| `06-verification.yaml` | The verification entry, "Not Verified", and starting a request |
+| `07-network-and-saved.yaml` | Directory filters, the self-reported warning, both request directions, saving |
+| `08-communities.yaml` | Discovery, the kind filter, the honest moderation lines |
+| `09-report-and-block.yaml` | Report reachable from a post, the full reasons list, profile safety actions |
+| `10-account-deletion.yaml` | Deletion is findable in the app and describes the real 30-day process |
+| `11-notifications.yaml` | The inbox, unread filtering, the line saying push is not set up |
+
+**Four of them stop before the last tap on purpose.** `06` does not submit a verification
+request, `08` does not join, `09` does not send a report or confirm a block, and `10` does not
+request deletion. Each of those creates a real row on a shared development project that a person
+then has to deal with -- and in `10`'s case, cancelling needs staff. Everything up to that point
+is what breaks quietly.
 
 They need a Mac or a connected device, a development build or Expo Go, and **synthetic**
 accounts: `npm run seed:dev` from the repository root, passwords in the git-ignored
 `scripts/.seed-output/accounts.json`, credentials in the git-ignored `mobile/.maestro/.env`.
 Never a real member's account, and never the production project.
 
-`mobile/.maestro/README.md` has the commands.
+`mobile/.maestro/README.md` has the commands and the full table of what each flow skips.
 
 ## 6. Diagnostics
 

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { Redirect, Stack, useLocalSearchParams } from "expo-router";
-import { StyleSheet, View } from "react-native";
+import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Alert, StyleSheet, View } from "react-native";
 import { space } from "../../src/theme";
 import { Button, EmptyState, ErrorNotice, Loading, Screen, Text } from "../../src/components/ui";
 import { useSession } from "../../src/lib/session";
+import { isMuted, setMuted as saveMuted } from "../../src/features/safety/api";
 import { ProfileView } from "../../src/features/profile/profile-view";
 import { fetchProfileByUsername, fullName, type FullProfile } from "../../src/features/profile/api";
 import { PostCard, type PostCardPost } from "../../src/features/feed/post-card";
@@ -28,11 +29,13 @@ import {
 export default function MemberProfile() {
   const session = useSession();
   const { username } = useLocalSearchParams<{ username: string }>();
+  const router = useRouter();
   const [data, setData] = useState<FullProfile | null>(null);
   const [posts, setPosts] = useState<PostCardPost[]>([]);
   const [connection, setConnection] = useState<ConnectionState>({ kind: "none" });
   const [following, setFollowingState] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [muted, setMuted] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   const viewerId = session.state === "member" ? session.user.id : null;
@@ -43,14 +46,16 @@ export default function MemberProfile() {
     const profile = await fetchProfileByUsername(username, viewerId);
     setData(profile);
     if (profile && !profile.isSelf) {
-      const [state, follows, authored] = await Promise.all([
+      const [state, follows, authored, mute] = await Promise.all([
         connectionWith(viewerId, profile.profile.id),
         isFollowing(viewerId, profile.profile.id),
         fetchPostsByAuthor(profile.profile.id, viewerId),
+        isMuted(viewerId, profile.profile.id),
       ]);
       setConnection(state);
       setFollowingState(follows);
       setPosts(authored);
+      setMuted(mute);
     } else if (profile) {
       setPosts(await fetchPostsByAuthor(profile.profile.id, viewerId));
     }
@@ -145,20 +150,67 @@ export default function MemberProfile() {
           }
         />
 
+        {/*
+          Safety actions, in the order of how much they do: report (asks a person to look), mute
+          (hides them from you), block (cuts the connection both ways). None of the three is ever
+          announced to the other member.
+        */}
         {data.isSelf ? null : (
-          <Button
-            label="Block this member"
-            variant="danger"
-            onPress={async () => {
-              const result = await blockMember(me, them);
-              if (result.ok) {
+          <>
+            <Button
+              label="Report this profile"
+              variant="secondary"
+              onPress={() =>
+                router.push({ pathname: "/report", params: { target: "profile", id: them } })
+              }
+            />
+            <Button
+              label={muted ? "Unmute this member" : "Mute this member"}
+              variant="secondary"
+              onPress={async () => {
+                const next = !muted;
+                const result = await saveMuted(me, them, next);
+                if (!result.ok) {
+                  setNotice(result.message);
+                  return;
+                }
+                setMuted(next);
                 setNotice(
-                  "Blocked. They can no longer see your posts or contact you, and existing connections and follows between you are removed.",
+                  next
+                    ? "Muted. You no longer see their content. They are not told, and nothing else changes."
+                    : "Unmuted.",
                 );
-                await load();
-              } else setNotice(result.message);
-            }}
-          />
+              }}
+            />
+            <Button
+              label="Block this member"
+              variant="danger"
+              onPress={() =>
+                Alert.alert(
+                  "Block this member?",
+                  "They can no longer see your posts or contact you, and you no longer see theirs. Existing connections and follows between you are removed. They are not told.",
+                  [
+                    { text: "Cancel", style: "cancel" },
+                    {
+                      text: "Block",
+                      style: "destructive",
+                      onPress: () => {
+                        void (async () => {
+                          const result = await blockMember(me, them);
+                          if (result.ok) {
+                            setNotice(
+                              "Blocked. They can no longer see your posts or contact you, and existing connections and follows between you are removed.",
+                            );
+                            await load();
+                          } else setNotice(result.message);
+                        })();
+                      },
+                    },
+                  ],
+                )
+              }
+            />
+          </>
         )}
 
         <Text variant="heading" tone="heading">

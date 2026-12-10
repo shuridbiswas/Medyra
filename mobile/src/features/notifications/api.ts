@@ -51,6 +51,23 @@ export async function unreadCount(viewerId: string): Promise<number> {
   return count ?? 0;
 }
 
+/**
+ * Marks one notification read.
+ *
+ * `read_at` is the only updatable column (the column grant says so), and the `recipient_id`
+ * filter means a wrong id updates nothing rather than someone else's row -- row level security
+ * would refuse it anyway, which is the second layer.
+ */
+export async function markRead(id: string, viewerId: string): Promise<void> {
+  if (!supabase) return;
+  await supabase
+    .from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("recipient_id", viewerId)
+    .is("read_at", null);
+}
+
 /** Marks everything read. The `recipient_id` filter is required: there is no "update all" here. */
 export async function markAllRead(viewerId: string): Promise<void> {
   if (!supabase) return;
@@ -97,12 +114,25 @@ export function describe(row: NotificationRow): string {
       return "Someone replied on a question you follow.";
     case "forum_answer_accepted":
       return "Your answer was accepted.";
+    case "message_request":
+      // The row carries no message text, and neither does this -- a message request appears in
+      // the inbox on the website, where the member can read it and accept or decline.
+      return `${who} sent you a message request.`;
     default:
       return "You have a new notification.";
   }
 }
 
-/** Where tapping a notification goes, or null when the app has no screen for it yet. */
+/**
+ * Where tapping a notification goes, or null when the app has no screen for it.
+ *
+ * Returning null is the honest answer for messaging and the forum, which are not built here: the
+ * row still shows with its sentence, and the screen offers the website instead of a dead tap.
+ *
+ * A community notification carries the community's id, not its slug, and the screen takes a slug.
+ * `communityTarget` resolves it with one keyed read; this function stays synchronous and says
+ * null, so nothing navigates on a guess.
+ */
 export function targetOf(row: NotificationRow): string | null {
   if (row.entity_type === "post" && row.entity_id) return `/post/${row.entity_id}`;
   if (row.type === "connection_request") return "/network";
@@ -110,4 +140,32 @@ export function targetOf(row: NotificationRow): string | null {
     return `/member/${row.actor.username}`;
   }
   return null;
+}
+
+/**
+ * The slug for a community notification, so it can be opened.
+ *
+ * Any member can read a `communities` row, including a private one's, so this needs no special
+ * case: if the community has since been closed (`archived_at`), nothing comes back and the
+ * caller does not navigate.
+ */
+export async function communityTarget(row: NotificationRow): Promise<string | null> {
+  if (!supabase || row.entity_type !== "community" || !row.entity_id) return null;
+  const { data } = await supabase
+    .from("communities")
+    .select("slug")
+    .eq("id", row.entity_id)
+    .is("archived_at", null)
+    .maybeSingle();
+  const slug = (data as { slug: string } | null)?.slug;
+  return slug ? `/communities/${slug}` : null;
+}
+
+/** Whether this type has a screen in the app at all, for the "on the website" line. */
+export function livesOnWebsite(row: NotificationRow): boolean {
+  if (row.type === "message_request") return true;
+  if (row.type.startsWith("forum_")) return true;
+  if (row.type === "mentorship_event") return true;
+  if (row.type === "mention") return true;
+  return false;
 }

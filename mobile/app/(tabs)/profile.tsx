@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { space } from "../../src/theme";
-import { Button, EmptyState, Loading, Screen, Text } from "../../src/components/ui";
+import { Button, EmptyState, Loading, Panel, Screen, Text } from "../../src/components/ui";
 import { useSession } from "../../src/lib/session";
 import { ProfileView } from "../../src/features/profile/profile-view";
 import { fetchOwnProfile, type FullProfile } from "../../src/features/profile/api";
@@ -63,6 +63,12 @@ export default function MyProfile() {
               style={styles.grow}
             />
             <Button
+              label="Saved"
+              variant="quiet"
+              haptic={false}
+              onPress={() => router.push("/saved")}
+            />
+            <Button
               label="Settings"
               variant="quiet"
               haptic={false}
@@ -71,6 +77,29 @@ export default function MyProfile() {
           </View>
         }
       />
+
+      {/*
+        The nudge to verify, shown only when there is no credential to show. It is phrased as an
+        option, never as something the member is missing out on, and it says what the badge means
+        so nobody reads it as a mark of trustworthiness.
+      */}
+      {data.badge && data.badge.credentials.length > 0 ? null : (
+        <Panel>
+          <Text variant="label" tone="heading">
+            Verify your student status
+          </Text>
+          <Text variant="tiny" tone="muted">
+            Optional, for current students at a Quebec university, CEGEP or college. A reviewer
+            checks your evidence. It confirms student status only -- not a licence, a right to
+            practise, or anything you post -- and Medyra works the same without it.
+          </Text>
+          <Button
+            label="Learn about verification"
+            variant="secondary"
+            onPress={() => router.push("/verification")}
+          />
+        </Panel>
+      )}
 
       <Text variant="heading" tone="heading">
         Your posts

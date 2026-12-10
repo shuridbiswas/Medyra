@@ -65,6 +65,36 @@ type RawPost = {
 
 export type FeedPage = { posts: FeedPost[]; nextCursor: string | null };
 
+/**
+ * Posts by id, shaped exactly like a page of the feed.
+ *
+ * Used by the saved list, which has ids from `saved_items` and no foreign key to follow. It goes
+ * through the same select and the same row level security as the feed, so a post the viewer can
+ * no longer see (deleted, or in a community they left) simply does not come back -- the caller
+ * counts the difference rather than rendering a blank.
+ *
+ * The order of `ids` is not preserved; the caller re-sorts.
+ */
+export async function fetchPostsByIds(ids: string[], viewerId: string): Promise<FeedPost[]> {
+  if (!supabase || ids.length === 0) return [];
+  const { data, error } = await supabase.from("posts").select(POST_SELECT).in("id", ids);
+  if (error || !data) return [];
+
+  const rows = (data as unknown as RawPost[]).filter((r) => r.author !== null);
+  const liked = await likedPostIds(rows.map((r) => r.id), viewerId);
+  return rows.map((r) => ({
+    id: r.id,
+    category: r.category,
+    body: r.body,
+    created_at: r.created_at,
+    edited_at: r.edited_at,
+    author: r.author as FeedAuthor,
+    likeCount: r.likes[0]?.count ?? 0,
+    commentCount: r.comments[0]?.count ?? 0,
+    likedByViewer: liked.has(r.id),
+  }));
+}
+
 /** `"<created_at>|<id>"`, the same opaque cursor the web uses. */
 export const cursorOf = (post: FeedPost): string => `${post.created_at}|${post.id}`;
 

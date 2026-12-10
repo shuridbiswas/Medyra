@@ -1,0 +1,33 @@
+# Finding account deletion inside the app, without requesting it.
+#
+# Apple requires an app that creates accounts to let people start deleting theirs from inside the
+# app rather than only on a website, so this flow exists to keep that path present and findable.
+# It stops at the confirmation: a deletion request is real, and cancelling one needs staff.
+appId: ca.medyra.app
+env:
+  EMAIL: ${MAESTRO_EMAIL}
+  PASSWORD: ${MAESTRO_PASSWORD}
+---
+- runFlow: 01-sign-in.yaml
+
+- tapOn: "You"
+- tapOn: "Settings"
+- assertVisible: "Privacy"
+- tapOn: "Privacy and safety"
+
+- assertVisible: "Privacy and safety"
+- assertVisible: "Reports you have sent"
+- assertVisible: "Your data"
+- assertVisible: "Delete your account"
+
+# The wording must describe the real process, not imply instant erasure.
+- assertVisible:
+    text: ".*30 days.*"
+- assertVisible:
+    text: ".*administrator.*"
+# No claim of automated moderation anywhere on this screen.
+- assertVisible:
+    text: ".*no automated or AI moderation.*"
+- assertVisible: "Contact Medyra"
+
+- takeScreenshot: artifacts/privacy-and-safety
