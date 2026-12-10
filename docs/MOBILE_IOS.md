@@ -23,9 +23,12 @@ submission are macOS-only; Expo's own CLI says so when it scaffolds a project. N
 `mobile/` has been compiled, run on a device or run in a simulator. It typechecks, and that is
 the whole of what has been verified.
 
-## 2. Release blocker: the second sign-in step does not exist for a native client
+## 2. Release blocker: the second sign-in step did not exist for a native client
 
-This is the important part of this document.
+This is the important part of this document. **Remedy 1 below has since been built** (migration
+`20261209000001`, and see the "What changed" note at the end of this section). The gap described
+here is closed at the database, but this app still cannot *pass* the step, so it stays
+development-only -- for a different reason than before.
 
 Medyra's second sign-in step (the emailed code) is implemented **entirely in the Next.js
 layer**: two HMAC-signed HttpOnly cookies, `medyra-2fa-c` and `medyra-2fa`, checked by
@@ -58,8 +61,31 @@ Three ways out, in the order they should be considered:
    building and versioning a real API surface — today there are four route handlers, none of
    them for app traffic — and reads would still need a Supabase session.
 
-Until one of these lands, `mobile/` points at the development Supabase project only, and
-`mobile/src/lib/env.ts` refuses to start against anything that looks like production.
+### What changed
+
+Remedy 1 was built in migration `20261209000001_member_step_up.sql`:
+
+- `markVerified()` in `src/lib/auth/two-factor.ts` -- the one function every confirmation path
+  goes through, the emailed code, the authenticator app and the trusted-device shortcut -- now
+  also calls `record_member_stepup` with the server-only `VERIFICATION_WRITER_KEY`, which stores
+  "this session passed the step" against the Supabase `session_id`.
+- `private.is_member()`, which about 88 policies already route through, requires that record; so
+  do the three feed read policies, which spell the onboarding check out instead of calling it.
+- The requirement is a switch, **off by default**, at `/admin/security`. It can only be turned on
+  from a session that already holds a record, so it cannot be switched on while the server is
+  failing to record the step, and an administrator can always switch it off again. Recovery if
+  anyone is ever locked out is one SQL statement, in the migration's header comment.
+
+What that means for this app: with the switch on, a native client that signs in to Supabase
+directly is **refused**, rather than silently treated as a fully authorized member. The product is
+safe. The app is not finished -- it has no way to pass the second step, so with the switch on it
+can sign in and then do nothing. A native second-step flow (step 1 of the parity plan below) is
+what it needs next, and that is why `mobile/src/lib/env.ts` still pins it to the development
+project.
+
+Note also that a member who was already signed in when the switch is turned on has no record, and
+will have to sign in again. That is expected for a change of this kind, and the acknowledgement on
+the switch says so.
 
 ## 3. What a native client may and may not touch
 
