@@ -34,6 +34,24 @@ export function projectRefOf(url: string): string | null {
   }
 }
 
+/**
+ * Where the app may send a sign-in code.
+ *
+ * https anywhere; plain http only on this machine or a private network, because testing on a real
+ * phone means reaching the dev server at something like http://192.168.1.20:3000 and there is no
+ * certificate for that. A code crossing a home or office LAN in development is a different risk
+ * from one crossing the internet, and this build is pinned to the development project anyway.
+ * Anything else -- a public host over http -- is refused.
+ */
+export function isAllowedWebUrl(url: string): boolean {
+  if (/^https:\/\/[^\s]+$/.test(url)) return true;
+  const local = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
+  // RFC 1918 and link-local: 10/8, 172.16/12, 192.168/16, 169.254/16.
+  const privateIp =
+    /^http:\/\/(10(\.\d{1,3}){3}|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2}|192\.168(\.\d{1,3}){2}|169\.254(\.\d{1,3}){2})(:\d+)?$/;
+  return local.test(url) || privateIp.test(url);
+}
+
 export function readConfig(env: Record<string, string | undefined> = process.env): ConfigResult {
   const supabaseUrl = env.EXPO_PUBLIC_SUPABASE_URL;
   const supabaseKey = env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -61,8 +79,8 @@ export function readConfig(env: Record<string, string | undefined> = process.env
   if (!webUrl) {
     return { ok: false, reason: "Set EXPO_PUBLIC_WEB_URL to the Medyra web app's address. The second sign-in step goes through it, and without it this app cannot complete a sign-in." };
   }
-  if (!/^https:\/\//.test(webUrl) && !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(webUrl)) {
-    return { ok: false, reason: "EXPO_PUBLIC_WEB_URL must be https, or http on localhost for development. A sign-in code must never travel over plain http." };
+  if (!isAllowedWebUrl(webUrl)) {
+    return { ok: false, reason: "EXPO_PUBLIC_WEB_URL must be https, or http on your own machine or local network for development. A sign-in code must never travel over the open internet in plain text." };
   }
   return { ok: true, config: { supabaseUrl, supabaseKey, projectRef: ref, webUrl } };
 }

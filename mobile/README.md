@@ -18,26 +18,69 @@ category filters and pagination, liking a post, and sign out.
 Everything else: posting, comments, profiles, network, messaging, communities, forums,
 mentorship, verification, notifications. The parity plan is §4 of the document above.
 
-## Running it
+## Testing it on a real iPhone, from Windows
 
-```bash
-npm install
-cp .env.example .env.local     # then fill in the dev project values
-npx expo start                 # press i for iOS, or scan the QR code with Expo Go
+This is the whole setup, and it needs no Mac. Expo Go runs the app on a physical iPhone; the
+JavaScript is served from this machine.
+
+**1. Install Expo Go** on the iPhone, from the App Store.
+
+**2. Fill in `mobile/.env.local`** (copy `.env.example`). Three values come from the *development*
+Supabase project. The fourth is this machine's address on your network, because the phone cannot
+reach `localhost`:
+
+```
+EXPO_PUBLIC_WEB_URL=http://192.168.1.20:3000
 ```
 
-Expo Go on a physical iPhone works from any machine, Windows included, and is enough to see
-the screens and exercise the logic.
+Find the address with `ipconfig` (the IPv4 address of your Wi-Fi adapter). Plain `http` is
+accepted on a private network and on localhost; anywhere else it must be `https`.
 
-A shippable iOS build is a different matter and **cannot be produced on Windows** — Xcode, the
-simulator, signing and submission are macOS-only. Either use a Mac, or build in the cloud:
+**3. Start the web app** from the repository root, and leave it running — the second sign-in step
+goes through it:
 
 ```bash
-npx eas build --platform ios
+npm run dev
 ```
 
-That additionally needs an Expo account, an Apple Developer Program membership, and signing
-credentials. None of those are set up.
+If the phone cannot reach it, start it as `npm run dev -- -H 0.0.0.0` and allow Node through the
+Windows firewall for private networks.
+
+**4. Start the app** from `mobile/`, and scan the QR code with the iPhone camera:
+
+```bash
+npx expo start
+```
+
+On a corporate or guest network that blocks devices from talking to each other, use
+`npx expo start --tunnel` instead (`@expo/ngrok` is already a dev dependency). That exposes the
+dev server through a public URL, so prefer the local network where it works.
+
+### Exercising the second sign-in step
+
+It only appears when the database requires it, and the web app must be able to send email:
+
+- `TWO_FACTOR_SECRET`, `RESEND_API_KEY` and `EMAIL_FROM` set in the root `.env.local`, or the step
+  is reported as not set up.
+- `VERIFICATION_WRITER_KEY` set, or the server cannot record the step at all.
+- The switch turned on at `/admin/security` ("Second step for every client"). It is off by
+  default, and the database refuses to turn it on from a session that has not itself passed the
+  step, so sign in to the website first and confirm a code there.
+
+Then sign in on the phone: it should ask for a 6-digit code, and only reach the feed once the code
+is accepted.
+
+## A real build, for the App Store or TestFlight
+
+**Cannot be produced on Windows** — Xcode, the simulator, signing and submission are macOS-only.
+Either use a Mac, or build on Expo's hosted macOS machines:
+
+```bash
+npx eas-cli@latest build --platform ios
+```
+
+That additionally needs an Expo account, an Apple Developer Program membership (currently 99 USD a
+year), and signing credentials. None of those are set up, and no `eas.json` exists yet.
 
 ## Layout
 
