@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
-import { getReviewerSecurity, requireAdmin } from "@/lib/auth/session";
+import { getMemberSecurity, getReviewerSecurity, requireAdmin } from "@/lib/auth/session";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { signInApps } from "@/lib/auth/sign-in-app";
 import { AdminNav } from "@/features/admin/components/admin-nav";
 import { AuthenticatorPanel } from "@/features/security/components/authenticator-panel";
+import { MemberStepUpPanel } from "@/features/security/components/member-step-up-panel";
 import { listAuthenticatorApps, sessionPassedAuthenticator } from "@/features/security/authenticator";
 
 export const metadata: Metadata = { title: "Sign-in security", robots: { index: false, follow: false } };
@@ -18,6 +19,8 @@ const DONE: Record<string, string> = {
   removed: "Authenticator app removed.",
   required: "The app is now required for student verification.",
   not_required: "The app is no longer required for student verification.",
+  members_required: "The database now requires the second sign-in step from every client.",
+  members_not_required: "The database no longer requires the second sign-in step.",
 };
 
 export default function AdminSecurityPage({ searchParams }: Props) {
@@ -33,7 +36,11 @@ async function Content({ searchParams }: Props) {
   const params = await searchParams;
   const done = DONE[first(params.done) ?? ""];
   const next = first(params.next);
-  const [apps, security] = await Promise.all([listAuthenticatorApps(), getReviewerSecurity()]);
+  const [apps, security, members] = await Promise.all([
+    listAuthenticatorApps(),
+    getReviewerSecurity(),
+    getMemberSecurity(),
+  ]);
   const confirmed = security.available ? security.confirmed : await sessionPassedAuthenticator();
 
   return (
@@ -48,13 +55,18 @@ async function Content({ searchParams }: Props) {
         </div>
         <AdminNav current="security" />
         {done ? <p role="status" className="rounded-xl border border-border bg-maroon-50 p-3 text-sm">{done}</p> : null}
-        <div className="max-w-xl">
+        <div className="max-w-xl space-y-5">
           <AuthenticatorPanel
             screen="admin"
             apps={apps}
             security={{ ...security, confirmed }}
             signInWithApp={signInApps(user).length > 0}
             next={next ? safeNextPath(next, "/admin/security") : undefined}
+          />
+          <MemberStepUpPanel
+            available={members.available}
+            required={members.required}
+            confirmed={members.available ? members.confirmed : confirmed}
           />
         </div>
       </main>
