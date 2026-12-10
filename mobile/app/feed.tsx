@@ -58,6 +58,7 @@ export default function Feed() {
   const loading = loadedFor !== (category ?? ALL);
 
   if (session.state === "signed-out") return <Redirect href="/sign-in" />;
+  if (session.state === "step-up-required") return <Redirect href="/step-up" />;
   if (session.state === "onboarding-pending") return <Redirect href="/onboarding" />;
   if (session.state === "loading" || !viewerId) {
     return (

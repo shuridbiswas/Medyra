@@ -24,6 +24,7 @@ export default function RootLayout() {
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="sign-in" options={{ title: "Sign in" }} />
           <Stack.Screen name="sign-up" options={{ title: "Join Medyra" }} />
+          <Stack.Screen name="step-up" options={{ title: "One more step", headerBackVisible: false }} />
           <Stack.Screen name="onboarding" options={{ title: "Finish setting up" }} />
           <Stack.Screen name="feed" options={{ title: `Medyra${projectRef ? " · dev" : ""}` }} />
         </Stack>

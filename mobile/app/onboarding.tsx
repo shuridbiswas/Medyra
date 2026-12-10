@@ -12,6 +12,7 @@ import { color, radius, space, text } from "../src/theme";
 export default function Onboarding() {
   const session = useSession();
   if (session.state === "signed-out") return <Redirect href="/sign-in" />;
+  if (session.state === "step-up-required") return <Redirect href="/step-up" />;
   if (session.state === "member") return <Redirect href="/feed" />;
 
   return (

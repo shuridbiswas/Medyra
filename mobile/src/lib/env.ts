@@ -1,9 +1,10 @@
 /**
  * Configuration, and the guard that keeps this build away from production.
  *
- * `docs/MOBILE_IOS.md` §2: the second sign-in step is enforced only in the Next.js layer, so a
- * native client that signs into Supabase directly skips it. Until that is fixed in the web app,
- * this app must not be pointed at a production project. The guard is deliberately an allowlist
+ * `docs/MOBILE_IOS.md` §2: the second sign-in step is now recorded in the database, and this app
+ * can pass it through the web app's step-up endpoints -- which is what `webUrl` is for. The
+ * allowlist stays until the flow has been exercised against a real device and project, because
+ * nothing here has been run on iOS yet. The guard is deliberately an allowlist
  * of one project ref, mirroring `SEED_ALLOWED_PROJECT_REF` in `scripts/seed/`: an allowlist
  * fails closed when someone forgets to set it, whereas a denylist of production refs fails open.
  *
@@ -14,6 +15,8 @@ export type Config = {
   supabaseUrl: string;
   supabaseKey: string;
   projectRef: string;
+  /** Where the Next.js app is served. The second sign-in step goes through its endpoints. */
+  webUrl: string;
 };
 
 export type ConfigResult =
@@ -35,6 +38,7 @@ export function readConfig(env: Record<string, string | undefined> = process.env
   const supabaseUrl = env.EXPO_PUBLIC_SUPABASE_URL;
   const supabaseKey = env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const allowed = env.EXPO_PUBLIC_ALLOWED_PROJECT_REF;
+  const webUrl = env.EXPO_PUBLIC_WEB_URL?.replace(/\/+$/, "");
 
   if (!supabaseUrl || !supabaseKey) {
     return { ok: false, reason: "Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY in mobile/.env.local (see .env.example)." };
@@ -52,5 +56,13 @@ export function readConfig(env: Record<string, string | undefined> = process.env
   if (supabaseKey.startsWith("sb_secret") || supabaseKey.includes("service_role")) {
     return { ok: false, reason: "That looks like a secret or service_role key. Only the publishable key may ever be in a mobile build. Refusing to start." };
   }
-  return { ok: true, config: { supabaseUrl, supabaseKey, projectRef: ref } };
+  // Required, not optional: without it this app cannot pass the second sign-in step, and would
+  // sign members in only to leave them unable to do anything once the step is required.
+  if (!webUrl) {
+    return { ok: false, reason: "Set EXPO_PUBLIC_WEB_URL to the Medyra web app's address. The second sign-in step goes through it, and without it this app cannot complete a sign-in." };
+  }
+  if (!/^https:\/\//.test(webUrl) && !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(webUrl)) {
+    return { ok: false, reason: "EXPO_PUBLIC_WEB_URL must be https, or http on localhost for development. A sign-in code must never travel over plain http." };
+  }
+  return { ok: true, config: { supabaseUrl, supabaseKey, projectRef: ref, webUrl } };
 }

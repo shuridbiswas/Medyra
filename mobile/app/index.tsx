@@ -4,7 +4,8 @@ import { useSession } from "../src/lib/session";
 import { color } from "../src/theme";
 
 /**
- * The entry gate, matching the web's routing: a signed-in, onboarded member lands on the feed;
+ * The entry gate, matching the web's routing: a signed-in, onboarded member who has passed the
+ * second step lands on the feed; a session that still owes the step goes to the code screen;
  * someone mid-onboarding is sent to finish it; everyone else signs in.
  */
 export default function Index() {
@@ -18,6 +19,7 @@ export default function Index() {
     );
   }
   if (session.state === "signed-out") return <Redirect href="/sign-in" />;
+  if (session.state === "step-up-required") return <Redirect href="/step-up" />;
   if (session.state === "onboarding-pending") return <Redirect href="/onboarding" />;
   return <Redirect href="/feed" />;
 }

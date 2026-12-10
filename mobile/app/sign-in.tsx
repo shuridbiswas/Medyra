@@ -23,6 +23,7 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
 
   if (session.state === "member") return <Redirect href="/feed" />;
+  if (session.state === "step-up-required") return <Redirect href="/step-up" />;
   if (session.state === "onboarding-pending") return <Redirect href="/onboarding" />;
 
   async function submit() {
@@ -51,9 +52,9 @@ export default function SignIn() {
         <View style={styles.notice}>
           <Text style={styles.noticeHeading}>Development build</Text>
           <Text style={styles.noticeText}>
-            This app does not yet perform Medyra's second sign-in step. The website asks for an
-            emailed code; this build cannot, so it is restricted to the development project and
-            must not be released. See docs/MOBILE_IOS.md.
+            This app can now finish the second sign-in step: after your password it asks for a
+            code sent to your email, the same step the website asks for. It is still restricted to
+            the development project, because none of it has been run on a real iPhone yet.
           </Text>
         </View>
 

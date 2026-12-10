@@ -27,6 +27,7 @@ export default function SignUp() {
   const [busy, setBusy] = useState(false);
 
   if (session.state === "member") return <Redirect href="/feed" />;
+  if (session.state === "step-up-required") return <Redirect href="/step-up" />;
   if (session.state === "onboarding-pending") return <Redirect href="/onboarding" />;
 
   async function submit() {

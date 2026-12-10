@@ -87,3 +87,12 @@ export const supabase = result.ok
 
 export const configError = result.ok ? null : result.reason;
 export const projectRef = result.ok ? result.config.projectRef : null;
+/** The web app, which is the only place that may hold a sign-in code or the writer key. */
+export const webUrl = result.ok ? result.config.webUrl : null;
+
+/** The caller's own access token, for the web app's step-up endpoints. */
+export async function accessToken(): Promise<string | null> {
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
+}

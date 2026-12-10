@@ -77,11 +77,31 @@ Remedy 1 was built in migration `20261209000001_member_step_up.sql`:
   anyone is ever locked out is one SQL statement, in the migration's header comment.
 
 What that means for this app: with the switch on, a native client that signs in to Supabase
-directly is **refused**, rather than silently treated as a fully authorized member. The product is
-safe. The app is not finished -- it has no way to pass the second step, so with the switch on it
-can sign in and then do nothing. A native second-step flow (step 1 of the parity plan below) is
-what it needs next, and that is why `mobile/src/lib/env.ts` still pins it to the development
-project.
+directly is **refused**, rather than silently treated as a fully authorized member.
+
+### Passing the step from the app
+
+Built in migration `20261209000002`, so the app no longer merely fails closed -- it can finish a
+sign-in:
+
+- The website keeps its challenge in a signed HttpOnly cookie holding a keyed digest of the code.
+  That cannot be handed to a native client: six digits behind a digest the holder can test offline
+  is a million guesses. So a challenge for a non-browser client is kept in the database instead
+  (`private.member_step_up_challenges`), as a keyed digest the client never sees.
+- Two route handlers, `POST /api/auth/step-up/start` and `/verify`, authorised only by the
+  caller's own Supabase access token, which Supabase validates. The member id and session id come
+  from that token and never from the request body, so nobody can start a step-up on someone
+  else's session. The code goes to the member's own verified address and is never in a response.
+- The limits are the website's own -- one code a minute, five an hour, five wrong guesses in
+  fifteen minutes -- enforced in the database against the same `two_factor_events` rows, so the
+  two paths share one budget per member and the native path cannot end up looser.
+- `member_step_up_needed()` lets the app ask whether this session still owes the step, and it
+  answers only about the session asking. On success the database holds the same record the website
+  writes, so afterwards the two are indistinguishable.
+
+The app is still development-only (`mobile/src/lib/env.ts` still pins it): none of this has run on
+an iPhone, and `EXPO_PUBLIC_WEB_URL` must point at the web app for the step to work at all -- the
+app refuses to start without it, rather than signing someone in and stranding them.
 
 Note also that a member who was already signed in when the switch is turned on has no record, and
 will have to sign in again. That is expected for a change of this kind, and the acknowledgement on
@@ -113,7 +133,7 @@ Ordered so that each step is useful on its own. Nothing here is a commitment to 
 
 | Step | Scope | State |
 |---|---|---|
-| 1 | Sign in, sign up, session that survives a restart, onboarding gate, sign out | **in `mobile/`** |
+| 1 | Sign in, sign up, the second step by email, session that survives a restart, onboarding gate, sign out | **in `mobile/`** |
 | 2 | Home feed: read, categories, like, open a post | **in `mobile/` (read + like)** |
 | 3 | Composer, edit, delete; comments | not started |
 | 4 | Profiles: own and others', the verification chip | not started |
@@ -174,6 +194,10 @@ Not verified, and not possible here:
 - `expo-secure-store` has never run. The chunked keychain adapter in `src/lib/supabase.ts` is
   the part most likely to be wrong, because the web target uses the AsyncStorage path instead.
   Test it on a device before trusting session persistence.
+- The second-step flow has never been run end to end against a live project. Its database half is
+  covered by `supabase/tests/native-step-up.test.ts` and its server half by
+  `src/features/security/native-step-up.test.ts`, but no real email has been sent to a real
+  device, and the screen itself has only been typechecked.
 - Keyboard behaviour, safe-area insets, the iOS back gesture, and `AppState` token refresh.
 - No tests. The web app has 1726; this has none.
 - No app icon, splash screen or bundle identifier beyond the scaffold's defaults

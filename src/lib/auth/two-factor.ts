@@ -80,6 +80,16 @@ export function codeDigest(userId: string, sessionId: string, code: string): str
 export const codesMatch = (expectedDigest: string, userId: string, sessionId: string, code: string) =>
   safeEqual(expectedDigest, codeDigest(userId, sessionId, code));
 
+/**
+ * The same keyed digest in hex, for a challenge kept in the database rather than in a cookie (a
+ * client that is not a browser has no cookie jar; see migration 20261209000002). The label differs
+ * from `codeDigest`'s on purpose: a cookie digest and a database digest are then never the same
+ * value, so one can never be presented in place of the other.
+ */
+export function codeDigestHex(userId: string, sessionId: string, code: string): string {
+  return createHmac("sha256", secret()).update(`db-code:${userId}:${sessionId}:${code}`).digest("hex");
+}
+
 const cookieOptions = (maxAgeSeconds: number) => ({
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
