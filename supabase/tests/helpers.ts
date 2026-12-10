@@ -126,6 +126,8 @@ export async function createHarness() {
       delete from public.two_factor_events;
       delete from public.trusted_device_resets;
       delete from private.reviewer_stepups;
+      delete from private.member_stepups;
+      update private.member_security set mfa_required = false where id;
       delete from public.consent_records;
       delete from public.data_requests;
       delete from public.storage_deletions;

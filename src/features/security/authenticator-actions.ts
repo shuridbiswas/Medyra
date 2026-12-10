@@ -31,6 +31,7 @@ const pageFor = (formData: FormData) => (formData.get("from") === "admin" ? PAGE
 const GENERIC = "Something went wrong. Please try again.";
 const BAD_CODE = "That code did not work. Use the newest code shown for Medyra in your app.";
 const CONFIRM_FIRST = "Enter a code from your current authenticator app first (on the Authenticator app page).";
+const STEP_UP_FIRST = "Confirm this sign-in with a code first, then try again (sign out and in again if you just did).";
 
 const failed = (message: string): AuthenticatorState => ({ status: "error", message });
 const text = (formData: FormData, name: string) => {
@@ -142,6 +143,38 @@ export async function removeAuthenticator(
   const page = pageFor(formData);
   revalidatePath(page);
   redirect(`${page}?done=removed`);
+}
+
+/**
+ * Turns the database's second-step requirement for members on or off (migration 20261209000001).
+ *
+ * Switching it on makes `private.is_member()` and the feed read policies refuse any session the
+ * server has not recorded as having passed the second step, which is what stops a client that
+ * signs in to Supabase directly from acting as a member without one. The database refuses to
+ * switch it on from a session that has no record of its own, so it cannot be turned on while the
+ * recording is failing.
+ */
+export async function setMemberStepUpRequirement(
+  _prev: AuthenticatorState,
+  formData: FormData,
+): Promise<AuthenticatorState> {
+  await requireAdmin();
+  const { limited } = await guard();
+  if (limited) return failed(limited);
+  const required = text(formData, "required") === "on";
+  if (required && text(formData, "acknowledge") !== "yes") {
+    return failed("Tick the box to say you know members will have to sign in again.");
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_member_mfa_required", { p_required: required });
+  if (error) {
+    if (/confirm this sign-in/i.test(error.message)) return failed(STEP_UP_FIRST);
+    reportError("admin.set_member_mfa", error);
+    return failed(GENERIC);
+  }
+  revalidatePath(PAGES.admin);
+  redirect(`${PAGES.admin}?done=${required ? "members_required" : "members_not_required"}`);
 }
 
 /** Turns the database's requirement on or off. The database itself refuses without the app. */
