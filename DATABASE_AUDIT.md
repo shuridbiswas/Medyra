@@ -650,7 +650,7 @@ public/private functions: 178, of which security definer: 150.
 
 | Email | Created | Seeded | Storage files |
 | --- | --- | --- | ---: |
-| shurid.biswas@gmail.com | 2026-10-30 | false | 0 |
+| s***@g***.com | 2026-10-30 | false | 0 |
 | seed+camille_lavoie@example.com | 2026-11-08 | true | 2 |
 | seed+amira_benali@example.com | 2026-11-08 | true | 1 |
 | seed+jean_baptiste_louis@example.com | 2026-11-08 | true | 2 |
@@ -751,12 +751,12 @@ public/private functions: 178, of which security definer: 150.
 | seed+amelie_fecteau@example.com | 2026-11-09 | true | 2 |
 | seed+raphael_dufour@example.com | 2026-11-09 | true | 1 |
 | seed+genevieve_lavallee@example.com | 2026-11-09 | true | 0 |
-| nazleeyahia@gmail.com | 2026-11-14 | false | 0 |
-| testingshurid@gmail.com | 2026-12-06 | false | 1 |
-| nazlee.yahia@umontreal.ca | 2026-12-07 | false | 3 |
-| shurid_07@hotmail.com | 2026-12-08 | false | 1 |
-| biswas.shurid@gmail.com | 2026-12-08 | false | 0 |
-| shurid.biswas@acuityinc.com | 2026-12-09 | false | 0 |
+| n***@g***.com | 2026-11-14 | false | 0 |
+| t***@g***.com | 2026-12-06 | false | 1 |
+| n***@u***.ca | 2026-12-07 | false | 3 |
+| s***@h***.com | 2026-12-08 | false | 1 |
+| b***@g***.com | 2026-12-08 | false | 0 |
+| s***@a***.com | 2026-12-09 | false | 0 |
 
 ## 10. Administrator mechanism and sign-in gates
 

@@ -127,7 +127,7 @@ Must be done before real members, in rough order:
 6. **A moderation operating process**: who staffs `/admin`, response times, escalation for safety concerns, region-appropriate crisis resources (the report form only tells people to contact local emergency services), and a confidentiality-incident procedure.
 7. **Scheduled jobs**: nothing runs `private.run_retention_purge()` or processes due deletion requests automatically. Schedule the purge (`pg_cron` or an external job) and decide who runs deletions, daily.
 8. **Monitoring**: set `SENTRY_DSN` and alert rules, add an uptime monitor on `/api/health`, and enable Upstash. See `OBSERVABILITY.md`.
-9. **Content-Security-Policy**: not set. The other security headers are.
+9. **Content-Security-Policy**: a baseline is set (`frame-ancestors 'none'; base-uri 'self'; object-src 'none'`, website audit F-04, 2026-12-11). Scripts, styles, images and connections are not restricted yet: add a nonce-based `script-src` in Report-Only mode, then enforce.
 10. **Backups**: confirm the Supabase plan's backup and point-in-time recovery, and test a restore.
 11. **Invite-only launch controls**: nothing prevents open sign-up. Decide whether to gate registration (allow-list or invite codes) for controlled testing.
 12. **Search scale**: add trigram indexes before the member count grows (section 1).

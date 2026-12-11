@@ -36,7 +36,7 @@ async function Content({ searchParams }: Props) {
   return (
     <>
       <AppHeader member={profile} />
-      <main id="main" className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
+      <main id="main" lang={lang} className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h1 className="text-2xl font-bold text-maroon-900">{text(t.title, lang)}</h1>
           <nav aria-label="Language" className="flex gap-3 text-sm">

@@ -5,7 +5,8 @@
 //
 // The generator validates against a transcription of the CHECK constraints, which can drift from
 // the migrations. This test removes that doubt: it runs the migrations themselves, inserts every
-// row as the owner, and lets Postgres be the judge. Run the generator first.
+// row as the owner, and lets Postgres be the judge. The dataset is generated if it is missing.
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
@@ -15,6 +16,7 @@ import { supabaseStubs } from "../../../supabase/tests/helpers.ts";
 
 const DATASET = path.join(process.cwd(), "scripts", ".montreal-dataset", "dataset.json");
 const migrationsDir = path.join(process.cwd(), "supabase", "migrations");
+const GENERATOR = path.join(process.cwd(), "scripts", "seed", "montreal", "generate.ts");
 
 type Row = Record<string, unknown>;
 type Arg = string | number | boolean | null | { ref: string } | { member: string } | { members: string[] };
@@ -43,7 +45,12 @@ const uuidFor = (i: number) => {
 };
 
 beforeAll(async () => {
-  if (!existsSync(DATASET)) throw new Error(`Run the generator first: ${DATASET} is missing.`);
+  // The dataset is git-ignored, so a fresh checkout (CI, a new worktree) has none. The generator is
+  // deterministic, local-only and takes well under a second: run it rather than fail (audit F-06).
+  if (!existsSync(DATASET)) {
+    execFileSync(process.execPath, ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", GENERATOR], { stdio: "ignore" });
+  }
+  if (!existsSync(DATASET)) throw new Error(`The generator did not write ${DATASET}.`);
   data = JSON.parse(readFileSync(DATASET, "utf8")) as Dataset;
   db = new PGlite();
   // Reuse the policy tests' own stand-ins for Supabase's auth and storage schemas, so this

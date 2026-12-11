@@ -3,7 +3,7 @@ import { generateKeyPair } from "jose";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { processSsoCallback, type SsoContext, type SsoDeps } from "./callback";
 import { FICTIONAL, MOCK_SCOPE, createMockIdp } from "./mock-idp";
-import { buildAuthorizationUrl, deriveFromState, fetchDiscovery, hashState, studentAffiliation } from "./oidc";
+import { buildAuthorizationUrl, deriveFromState, exchangeCode, fetchDiscovery, hashState, OIDC_TIMEOUT_MS, studentAffiliation } from "./oidc";
 
 // The signed local simulator stands in for a university. Nothing here touches a real institution.
 const SECRET = "test-state-secret";
@@ -146,6 +146,24 @@ describe("OIDC helpers", () => {
     expect(Object.fromEntries(u.searchParams)).toMatchObject({ response_type: "code", client_id: "c1", state: "S", nonce: "N", code_challenge: "C", code_challenge_method: "S256" });
     await expect(fetchDiscovery(client, (async () => new Response(JSON.stringify({ ...good, issuer: "https://other.example" }))) as unknown as typeof fetch)).rejects.toThrow("oidc_discovery_invalid");
     await expect(fetchDiscovery(client, (async () => new Response(JSON.stringify({ ...good, token_endpoint: "http://insecure" }))) as unknown as typeof fetch)).rejects.toThrow("oidc_discovery_invalid");
+  });
+  it("a university identity provider that hangs is abandoned after the timeout (audit F-03)", async () => {
+    vi.useFakeTimers();
+    try {
+      const hang = vi.fn((_url: string, init: RequestInit) =>
+        new Promise<Response>((_, reject) => init.signal?.addEventListener("abort", () => reject(init.signal?.reason))),
+      );
+      const client = { issuer: "https://idp.example", clientId: "c1" };
+      const d = { issuer: "https://idp.example", authorization_endpoint: "https://idp.example/a", token_endpoint: "https://idp.example/t", jwks_uri: "https://idp.example/j" };
+      const settled = Promise.allSettled([
+        fetchDiscovery(client, hang as unknown as typeof fetch),
+        exchangeCode(d, client, { code: "x", verifier: "v", redirectUri: "https://medyra.example/r" }, hang as unknown as typeof fetch),
+      ]);
+      await vi.advanceTimersByTimeAsync(OIDC_TIMEOUT_MS + 1);
+      expect((await settled).map((r) => r.status)).toEqual(["rejected", "rejected"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("the simulator refuses to exist in production", async () => {
     vi.stubEnv("VERIFICATION_ENV", "production");
