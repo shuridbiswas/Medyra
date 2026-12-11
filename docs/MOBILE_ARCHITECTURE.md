@@ -42,9 +42,10 @@ mobile/
     (auth)/                   sign-in, sign-up, forgot-password, reset-password, confirm
     step-up.tsx               The emailed second sign-in step
     onboarding.tsx            The five-step wizard
-    (tabs)/                   NativeTabs: index (feed), network, communities,
-                              notifications, profile
-    compose.tsx               Form sheet: write or edit a post
+    (tabs)/                   NativeTabs: index (feed), communities, post,
+                              network (labelled Search), profile
+    notifications.tsx         The inbox; reached from the bell on the feed
+    compose.tsx               Form sheet: edit a post, or post into a community
     post/[id].tsx             One post and its comments
     member/[username].tsx     Another member's profile
     profile/edit.tsx
@@ -98,6 +99,37 @@ A copy drifts silently, so two of them are tested against the web source directl
 `src/features/onboarding/onboarding.test.ts` reads `../../src/features/onboarding/options.ts` as
 text and fails if a value the app offers has disappeared from it. Treat that test as the contract.
 When you change one of the files in the table, change both and run `npm test` in `mobile/`.
+
+### Getting around
+
+Five tabs, which is the most iOS shows before it folds the rest into "More": **Home,
+Communities, Post, Search, Profile**. `network.tsx` keeps its route name -- a notification links
+to `/network` -- and is labelled Search.
+
+Three things are worth knowing before changing any of this.
+
+**Post is a screen, not a sheet.** A sheet was the obvious choice and `NativeTabs` forbids it:
+`tabPress` is declared `canPreventDefault: false`, so a tab cannot intercept its own selection to
+present something else. A screen is also the better answer -- a half-written post survives a look
+at the feed. `app/compose.tsx` remains the sheet for *editing* a post and for posting from inside
+a community, and both use the one `Composer`.
+
+**The search tab does not set `role="search"`.** The role is the more native thing (iOS 26 gives a
+search tab its own placement), but that placement overrides where the tab sits in the list, and no
+iOS build has been produced to see it. Revisit it on a device.
+
+**Every pushed screen has a back button because of `unstable_settings.anchor`** in
+`app/_layout.tsx`, not because a header draws one. A notification, a universal link or a cold
+start into `/settings` leaves nothing behind the screen, and a pushed screen has no tab bar, so
+the member would be stranded. The anchor seeds the tabs underneath. Do not try to solve this with
+a `headerLeft` in `screenOptions`: that callback's `navigation` is the *navigator's*, so
+`canGoBack()` is false on every screen and the override replaces every native back button in the
+app.
+
+Form sheets (`compose`, `report`) get an explicit **Close** in `headerLeft`, because a swipe is
+not a control and is not announced.
+
+
 
 ## 5. How the app reaches the backend
 

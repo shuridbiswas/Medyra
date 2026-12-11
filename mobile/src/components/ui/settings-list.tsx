@@ -81,9 +81,16 @@ export function SettingsRow({
         <Icon sf="checkmark" md="check" size="sm" color={theme.color.accent} />
       ) : null
     ) : value !== undefined ? (
-      <Text variant="small" tone="muted" numberOfLines={1}>
-        {value}
-      </Text>
+      // A value and a chevron together, when the row also opens something: iOS shows both, and
+      // the value alone would make a row that goes somewhere look like a dead read-out.
+      <>
+        <Text variant="small" tone="muted" numberOfLines={1}>
+          {value}
+        </Text>
+        {navigates ? (
+          <Icon sf="chevron.right" md="chevron-right" size="sm" color={theme.color.muted} />
+        ) : null}
+      </>
     ) : external ? (
       <Icon sf="arrow.up.right" md="open-in-new" size="sm" color={theme.color.muted} />
     ) : navigates ? (

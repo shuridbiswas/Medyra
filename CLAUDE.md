@@ -292,6 +292,15 @@ is the decision record.
   promise nothing and state that there is no automated moderation. Forums, messaging, mentorship,
   community moderation, username changes and appeals are **not built here** and the screens say so
   or link to the website.
+- **Five tabs: Home, Communities, Post, Search, Profile** — the most iOS shows before a "More"
+  tab. Notifications are the bell on the feed, not a tab. Post is a real screen, not a sheet:
+  `NativeTabs` declares `tabPress` `canPreventDefault: false`, so a tab cannot present something
+  instead of selecting itself (and a draft then survives a look at the feed). `app/compose.tsx`
+  stays the sheet for editing and for posting inside a community; both share `Composer`. A back
+  button on every pushed screen comes from `unstable_settings.anchor` in `app/_layout.tsx`, which
+  seeds the tabs under a deep-linked screen — never from a `headerLeft` in `screenOptions`, whose
+  `navigation` is the navigator's, so `canGoBack()` is false everywhere and it would replace every
+  native back button.
 - **Push notifications are not enabled**, and `expo-notifications` is deliberately not a
   dependency. `src/features/notifications/push.ts` is inert groundwork that asks for no
   permission and lists what the server must provide first: a route that validates a device token

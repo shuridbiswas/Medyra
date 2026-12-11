@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Redirect } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { space } from "../../src/theme";
 import {
@@ -11,12 +11,15 @@ import {
   Panel,
   Screen,
   Segmented,
+  SettingsGroup,
+  SettingsRow,
   Text,
   TextField,
 } from "../../src/components/ui";
 import { useSession } from "../../src/lib/session";
 import { MemberRow } from "../../src/features/network/member-row";
 import { FIELDS } from "../../src/features/onboarding/options";
+import { listCommunities, type Community } from "../../src/features/communities/api";
 import {
   MEMBER_GROUPS,
   MENTORSHIP_FILTERS,
@@ -32,6 +35,7 @@ import {
   requestConnection,
   searchMembers,
   sentRequests,
+  suggestedMembers,
   type DirectoryMember,
   type PendingRequest,
 } from "../../src/features/network/api";
@@ -50,6 +54,11 @@ type Tab = "discover" | "requests" | "connections";
  * The mentorship filters read self-reported flags. The panel under them says so -- nothing in
  * Medyra verifies that someone is able to mentor, and a filter that looks like a credential
  * would be a lie by layout.
+ *
+ * With nothing typed and no filter set, an empty directory page is a waste of a screen, so it
+ * shows suggestions instead: members in the same field and communities open to join. Both are
+ * real rows read under the same policies -- see `suggestedMembers` for what is and is not
+ * inferred -- and either may legitimately come back empty.
  */
 export default function Network() {
   const session = useSession();
@@ -69,11 +78,17 @@ export default function Network() {
   const [outgoing, setOutgoing] = useState<PendingRequest[]>([]);
   const [connections, setConnections] = useState<DirectoryMember[]>([]);
 
+  const [suggestedPeople, setSuggestedPeople] = useState<DirectoryMember[]>([]);
+  const [suggestedCommunities, setSuggestedCommunities] = useState<Community[]>([]);
+
   const [loading, setLoading] = useState(true);
   const [sent, setSent] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState<string | null>(null);
 
   const viewerId = session.state === "member" ? session.user.id : null;
+  const router = useRouter();
+  // "Browsing" is the state the tab opens in: nothing typed, no filter chosen.
+  const browsing = q.trim().length === 0 && !field && !group && !mentorship;
 
   const load = useCallback(async () => {
     if (!viewerId) return;
@@ -96,6 +111,25 @@ export default function Network() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!viewerId || tab !== "discover" || !browsing) return;
+    let active = true;
+    void Promise.all([
+      suggestedMembers({ viewerId }),
+      listCommunities({ viewerId }),
+    ]).then(([people, communities]) => {
+      if (!active) return;
+      setSuggestedPeople(people);
+      // Only ones they could actually join; a community they are already in is not a suggestion.
+      setSuggestedCommunities(
+        communities.items.filter((c) => c.role === null && !c.requestPending).slice(0, 5),
+      );
+    });
+    return () => {
+      active = false;
+    };
+  }, [viewerId, tab, browsing]);
 
   if (session.state === "loading") return <Loading />;
   if (session.state !== "member" || !viewerId) return <Redirect href="/" />;
@@ -178,6 +212,52 @@ export default function Network() {
                 supervisor.
               </Text>
             </Panel>
+          ) : null}
+
+          {/*
+            Suggestions sit above the directory while nothing is being searched for. They are
+            left out entirely when either comes back empty rather than shown as an empty box:
+            a member with no field set, or who is already in everything, should see the
+            directory, not two headings explaining that there is nothing to say.
+          */}
+          {browsing && suggestedPeople.length > 0 ? (
+            <SettingsGroup
+              title="People you may know"
+              footer="Members in the same field as you that you have not connected with yet."
+            >
+              {suggestedPeople.map((member) => (
+                <SettingsRow
+                  key={member.id}
+                  label={[member.first_name, member.last_name].filter(Boolean).join(" ")}
+                  {...(member.headline ? { detail: member.headline } : {})}
+                  navigates
+                  onPress={() => router.push(`/member/${member.username}`)}
+                />
+              ))}
+            </SettingsGroup>
+          ) : null}
+
+          {browsing && suggestedCommunities.length > 0 ? (
+            <SettingsGroup
+              title="Communities to join"
+              footer="Open to join, or to ask to join. Medyra does not moderate a community for it."
+            >
+              {suggestedCommunities.map((community) => (
+                <SettingsRow
+                  key={community.id}
+                  label={community.name}
+                  detail={
+                    community.memberCount === null
+                      ? "Private community"
+                      : community.memberCount === 1
+                        ? "1 member"
+                        : `${community.memberCount} members`
+                  }
+                  navigates
+                  onPress={() => router.push(`/communities/${community.slug}`)}
+                />
+              ))}
+            </SettingsGroup>
           ) : null}
 
           {loading ? (

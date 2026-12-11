@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
-import { radius, space, useTheme } from "../../src/theme";
+import { radius, space, useTheme } from "../src/theme";
 import {
   Avatar,
   Button,
@@ -11,9 +11,9 @@ import {
   Screen,
   Segmented,
   Text,
-} from "../../src/components/ui";
-import { RelativeTime } from "../../src/components/relative-time";
-import { useSession } from "../../src/lib/session";
+} from "../src/components/ui";
+import { RelativeTime } from "../src/components/relative-time";
+import { useSession } from "../src/lib/session";
 import {
   communityTarget,
   describe,
@@ -23,11 +23,11 @@ import {
   markRead,
   targetOf,
   type NotificationRow,
-} from "../../src/features/notifications/api";
-import { PUSH_STATUS } from "../../src/features/notifications/push";
-import { fetchMyRequests } from "../../src/features/student-verification/api";
-import { STATUS_LABEL } from "../../src/features/student-verification/content";
-import { isOpen, type RequestStatus } from "../../src/features/student-verification/machine";
+} from "../src/features/notifications/api";
+import { PUSH_STATUS } from "../src/features/notifications/push";
+import { fetchMyRequests } from "../src/features/student-verification/api";
+import { STATUS_LABEL } from "../src/features/student-verification/content";
+import { isOpen, type RequestStatus } from "../src/features/student-verification/machine";
 
 const WEB = "https://medyra.ca";
 

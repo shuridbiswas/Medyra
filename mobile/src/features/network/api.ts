@@ -305,3 +305,48 @@ export async function blockMember(viewerId: string, otherId: string): Promise<Re
   if (error && error.code !== "23505") return { ok: false, message: "That could not be done." };
   return { ok: true };
 }
+
+/**
+ * Members worth suggesting to someone who has not searched for anything yet.
+ *
+ * Deliberately a thin one: members who share a field with the viewer, minus everyone they are
+ * already connected to or have a request open with, in the order the directory returns. There is
+ * no ranking, no "people you may know" inference from who else looked at whom, and nothing is
+ * read that the viewer could not have found by setting the field filter themselves -- it is the
+ * same query with the same row level security, run for them.
+ *
+ * An empty result is the honest answer when the viewer has no field set or knows everyone.
+ *
+ * The viewer's own field is read here rather than taken from the session: the session profile is
+ * fetched on every cold start and is deliberately small, and this runs only when somebody opens
+ * the tab without searching.
+ */
+export async function suggestedMembers(options: {
+  viewerId: string;
+  limit?: number;
+}): Promise<DirectoryMember[]> {
+  const { viewerId, limit = 5 } = options;
+  if (!supabase) return [];
+
+  const { data } = await supabase
+    .from("profiles")
+    .select("fields")
+    .eq("id", viewerId)
+    .maybeSingle();
+  const field = (data as { fields: string[] | null } | null)?.fields?.[0] ?? null;
+  if (!field) return [];
+
+  const [{ members }, connections, incoming, outgoing] = await Promise.all([
+    searchMembers({ field, viewerId }),
+    myConnections(viewerId),
+    incomingRequests(viewerId),
+    sentRequests(viewerId),
+  ]);
+
+  const known = new Set<string>([
+    ...connections.map((m) => m.id),
+    ...incoming.map((r) => r.member.id),
+    ...outgoing.map((r) => r.member.id),
+  ]);
+  return members.filter((m) => !known.has(m.id)).slice(0, limit);
+}

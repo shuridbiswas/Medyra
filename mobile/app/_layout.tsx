@@ -1,6 +1,6 @@
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ScrollView, StyleSheet, View, useColorScheme } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View, useColorScheme } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { SessionProvider } from "../src/lib/session";
@@ -8,6 +8,22 @@ import { configError } from "../src/lib/supabase";
 import { ThemeProvider, paletteFor, space, useTheme } from "../src/theme";
 import { useBrandFonts } from "../src/theme/fonts";
 import { Loading, Panel, Text } from "../src/components/ui";
+
+/**
+ * Every pushed screen must have somewhere to go back to.
+ *
+ * A native stack draws a back chevron when there is something behind the screen -- and a
+ * notification, a universal link or a cold start straight into `/settings` leaves nothing
+ * behind it. A pushed screen has no tab bar either, so the member would be looking at a page
+ * with no way out at all.
+ *
+ * `anchor` is the router's own answer: it seeds the tabs underneath a deep-linked screen, so
+ * the real back button is there and leads where it should. An earlier attempt put a "Home"
+ * button in `headerLeft` instead, which was worse twice over -- `screenOptions`' `navigation`
+ * is the navigator's, not the screen's, so `canGoBack()` was false everywhere and it replaced
+ * every native back button in the app with one that threw away the stack.
+ */
+export const unstable_settings = { anchor: "(tabs)" };
 
 /**
  * The root. Order matters: configuration is checked before anything else, then the brand fonts
@@ -88,7 +104,9 @@ function Gate({ scheme }: { scheme: "light" | "dark" }) {
             presentation: "formSheet",
             sheetAllowedDetents: [0.65, 1],
             sheetGrabberVisible: true,
-            title: "New post",
+            title: "Edit post",
+            // A sheet is dismissed by a swipe, which is not a control and is not announced.
+            headerLeft: () => <HeaderClose />,
           }}
         />
         <Stack.Screen name="post/[id]" options={{ title: "Post" }} />
@@ -97,6 +115,7 @@ function Gate({ scheme }: { scheme: "light" | "dark" }) {
         <Stack.Screen name="settings/index" options={{ title: "Settings" }} />
         <Stack.Screen name="settings/privacy" options={{ title: "Privacy and safety" }} />
         <Stack.Screen name="saved/index" options={{ title: "Saved" }} />
+        <Stack.Screen name="notifications" options={{ title: "Notifications" }} />
         {/*
           Reporting is a sheet, like composing: it is a short task done from somewhere else, and
           it should dismiss back to whatever the member was looking at.
@@ -108,12 +127,29 @@ function Gate({ scheme }: { scheme: "light" | "dark" }) {
             sheetAllowedDetents: [0.75, 1],
             sheetGrabberVisible: true,
             title: "Report",
+            headerLeft: () => <HeaderClose />,
           }}
         />
         <Stack.Screen name="verification" options={{ headerShown: false }} />
         <Stack.Screen name="communities" options={{ headerShown: false }} />
       </Stack>
     </SessionProvider>
+  );
+}
+
+/** Dismisses a sheet. Swiping does the same, but only for members who know it is there. */
+function HeaderClose() {
+  const router = useRouter();
+  return (
+    <Pressable
+      onPress={() => router.back()}
+      accessibilityRole="button"
+      accessibilityLabel="Close"
+      hitSlop={12}
+      style={styles.headerButton}
+    >
+      <Text tone="accent">Close</Text>
+    </Pressable>
   );
 }
 
@@ -144,6 +180,7 @@ function ConfigurationProblem({ reason }: { reason: string }) {
 }
 
 const styles = StyleSheet.create({
+  headerButton: { flexDirection: "row", alignItems: "center", gap: 2 },
   fill: { flex: 1 },
   screen: { padding: space.xl, gap: space.lg, flexGrow: 1, justifyContent: "center" },
 });

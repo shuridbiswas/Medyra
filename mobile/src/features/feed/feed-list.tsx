@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { ActivityIndicator, Alert, FlatList, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { space, useTheme } from "../../theme";
 import { EmptyState, ErrorNotice, Text } from "../../components/ui";
 import { SafetyNotice } from "../../components/safety-notice";
@@ -14,6 +15,7 @@ import {
   setSaved,
   type PostCategory,
 } from "./api";
+import { feedRevision, subscribeToFeed } from "./revision";
 
 type Status = "first-load" | "ready" | "failed";
 
@@ -43,6 +45,14 @@ export function FeedList({
   const [cursor, setCursor] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>("first-load");
   const [refreshing, setRefreshing] = useState(false);
+  /*
+    Home is the one screen with no native header (`headerShown: false`), so nothing else reserves
+    the status bar for it and the list would start at the very top of the display -- under the
+    clock and, on these phones, under the Dynamic Island. That was survivable while the top row
+    held an avatar and a greeting. It is not now that the bell is up there: a button under the
+    island is a button that cannot be tapped.
+  */
+  const insets = useSafeAreaInsets();
   const [loadingMore, setLoadingMore] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -76,10 +86,14 @@ export function FeedList({
     [viewerId, category, decorate],
   );
 
+  // Re-read when something has written a post. See `revision.ts` for why this is a signal
+  // rather than a reload on focus.
+  const revision = useSyncExternalStore(subscribeToFeed, feedRevision, feedRevision);
+
   useEffect(() => {
     setStatus("first-load");
     void load("first");
-  }, [load]);
+  }, [load, revision]);
 
   async function loadMore() {
     if (loadingMore || cursor === null) return;
@@ -152,7 +166,7 @@ export function FeedList({
     <FlatList
       data={posts}
       keyExtractor={(post) => post.id}
-      contentContainerStyle={styles.list}
+      contentContainerStyle={[styles.list, { paddingTop: insets.top + space.lg }]}
       refreshing={refreshing}
       onRefresh={() => void load("refresh")}
       onEndReached={() => void loadMore()}

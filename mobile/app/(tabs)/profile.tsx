@@ -1,20 +1,44 @@
 import { useCallback, useState } from "react";
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
-import { StyleSheet, View } from "react-native";
+import { Linking, StyleSheet, View } from "react-native";
 import { space } from "../../src/theme";
-import { Button, EmptyState, Loading, Panel, Screen, Text } from "../../src/components/ui";
+import {
+  Button,
+  EmptyState,
+  Loading,
+  Panel,
+  Screen,
+  SettingsGroup,
+  SettingsRow,
+  Text,
+} from "../../src/components/ui";
 import { useSession } from "../../src/lib/session";
 import { ProfileView } from "../../src/features/profile/profile-view";
 import { fetchOwnProfile, type FullProfile } from "../../src/features/profile/api";
 import { PostCard, type PostCardPost } from "../../src/features/feed/post-card";
 import { fetchPostsByAuthor } from "../../src/features/feed/api";
+import { listCommunities, type Community } from "../../src/features/communities/api";
+import { myConnections, type DirectoryMember } from "../../src/features/network/api";
 
-/** The member's own profile, with their real posts underneath. */
+/** Messaging and mentorship are on the website only; this app does not have those screens. */
+const WEB = "https://medyra.ca";
+
+/**
+ * The member's own profile: who they are, then everything that is theirs -- the communities they
+ * joined, the people they are connected to, and their own posts.
+ *
+ * Two of those live on the website and not here, and the rows say so rather than pretending:
+ * messaging and mentorship have no screens in this app. The mentoring row counts connections who
+ * ticked the self-reported flag, which is not a credential and is worded so nobody reads it as
+ * one.
+ */
 export default function MyProfile() {
   const session = useSession();
   const router = useRouter();
   const [data, setData] = useState<FullProfile | null>(null);
   const [posts, setPosts] = useState<PostCardPost[]>([]);
+  const [communities, setCommunities] = useState<Community[]>([]);
+  const [connections, setConnections] = useState<DirectoryMember[]>([]);
   const [loading, setLoading] = useState(true);
 
   const viewerId = session.state === "member" ? session.user.id : null;
@@ -22,12 +46,16 @@ export default function MyProfile() {
   const load = useCallback(async () => {
     if (!viewerId) return;
     setLoading(true);
-    const [profile, authored] = await Promise.all([
+    const [profile, authored, mine, linked] = await Promise.all([
       fetchOwnProfile(viewerId),
       fetchPostsByAuthor(viewerId, viewerId),
+      listCommunities({ viewerId, scope: "mine" }),
+      myConnections(viewerId),
     ]);
     setData(profile);
     setPosts(authored);
+    setCommunities(mine.items);
+    setConnections(linked);
     setLoading(false);
   }, [viewerId]);
 
@@ -50,6 +78,9 @@ export default function MyProfile() {
     );
   }
 
+  // Self-reported, and said as such on the row: nothing here checks that anyone can mentor.
+  const mentoringConnections = connections.filter((m) => m.open_to_mentor).length;
+
   return (
     <Screen onRefresh={() => void load()} refreshing={loading}>
       <ProfileView
@@ -63,12 +94,6 @@ export default function MyProfile() {
               style={styles.grow}
             />
             <Button
-              label="Saved"
-              variant="quiet"
-              haptic={false}
-              onPress={() => router.push("/saved")}
-            />
-            <Button
               label="Settings"
               variant="quiet"
               haptic={false}
@@ -77,6 +102,50 @@ export default function MyProfile() {
           </View>
         }
       />
+
+      <SettingsGroup title="Yours">
+        <SettingsRow
+          label="Communities"
+          value={communities.length === 0 ? "None yet" : String(communities.length)}
+          navigates
+          onPress={() => router.push("/communities")}
+        />
+        <SettingsRow
+          label="Connections"
+          value={connections.length === 0 ? "None yet" : String(connections.length)}
+          navigates
+          onPress={() => router.push("/network")}
+        />
+        <SettingsRow
+          label="Saved"
+          detail="Posts you kept to read again"
+          navigates
+          onPress={() => router.push("/saved")}
+        />
+      </SettingsGroup>
+
+      <SettingsGroup
+        title="On the website"
+        footer="Messaging and mentorship do not have screens in this app yet. These open medyra.ca in your browser, where you are signed in separately."
+      >
+        <SettingsRow
+          label="Messages"
+          external
+          onPress={() => void Linking.openURL(`${WEB}/messages`)}
+        />
+        <SettingsRow
+          label="Mentorship"
+          detail={
+            mentoringConnections === 0
+              ? "Find a mentor, or offer to mentor"
+              : mentoringConnections === 1
+                ? "1 of your connections says they are open to mentoring"
+                : `${mentoringConnections} of your connections say they are open to mentoring`
+          }
+          external
+          onPress={() => void Linking.openURL(`${WEB}/mentorship`)}
+        />
+      </SettingsGroup>
 
       {/*
         The nudge to verify, shown only when there is no credential to show. It is phrased as an
