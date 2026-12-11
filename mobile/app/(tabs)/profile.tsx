@@ -90,8 +90,8 @@ export default function MyProfile() {
           </Text>
           <Text variant="tiny" tone="muted">
             Optional, for current students at a Quebec university, CEGEP or college. A reviewer
-            checks your evidence. It confirms student status only -- not a licence, a right to
-            practise, or anything you post -- and Medyra works the same without it.
+            checks your evidence. It confirms student status only — not a licence, a right to
+            practise, or anything you post — and Medyra works the same without it.
           </Text>
           <Button
             label="Learn about verification"

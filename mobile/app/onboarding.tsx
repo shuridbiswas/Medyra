@@ -225,7 +225,7 @@ export default function Onboarding() {
           </View>
           <Panel>
             <Text variant="tiny" tone="muted">
-              Medyra does not ask where you live. Nothing here is verified -- it is what you tell
+              Medyra does not ask where you live. Nothing here is verified — it is what you tell
               other members about yourself.
             </Text>
           </Panel>

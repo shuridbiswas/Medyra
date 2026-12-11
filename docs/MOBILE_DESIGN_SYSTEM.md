@@ -154,6 +154,13 @@ What makes it feel like an iOS app rather than the desktop layout at phone width
   resolve platform extensions for route files. It is the wrong control for the feed's seven
   categories or the directory's eleven fields -- a segmented control cannot scroll, and eleven
   cramped segments is worse than a row of chips. Those stay `ChipChoice`.
+- **Settings are grouped rows, not cards of buttons** (`SettingsGroup` / `SettingsRow` over
+  `@expo/ui`'s `FieldGroup` and `ListItem`). Uppercase section header, hairline separators, the
+  value greyed at the right, a chevron for "opens a screen" and the outward arrow for "leaves for
+  the website" -- those two are different promises and iOS users read them as different. The
+  footer under a group is where iOS puts a caveat, which is why the product's required statements
+  (what verification covers, that the policy pages are drafts, that no automated moderation
+  exists) map onto it exactly. A row moved without its footer silently deletes a promise.
 - **Controls dip under the finger** instead of changing colour. A pressed-background swap is a
   hover state wearing a touch costume, and it arrives a render late. See the motion tokens above.
 - **Pull-to-refresh** on every list, with the brand colour as the spinner tint.

@@ -6,6 +6,7 @@ export { Icon, type IconProps } from "./icon";
 export { PressableScale, type PressableScaleProps } from "./pressable-scale";
 export { Screen } from "./screen";
 export { Segmented, type SegmentedProps } from "./segmented";
+export { SettingsGroup, SettingsRow, type SettingsRowProps } from "./settings-list";
 export { EmptyState, ErrorNotice, Loading } from "./states";
 export { Text, type TextProps } from "./text";
 export { TextField, type TextFieldProps } from "./text-field";

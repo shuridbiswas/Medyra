@@ -7,7 +7,7 @@ What is tested, what passed, and -- the part that matters -- what was **not** ru
 | Check | Ran | Result |
 |---|---|---|
 | `npm run typecheck` in `mobile/` | Yes | Clean, strict + `noUncheckedIndexedAccess` |
-| `npm test` in `mobile/` (Jest) | Yes | 212 tests, 13 suites, all pass |
+| `npm test` in `mobile/` (Jest) | Yes | 214 tests, 13 suites, all pass |
 | Web app `npm run lint` / `typecheck` / `test` / `build` | Yes | See the PR; `mobile/` is excluded from the web typecheck |
 | Expo Go on a physical iPhone | Yes, earlier in this work | The app loads, signs in and renders the feed |
 | The web target (`expo start --web`), signed in, every screen | Yes | Found the `blocks` / `member_blocks` bug below. Not iOS: see §8 |
@@ -44,7 +44,7 @@ cannot run under Node (`expo-haptics`, `expo-secure-store`, `expo-font`, `expo-s
 that reaches for one fails loudly instead of quietly using a developer's key. Nothing in the
 suite touches the network.
 
-## 3. What the 212 tests cover
+## 3. What the 214 tests cover
 
 ### `src/lib/image.test.ts` -- 10 tests
 

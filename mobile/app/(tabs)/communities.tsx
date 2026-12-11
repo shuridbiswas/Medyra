@@ -148,7 +148,7 @@ export default function Communities() {
         </Text>
         <Text variant="tiny" tone="muted">
           Creating a community, deciding who joins a private one, setting roles and removing posts
-          are done on the website. The forum -- questions and answers, with an anonymous option --
+          are done on the website. The forum — questions and answers, with an anonymous option —
           has no screen in the app yet either.
         </Text>
         <Button

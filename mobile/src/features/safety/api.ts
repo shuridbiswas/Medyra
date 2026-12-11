@@ -161,15 +161,22 @@ export async function requestAccountDeletion(viewerId: string): Promise<Result> 
   return { ok: true, value: undefined };
 }
 
-export type DataRequest = { id: string; kind: string; status: string; created_at: string };
+export type DataRequest = { id: string; kind: string; status: string; requested_at: string };
 
-/** The member's own export and deletion requests, so the screen reflects reality. */
+/**
+ * The member's own export and deletion requests, so the screen reflects reality.
+ *
+ * The timestamp column is `requested_at`, not the `created_at` most tables here use. Asking for
+ * `created_at` makes PostgREST answer 400, and because the error was being dropped the screen
+ * showed "no deletion requested" to a member whose deletion was already in -- offering them the
+ * button a second time, where the unique index would then refuse it as a generic failure.
+ */
 export async function fetchDataRequests(viewerId: string): Promise<DataRequest[]> {
   const { data } = await db()
     .from("data_requests")
-    .select("id, kind, status, created_at")
+    .select("id, kind, status, requested_at")
     .eq("user_id", viewerId)
-    .order("created_at", { ascending: false })
+    .order("requested_at", { ascending: false })
     .limit(20);
   return (data ?? []) as unknown as DataRequest[];
 }

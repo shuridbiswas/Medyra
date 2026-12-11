@@ -240,6 +240,15 @@ is the decision record.
   `Segmented`, which is a real `UISegmentedControl` via `segmented.ios.tsx`; `@expo/ui/swift-ui`
   is iOS-only and crashes elsewhere, so platform splits are file extensions and live in
   `src/components/`, never in `app/` (Expo Router does not resolve them for route files).
+  Settings-style screens use `SettingsGroup` / `SettingsRow` (grouped rows, chevron for a screen,
+  outward arrow for the website). A group's **footer carries the product's required statements** --
+  what verification covers, that the policy pages are drafts, that no automated moderation exists --
+  so never move a row out of a group without carrying its footer.
+- **A wrong column is worse than a wrong table.** PostgREST answers 400 and these call sites drop
+  the error into an empty list, so the screen renders a calm, confident lie (`data_requests`
+  selected `created_at`, where the column is `requested_at`, and a member with a deletion already
+  recorded was offered the button again). `src/features/schema-names.test.ts` now checks both
+  table names and plain selected columns against `supabase/migrations/`.
 - **Design tokens** are in `mobile/src/theme/tokens.ts`: the web's `oklch()` values converted to
   hex (React Native cannot parse `oklch`). `accent` is brand-coloured **text**, `primary` is a
   button **fill**, `border` is a decorative hairline and `borderStrong` outlines a control — they
@@ -285,7 +294,7 @@ is the decision record.
   happened, the second sign-in step has not been exercised end to end, no evidence file has ever
   been uploaded from a device, and the cross-platform parity matrix has not been run. `MOBILE_TESTING.md` §1 is the table — keep it true, and never
   claim an iOS build or device test passed unless it actually ran.
-- Before finishing work in `mobile/`: `cd mobile; npm run typecheck; npm test` (212 tests), then
+- Before finishing work in `mobile/`: `cd mobile; npm run typecheck; npm test` (214 tests), then
   the web gates from the root.
 
 Out of scope until later phases: employer and job features, jobs, automated or AI moderation, post media, AI features (other than the test-only document check), per-field privacy settings, username changes, organization profiles (follows are member-only), mentions.

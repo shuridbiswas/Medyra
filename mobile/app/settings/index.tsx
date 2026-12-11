@@ -2,7 +2,15 @@ import { useState } from "react";
 import { Redirect, useRouter } from "expo-router";
 import { Alert, Linking, StyleSheet, View } from "react-native";
 import { space } from "../../src/theme";
-import { Button, Card, Loading, Panel, Screen, Text } from "../../src/components/ui";
+import {
+  Button,
+  Loading,
+  Panel,
+  Screen,
+  SettingsGroup,
+  SettingsRow,
+  Text,
+} from "../../src/components/ui";
 import { useSession, signOut } from "../../src/lib/session";
 import { projectRef } from "../../src/lib/supabase";
 import { POLICY_URL } from "../../src/lib/legal";
@@ -10,6 +18,13 @@ import { POLICY_URL } from "../../src/lib/legal";
 /**
  * Settings: what the account is, where the security and privacy controls actually live, and the
  * way out.
+ *
+ * Grouped rows rather than cards of buttons, because that is what an iOS settings screen is, and
+ * because the shape carries meaning: a chevron says "this opens a screen", the outward arrow says
+ * "this leaves for the website", and the footer under a group is where iOS has always put the
+ * caveat. Those footers are not decoration here -- they carry the statements the product requires
+ * about what verification covers and what the policy pages are. Moving a row without its footer
+ * would quietly delete a promise.
  *
  * Several things deliberately link to the website rather than being rebuilt here. Changing a
  * password, linking an authenticator app and requesting an export or a deletion all have server
@@ -32,80 +47,81 @@ export default function Settings() {
 
   return (
     <Screen>
-      <Card>
-        <Text variant="heading" tone="heading">
-          Account
-        </Text>
-        <Row label="Email" value={user.email ?? "Not available"} />
-        {profile.username ? <Row label="Username" value={`@${profile.username}`} /> : null}
-        <Text variant="tiny" tone="muted">
-          Your email address is never shown on your profile or to other members.
-        </Text>
-      </Card>
+      <SettingsGroup
+        title="Account"
+        footer="Your email address is never shown on your profile or to other members."
+      >
+        <SettingsRow label="Email" value={user.email ?? "Not available"} />
+        {profile.username ? (
+          <SettingsRow label="Username" value={`@${profile.username}`} />
+        ) : null}
+      </SettingsGroup>
 
-      <Card>
-        <Text variant="heading" tone="heading">
-          Verification
-        </Text>
-        <Text variant="small" tone="muted">
-          Optional. A reviewer can confirm that you are a current student at a Quebec university,
-          CEGEP or college. It confirms student status only -- never a licence or a right to
-          practise -- and nothing on Medyra requires it.
-        </Text>
-        <Button
+      <SettingsGroup
+        title="Verification"
+        footer={
+          "Optional. A reviewer can confirm that you are a current student at a Quebec university, " +
+          "CEGEP or college. It confirms student status only — never a licence or a right to " +
+          "practise — and nothing on Medyra requires it."
+        }
+      >
+        <SettingsRow
           label="Student verification"
-          variant="secondary"
+          navigates
           onPress={() => router.push("/verification")}
         />
-      </Card>
+      </SettingsGroup>
 
-      <Card>
-        <Text variant="heading" tone="heading">
-          Security
-        </Text>
-        <Text variant="small" tone="muted">
-          Medyra asks for a code from your email after your password. There is no "remember this
-          device" option in the app yet, so you are asked each time you sign in here.
-        </Text>
-        <Button label="Change password on the website" variant="secondary" onPress={() => open("/settings")} />
-        <Button label="Set up an authenticator app" variant="secondary" onPress={() => open("/settings/authenticator")} />
-        <Text variant="tiny" tone="muted">
-          Both of these need checks the app does not do, so they are done on the website.
-        </Text>
-      </Card>
+      <SettingsGroup
+        title="Security"
+        footer={
+          "Medyra asks for a code from your email after your password. There is no \"remember this " +
+          "device\" option in the app yet, so you are asked each time you sign in here. Changing a " +
+          "password and linking an authenticator app both need checks the app does not do, so they " +
+          "are done on the website."
+        }
+      >
+        <SettingsRow label="Change password" external onPress={() => open("/settings")} />
+        <SettingsRow
+          label="Set up an authenticator app"
+          external
+          onPress={() => open("/settings/authenticator")}
+        />
+      </SettingsGroup>
 
-      <Card>
-        <Text variant="heading" tone="heading">
-          Privacy
-        </Text>
-        <Text variant="small" tone="muted">
-          Your profile, posts and comments are visible to signed-in Medyra members. Your email
-          address, your onboarding answers and anything you save are private to you.
-        </Text>
-        <Button
+      <SettingsGroup
+        title="Privacy"
+        footer={
+          "Your profile, posts and comments are visible to signed-in Medyra members. Your email " +
+          "address, your onboarding answers and anything you save are private to you. Reports you " +
+          "have sent, notices from Medyra, downloading your data and deleting your account are all " +
+          "there. Deleting an account is a request, then a 30-day wait, then an administrator " +
+          "carries it out: not immediate, and not reversible once carried out."
+        }
+      >
+        <SettingsRow
           label="Privacy and safety"
-          variant="secondary"
+          navigates
           onPress={() => router.push("/settings/privacy")}
         />
-        <Text variant="tiny" tone="muted">
-          Reports you have sent, notices from Medyra, downloading your data and deleting your
-          account are all there. Deleting an account is a request, then a 30-day wait, then an
-          administrator carries it out: not immediate, and not reversible once carried out.
-        </Text>
-      </Card>
+      </SettingsGroup>
 
-      <Card>
-        <Text variant="heading" tone="heading">
-          About Medyra
-        </Text>
-        <Button label="Community guidelines" variant="quiet" haptic={false} onPress={() => void Linking.openURL(POLICY_URL.guidelines)} />
-        <Button label="Privacy policy" variant="quiet" haptic={false} onPress={() => void Linking.openURL(POLICY_URL.privacy)} />
-        <Button label="Terms" variant="quiet" haptic={false} onPress={() => void Linking.openURL(POLICY_URL.terms)} />
-        <Text variant="tiny" tone="muted">
-          The terms, privacy policy and community guidelines are drafts and have not been reviewed
-          by a lawyer.
-        </Text>
-      </Card>
+      <SettingsGroup
+        title="About Medyra"
+        footer="The terms, privacy policy and community guidelines are drafts and have not been reviewed by a lawyer."
+      >
+        <SettingsRow
+          label="Community guidelines"
+          external
+          onPress={() => void Linking.openURL(POLICY_URL.guidelines)}
+        />
+        <SettingsRow
+          label="Privacy policy"
+          external
+          onPress={() => void Linking.openURL(POLICY_URL.privacy)}
+        />
+        <SettingsRow label="Terms" external onPress={() => void Linking.openURL(POLICY_URL.terms)} />
+      </SettingsGroup>
 
       <Panel>
         <Text variant="label" tone="heading">
@@ -152,21 +168,6 @@ export default function Settings() {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.row}>
-      <Text variant="small" tone="muted">
-        {label}
-      </Text>
-      <Text variant="small" style={styles.value}>
-        {value}
-      </Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", justifyContent: "space-between", gap: space.lg },
-  value: { flexShrink: 1, textAlign: "right" },
   out: { paddingTop: space.lg },
 });

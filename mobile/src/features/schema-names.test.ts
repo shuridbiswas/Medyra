@@ -78,3 +78,85 @@ describe("every name the app uses exists in the schema", () => {
     expect(code).toMatch(/\.from\("member_blocks"\)/);
   });
 });
+
+/**
+ * Columns, not just table names.
+ *
+ * A wrong column is worse than a wrong table, because PostgREST answers 400 and the call sites
+ * here mostly drop the error into an empty list -- so the screen renders a calm, confident lie.
+ * `data_requests.created_at` (the column is `requested_at`) shipped that way: a member whose
+ * account deletion was already recorded was shown the request button again, and the unique index
+ * then refused the second attempt as a generic failure. Nothing failed loudly enough to notice.
+ *
+ * Only plain top-level columns are checked. Embedded selects (`post_likes(count)`), aliases and
+ * `*` are skipped: resolving those means resolving relationships, which is more schema modelling
+ * than this is worth. A table the migrations do not define is left to the table-name tests above.
+ */
+function columnsByTable(schema: string): Map<string, Set<string>> {
+  const tables = new Map<string, Set<string>>();
+  const add = (table: string, column: string) => {
+    const set = tables.get(table) ?? new Set<string>();
+    set.add(column);
+    tables.set(table, set);
+  };
+
+  const createRe = /create table (?:if not exists )?(?:public\.)?(\w+)\s*\(([\s\S]*?)\n\);/g;
+  for (const m of schema.matchAll(createRe)) {
+    const table = m[1]!;
+    tables.set(table, tables.get(table) ?? new Set<string>());
+    for (const raw of m[2]!.split("\n")) {
+      const line = raw.trim();
+      if (!line || line.startsWith("--")) continue;
+      if (/^(constraint|primary key|unique|foreign key|check|exclude)\b/i.test(line)) continue;
+      const col = /^(\w+)\s/.exec(line);
+      if (col) add(table, col[1]!);
+    }
+  }
+  const alterRe = /alter table (?:only )?(?:public\.)?(\w+)\s+add column (?:if not exists )?(\w+)/gi;
+  for (const m of schema.matchAll(alterRe)) add(m[1]!, m[2]!);
+  return tables;
+}
+
+/** Splits a PostgREST select list on top-level commas, leaving embeds intact. */
+function topLevelParts(select: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let buffer = "";
+  for (const ch of select) {
+    if (ch === "(") depth += 1;
+    else if (ch === ")") depth -= 1;
+    if (ch === "," && depth === 0) {
+      parts.push(buffer);
+      buffer = "";
+    } else buffer += ch;
+  }
+  parts.push(buffer);
+  return parts;
+}
+
+describe("every column the app selects exists on the table", () => {
+  const tables = columnsByTable(sql());
+  const code = sources();
+
+  it("parses the migrations, so an empty map cannot pass this file silently", () => {
+    expect(tables.size).toBeGreaterThan(40);
+    expect(tables.get("data_requests")).toContain("requested_at");
+    expect(tables.get("data_requests")).not.toContain("created_at");
+  });
+
+  it("asks for no column the schema does not have", () => {
+    const wrong: string[] = [];
+    const re = /\.from\("(\w+)"\)\s*\n?\s*\.select\(\s*"([^"]*)"/g;
+    for (const m of code.matchAll(re)) {
+      const table = m[1]!;
+      const columns = tables.get(table);
+      if (!columns) continue;
+      for (const part of topLevelParts(m[2]!)) {
+        const column = part.trim();
+        if (!column || column === "*" || column.includes("(") || column.includes(":")) continue;
+        if (!columns.has(column)) wrong.push(`${table}.${column}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+});

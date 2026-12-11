@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
-import { Redirect, Stack, useFocusEffect, useRouter } from "expo-router";
+import { Redirect, Stack, useFocusEffect } from "expo-router";
 import { Alert, Linking, StyleSheet, View } from "react-native";
-import { space, useTheme } from "../../src/theme";
+import { space } from "../../src/theme";
 import {
   Button,
   Card,
@@ -10,6 +10,8 @@ import {
   Loading,
   Panel,
   Screen,
+  SettingsGroup,
+  SettingsRow,
   Text,
 } from "../../src/components/ui";
 import { useSession } from "../../src/lib/session";
@@ -45,8 +47,6 @@ const WEB = "https://medyra.ca";
  */
 export default function PrivacySettings() {
   const session = useSession();
-  const router = useRouter();
-  const theme = useTheme();
 
   const [notices, setNotices] = useState<MemberNotice[]>([]);
   const [reports, setReports] = useState<MyReport[]>([]);
@@ -135,60 +135,54 @@ export default function PrivacySettings() {
         </Card>
       ) : null}
 
-      <Card>
-        <Text variant="heading" tone="heading">
-          Blocking and muting
-        </Text>
-        <Text variant="small" tone="muted">
-          Block someone from their profile: they can no longer connect with you, message you or
-          see your posts, and you no longer see theirs. Muting is weaker -- it hides their content
-          from you and changes nothing else. Neither is ever announced to them.
-        </Text>
-        <Button
-          label="Manage blocked members on the website"
-          variant="secondary"
+      <SettingsGroup
+        title="Blocking and muting"
+        footer={
+          "Block someone from their profile: they can no longer connect with you, message you or " +
+          "see your posts, and you no longer see theirs. Muting is weaker \u2014 it hides their content " +
+          "from you and changes nothing else. Neither is ever announced to them."
+        }
+      >
+        <SettingsRow
+          label="Manage blocked members"
+          external
           onPress={() => void Linking.openURL(`${WEB}/settings`)}
         />
-      </Card>
+      </SettingsGroup>
 
-      <Card>
-        <Text variant="heading" tone="heading">
-          Reports you have sent
-        </Text>
+      <SettingsGroup
+        title="Reports you have sent"
+        footer={
+          "A person reads every report. You are not told the outcome, and nothing automated " +
+          "reviews them \u2014 Medyra has no automated or AI moderation."
+        }
+      >
         {reports.length === 0 ? (
-          <Text variant="small" tone="muted">
-            You have not reported anything.
-          </Text>
+          <SettingsRow label="You have not reported anything" />
         ) : (
           reports.map((report) => (
-            <View key={report.id} style={styles.item}>
-              <Text variant="small">
-                A {report.target_type} — {reportReasonLabel(report.reason)}
-              </Text>
-              <RelativeTime iso={report.created_at} />
-            </View>
+            <SettingsRow
+              key={report.id}
+              label={`A ${report.target_type} \u2014 ${reportReasonLabel(report.reason)}`}
+              trailing={<RelativeTime iso={report.created_at} />}
+            />
           ))
         )}
-        <Text variant="tiny" tone="muted">
-          A person reads every report. You are not told the outcome, and nothing automated reviews
-          them -- Medyra has no automated or AI moderation.
-        </Text>
-      </Card>
+      </SettingsGroup>
 
-      <Card>
-        <Text variant="heading" tone="heading">
-          Your data
-        </Text>
-        <Text variant="small" tone="muted">
-          You can download a copy of your data from the website. The app does not do it because
-          the export is a file the browser downloads.
-        </Text>
-        <Button
+      <SettingsGroup
+        title="Your data"
+        footer={
+          "You can download a copy of your data from the website. The app does not do it because " +
+          "the export is a file the browser downloads."
+        }
+      >
+        <SettingsRow
           label="Download your data"
-          variant="secondary"
+          external
           onPress={() => void Linking.openURL(`${WEB}/settings`)}
         />
-      </Card>
+      </SettingsGroup>
 
       <Card>
         <Text variant="heading" tone="heading">
@@ -201,7 +195,7 @@ export default function PrivacySettings() {
               Your deletion request is recorded. Your account stays as it is for 30 days, then an
               administrator carries it out. To cancel it, use the website or write to support.
             </Text>
-            <RelativeTime iso={pendingDeletion.created_at} />
+            <RelativeTime iso={pendingDeletion.requested_at} />
           </>
         ) : (
           <>
@@ -224,40 +218,30 @@ export default function PrivacySettings() {
         )}
       </Card>
 
-      <Card>
-        <Text variant="heading" tone="heading">
-          Policies
-        </Text>
-        <Button
+      <SettingsGroup
+        title="Policies"
+        footer="These pages are drafts that have not had legal review yet. They say so at the top."
+      >
+        <SettingsRow
           label="Community guidelines"
-          variant="quiet"
-          haptic={false}
+          external
           onPress={() => void Linking.openURL(POLICY_URL.guidelines)}
         />
-        <Button
+        <SettingsRow
           label="Privacy policy"
-          variant="quiet"
-          haptic={false}
+          external
           onPress={() => void Linking.openURL(POLICY_URL.privacy)}
         />
-        <Button
-          label="Terms"
-          variant="quiet"
-          haptic={false}
-          onPress={() => void Linking.openURL(POLICY_URL.terms)}
-        />
-        <Text variant="tiny" style={{ color: theme.color.muted }}>
-          These pages are drafts that have not had legal review yet. They say so at the top.
-        </Text>
-      </Card>
+        <SettingsRow label="Terms" external onPress={() => void Linking.openURL(POLICY_URL.terms)} />
+      </SettingsGroup>
 
       <Panel>
         <Text variant="label" tone="heading">
           Support
         </Text>
         <Text variant="tiny" tone="muted">
-          For anything else -- a question about a decision, a privacy request, or a safety concern
-          that needs a person -- write to support through the contact page.
+          For anything else — a question about a decision, a privacy request, or a safety concern
+          that needs a person — write to support through the contact page.
         </Text>
         <Button
           label="Contact Medyra"
@@ -272,13 +256,6 @@ export default function PrivacySettings() {
           crisis service and nobody here is monitoring for emergencies.
         </Text>
       </Panel>
-
-      <Button
-        label="Back to settings"
-        variant="quiet"
-        haptic={false}
-        onPress={() => router.back()}
-      />
     </Screen>
   );
 }
