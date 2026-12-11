@@ -112,6 +112,30 @@ cards `md` (12). `radius` is `sm` 8 / `md` 12 / `lg` 16 / `xl` 22 / `pill` 999. 
 `MIN_TAP` is 44 (Apple's minimum, tested) and `HIT_SLOP` adds 8pt around small controls so an
 icon-sized target is still 44pt to a finger.
 
+### Motion under the finger
+
+Two kinds of motion, two sets of tokens, and they are not interchangeable. `duration` is for
+things that appear and disappear on their own. **`spring` is for a response to touch**, and it is
+a duration-and-damping spring rather than mass-and-stiffness, because the two numbers then say
+what you want (how long, how bouncy) instead of describing a physics rig you tune by guesswork.
+
+| Token | Value | For |
+|---|---|---|
+| `spring.press` | 140ms, dampingRatio 1 | Going down. Critically damped: a press must not wobble |
+| `spring.release` | 320ms, dampingRatio 0.72 | Coming back. A trace of overshoot, so a control feels sprung rather than switched |
+| `PRESS_SCALE` | 0.97 | How far a pressed control shrinks. iOS barely moves; it just responds |
+
+`spring.press` is deliberately shorter than `duration.fast`: feedback under a finger has to feel
+immediate, not animated.
+
+Everything tappable goes through `PressableScale`, which runs the dip on the UI thread with
+Reanimated shared values, so it still happens on the frame you touched the screen while a feed
+page is being parsed. Driving it from React state would drop exactly the frames that matter. It
+is interruptible (shared values retarget, they do not restart), and under Reduce Motion it drops
+the scale but **keeps the opacity change** -- removing the feedback entirely is not an
+accessibility win, because the member still has to know the tap registered. Both branches are
+measured in the browser, which is the only place this project can measure them today.
+
 ## 7. Native, not a shrunken website
 
 What makes it feel like an iOS app rather than the desktop layout at phone width:
@@ -122,6 +146,16 @@ What makes it feel like an iOS app rather than the desktop layout at phone width
   a grabber and the feed stays visible behind it.
 - **SF Symbols** on iOS via `expo-symbols`, Material Icons elsewhere, both behind one `<Icon>`.
 - **`@expo/ui` `BottomSheet`** for the verification detail -- real SwiftUI.
+- **A real `UISegmentedControl`** for short either/or filters (All/Unread, Discover/Yours,
+  Discover/Requests/Connections), through `@expo/ui/swift-ui`'s `Picker` with
+  `pickerStyle('segmented')`. `src/components/ui/segmented.ios.tsx` is the iOS build and
+  `segmented.tsx` the chip fallback: `@expo/ui/swift-ui` is iOS-only and crashes elsewhere, so
+  the split is a file extension, and it lives in `src/components/` because Expo Router does not
+  resolve platform extensions for route files. It is the wrong control for the feed's seven
+  categories or the directory's eleven fields -- a segmented control cannot scroll, and eleven
+  cramped segments is worse than a row of chips. Those stay `ChipChoice`.
+- **Controls dip under the finger** instead of changing colour. A pressed-background swap is a
+  hover state wearing a touch costume, and it arrives a render late. See the motion tokens above.
 - **Pull-to-refresh** on every list, with the brand colour as the spinner tint.
 - **Haptics**: one light tap on a primary action. Not on every press.
 - **Safe areas** handled by `Screen`, which also owns the `KeyboardAvoidingView`, so no screen

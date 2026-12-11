@@ -225,6 +225,21 @@ is the decision record.
   the app, its config, or an EAS environment a build profile uses. `src/lib/env.ts` refuses to
   start on a key that looks secret, and `ALLOWED_PROJECT_REF` allowlists the one project a build
   may talk to. No browser cookie is ever copied into mobile code.
+- **Motion belongs to touch.** Everything tappable goes through `PressableScale`
+  (`src/components/ui/`), which dips and dims on the UI thread with Reanimated shared values;
+  controls never change colour on press, because that is a hover state arriving a render late.
+  `spring.press` / `spring.release` / `PRESS_SCALE` in `tokens.ts` are the only values for a
+  response to touch — `duration` is for entrances and exits. Under Reduce Motion the scale goes
+  and the opacity change stays: feedback is not optional. Reanimated 4 needs `babel.config.js`
+  (the worklets plugin, which `babel-preset-expo` does not add), `react-native-worklets` as a
+  **direct** dependency (expo-doctor fails otherwise and the app can crash outside Expo Go),
+  `GestureHandlerRootView` at the root, and `resolver: "react-native-reanimated/jest/resolver"`
+  in the Jest config.
+- **Reach for `@expo/ui` before building a control.** Sheets, pickers, toggles, sliders, menus
+  and grouped form rows have real SwiftUI equivalents there. Short either/or filters use
+  `Segmented`, which is a real `UISegmentedControl` via `segmented.ios.tsx`; `@expo/ui/swift-ui`
+  is iOS-only and crashes elsewhere, so platform splits are file extensions and live in
+  `src/components/`, never in `app/` (Expo Router does not resolve them for route files).
 - **Design tokens** are in `mobile/src/theme/tokens.ts`: the web's `oklch()` values converted to
   hex (React Native cannot parse `oklch`). `accent` is brand-coloured **text**, `primary` is a
   button **fill**, `border` is a decorative hairline and `borderStrong` outlines a control — they

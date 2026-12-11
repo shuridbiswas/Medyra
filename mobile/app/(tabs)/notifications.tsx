@@ -5,11 +5,11 @@ import { radius, space, useTheme } from "../../src/theme";
 import {
   Avatar,
   Button,
-  ChipChoice,
   EmptyState,
   Loading,
   Panel,
   Screen,
+  Segmented,
   Text,
 } from "../../src/components/ui";
 import { RelativeTime } from "../../src/components/relative-time";
@@ -139,13 +139,14 @@ export default function Notifications() {
         </Panel>
       ) : null}
 
-      <ChipChoice
+      <Segmented
+        label="Show"
         options={[
           { value: "all", label: "All" },
           { value: "unread", label: unread.length > 0 ? `Unread (${unread.length})` : "Unread" },
         ]}
-        selected={[filter]}
-        onSelect={(value) => setFilter(value as "all" | "unread")}
+        value={filter}
+        onChange={(value) => setFilter(value as "all" | "unread")}
       />
 
       {loading ? (

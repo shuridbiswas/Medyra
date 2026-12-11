@@ -1,5 +1,6 @@
-import { Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { radius, space, useTheme } from "../../theme";
+import { PressableScale } from "./pressable-scale";
 import { Text } from "./text";
 
 /** A static label: a post's category, a field of study, the "Unverified" marker. */
@@ -59,9 +60,13 @@ export function ChipChoice({
   const items = options.map((option) => {
     const on = selected.includes(option.value);
     return (
-      <Pressable
+      <PressableScale
         key={option.value}
         onPress={() => onSelect(option.value)}
+        // A filter chip can be tapped several times in a row while scanning options, so it
+        // dips a little less than a button and skips the haptic -- a buzz per chip is noise.
+        scaleTo={0.94}
+        haptic={false}
         accessibilityRole={multiple ? "checkbox" : "radio"}
         accessibilityState={{ checked: on, selected: on }}
         accessibilityLabel={option.label}
@@ -77,7 +82,7 @@ export function ChipChoice({
         <Text variant="label" tone={on ? "onPrimary" : "default"}>
           {option.label}
         </Text>
-      </Pressable>
+      </PressableScale>
     );
   });
 

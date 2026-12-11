@@ -220,9 +220,12 @@ grant is right.
 
 `npx expo-doctor` -- run it after any dependency change.
 
-`npm audit` in `mobile/` reports **3 moderate** advisories, all for a transitive `minimatch`
-inside `@expo/fingerprint` and `expo` itself. The only "fix" npm offers downgrades Expo to
-SDK 52, which is not a fix. Not actionable here; it clears when Expo bumps the dependency.
+`npm audit` in `mobile/` reports **20 moderate** advisories, every one a transitive `minimatch`
+or `glob` inside Jest, `@expo/fingerprint` and `expo` itself. It read 3 before Reanimated and
+`babel-preset-expo` were added as direct dependencies; nothing new was introduced, the same
+tree is simply visible to `npm audit` now. None is runtime code. The only "fix" npm offers
+downgrades Expo to SDK 52, which is not a fix. Not actionable here; it clears when Expo bumps
+the dependency.
 
 ## 7. The web target, and what it is worth
 

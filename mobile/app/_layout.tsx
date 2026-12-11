@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ScrollView, StyleSheet, View, useColorScheme } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { SessionProvider } from "../src/lib/session";
 import { configError } from "../src/lib/supabase";
@@ -18,22 +19,28 @@ export default function RootLayout() {
 
   if (configError) {
     return (
-      <SafeAreaProvider>
-        <ThemeProvider>
-          <StatusBar style="auto" />
-          <ConfigurationProblem reason={configError} />
-        </ThemeProvider>
-      </SafeAreaProvider>
+      <GestureHandlerRootView style={styles.fill}>
+        <SafeAreaProvider>
+          <ThemeProvider>
+            <StatusBar style="auto" />
+            <ConfigurationProblem reason={configError} />
+          </ThemeProvider>
+        </SafeAreaProvider>
+      </GestureHandlerRootView>
     );
   }
 
   return (
-    <SafeAreaProvider>
-      <ThemeProvider>
-        <StatusBar style="auto" />
-        <Gate scheme={scheme} />
-      </ThemeProvider>
-    </SafeAreaProvider>
+    // Gesture Handler needs this above every screen that uses a gesture, and it must be the
+    // outermost view or touches land on the wrong handler. It renders nothing itself.
+    <GestureHandlerRootView style={styles.fill}>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <StatusBar style="auto" />
+          <Gate scheme={scheme} />
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 

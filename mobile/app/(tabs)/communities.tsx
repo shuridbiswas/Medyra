@@ -12,6 +12,7 @@ import {
   Loading,
   Panel,
   Screen,
+  Segmented,
   Text,
   TextField,
 } from "../../src/components/ui";
@@ -88,13 +89,14 @@ export default function Communities() {
         Communities
       </Text>
 
-      <ChipChoice
+      <Segmented
+        label="Which communities"
         options={[
           { value: "all", label: "Discover" },
           { value: "mine", label: "Yours" },
         ]}
-        selected={[scope]}
-        onSelect={(value) => setScope(value as "all" | "mine")}
+        value={scope}
+        onChange={(value) => setScope(value as "all" | "mine")}
       />
 
       <TextField

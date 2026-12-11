@@ -10,6 +10,7 @@ import {
   Loading,
   Panel,
   Screen,
+  Segmented,
   Text,
   TextField,
 } from "../../src/components/ui";
@@ -121,14 +122,15 @@ export default function Network() {
         Your network
       </Text>
 
-      <ChipChoice
+      <Segmented
+        label="Part of your network"
         options={[
           { value: "discover", label: "Discover" },
           { value: "requests", label: pendingLabel },
           { value: "connections", label: "Connections" },
         ]}
-        selected={[tab]}
-        onSelect={(value) => setTab(value as Tab)}
+        value={tab}
+        onChange={(value) => setTab(value as Tab)}
       />
 
       {notice ? <ErrorNotice message={notice} onRetry={() => setNotice(null)} /> : null}

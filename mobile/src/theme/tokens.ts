@@ -156,6 +156,27 @@ export const noShadow = {
 
 export const duration = { fast: 120, normal: 200, slow: 320 } as const;
 
+/**
+ * Springs, for anything the finger is touching.
+ *
+ * A duration-and-damping spring rather than mass/stiffness: the two numbers say what you
+ * actually want (how long, how bouncy) instead of describing a physics rig you then tune by
+ * guesswork. `dampingRatio: 1` is critically damped -- it settles without overshooting, which
+ * is what a press should do. `press` is deliberately faster than `duration.fast`: feedback
+ * under a finger has to feel immediate, not animated.
+ *
+ * Anything here is a *response to touch*. Entrances and exits use `duration` above.
+ */
+export const spring = {
+  /** Scale and opacity while a control is held. */
+  press: { duration: 140, dampingRatio: 1 },
+  /** Letting go: a trace of overshoot, so the control feels sprung rather than switched. */
+  release: { duration: 320, dampingRatio: 0.72 },
+} as const;
+
+/** How far a pressed control shrinks. Small on purpose -- iOS barely moves, it just responds. */
+export const PRESS_SCALE = 0.97;
+
 export const fontFamily = {
   heading: "PlusJakartaSans_700Bold",
   headingSemi: "PlusJakartaSans_600SemiBold",

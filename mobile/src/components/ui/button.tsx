@@ -1,16 +1,14 @@
 import { type ReactNode } from "react";
 import {
   ActivityIndicator,
-  Platform,
-  Pressable,
   StyleSheet,
   View,
   type PressableProps,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import * as Haptics from "expo-haptics";
 import { MIN_TAP, radius, space, useTheme } from "../../theme";
+import { PressableScale } from "./pressable-scale";
 import { Text } from "./text";
 
 type Variant = "primary" | "secondary" | "quiet" | "danger";
@@ -36,23 +34,25 @@ export function Button({
   disabled,
   style,
   haptic = true,
-  onPress,
   ...rest
 }: ButtonProps) {
   const theme = useTheme();
   const { color } = theme;
   const off = disabled || busy;
 
-  const fills: Record<Variant, { bg: string; bgPressed: string; border: string; tone: "onPrimary" | "accent" | "danger" }> = {
-    primary: { bg: color.primary, bgPressed: color.primaryPressed, border: "transparent", tone: "onPrimary" },
-    secondary: { bg: "transparent", bgPressed: color.tint, border: color.primary, tone: "accent" },
-    quiet: { bg: "transparent", bgPressed: color.sand, border: "transparent", tone: "accent" },
-    danger: { bg: "transparent", bgPressed: color.tint, border: color.danger, tone: "danger" },
+  // No pressed colour. A native button does not change hue under the finger -- it dips and
+  // dims, which `PressableScale` does on the UI thread. Swapping the background on press is a
+  // hover state wearing a touch costume, and it arrives a render late.
+  const fills: Record<Variant, { bg: string; border: string; tone: "onPrimary" | "accent" | "danger" }> = {
+    primary: { bg: color.primary, border: "transparent", tone: "onPrimary" },
+    secondary: { bg: "transparent", border: color.primary, tone: "accent" },
+    quiet: { bg: "transparent", border: "transparent", tone: "accent" },
+    danger: { bg: "transparent", border: color.danger, tone: "danger" },
   };
   const fill = fills[variant];
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       // Named explicitly rather than left to the child text: while `busy` the label is replaced
       // by a spinner, and without this the button would lose its name exactly when a screen
@@ -60,16 +60,11 @@ export function Button({
       accessibilityLabel={label}
       accessibilityState={{ disabled: off, busy }}
       disabled={off}
-      onPress={(event) => {
-        if (haptic && Platform.OS === "ios") {
-          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        }
-        onPress?.(event);
-      }}
-      style={({ pressed }) => [
+      haptic={haptic}
+      style={[
         styles.base,
         {
-          backgroundColor: pressed ? fill.bgPressed : fill.bg,
+          backgroundColor: fill.bg,
           borderColor: fill.border,
           borderWidth: fill.border === "transparent" ? 0 : 1,
         },
@@ -92,7 +87,7 @@ export function Button({
           </Text>
         </View>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 
