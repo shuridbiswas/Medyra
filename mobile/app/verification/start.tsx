@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { Linking, StyleSheet, View } from "react-native";
-import { space } from "../../src/theme";
+import { Linking } from "react-native";
 import {
   Button,
   Card,
-  ChipChoice,
   ErrorNotice,
   Loading,
   Panel,
   Screen,
+  SettingsGroup,
+  SettingsRow,
   Text,
   TextField,
 } from "../../src/components/ui";
@@ -145,85 +145,94 @@ export default function StartVerification() {
         </Text>
       </Panel>
 
-      <Card>
-        <Text variant="heading" tone="heading">
-          {text(t.institution, lang)}
-        </Text>
-        <TextField
-          label={lang === "fr" ? "Rechercher" : "Search"}
-          value={query}
-          onChangeText={setQuery}
-          autoCapitalize="none"
-        />
-        {groups.universities.length > 0 ? (
-          <>
-            <Text variant="label" tone="muted">
-              {text(t.universities, lang)}
-            </Text>
-            <ChipChoice
-              options={groups.universities.map((i) => ({ value: i.id, label: i.name }))}
-              selected={institutionId ? [institutionId] : []}
-              onSelect={setInstitutionId}
+      <TextField
+        label={text(t.institution, lang)}
+        placeholder={lang === "fr" ? "Rechercher" : "Search"}
+        value={query}
+        onChangeText={setQuery}
+        autoCapitalize="none"
+      />
+
+      {/*
+        Picking one institution out of twenty-odd proper names is a list, not a filter. Chips
+        wrapped it into a wall of pills with no reading order; rows with a checkmark are what iOS
+        uses to choose one of many, and they keep the two kinds of institution apart.
+      */}
+      {groups.universities.length > 0 ? (
+        <SettingsGroup title={text(t.universities, lang)} choice>
+          {groups.universities.map((i) => (
+            <SettingsRow
+              key={i.id}
+              label={i.name}
+              selected={institutionId === i.id}
+              onPress={() => setInstitutionId(i.id)}
             />
-          </>
-        ) : null}
-        {groups.colleges.length > 0 ? (
-          <>
-            <Text variant="label" tone="muted">
-              {text(t.colleges, lang)}
-            </Text>
-            <ChipChoice
-              options={groups.colleges.map((i) => ({ value: i.id, label: i.name }))}
-              selected={institutionId ? [institutionId] : []}
-              onSelect={setInstitutionId}
+          ))}
+        </SettingsGroup>
+      ) : null}
+
+      {groups.colleges.length > 0 ? (
+        <SettingsGroup title={text(t.colleges, lang)} choice>
+          {groups.colleges.map((i) => (
+            <SettingsRow
+              key={i.id}
+              label={i.name}
+              selected={institutionId === i.id}
+              onPress={() => setInstitutionId(i.id)}
             />
-          </>
-        ) : null}
-        {groups.universities.length === 0 && groups.colleges.length === 0 ? (
+          ))}
+        </SettingsGroup>
+      ) : null}
+
+      {groups.universities.length === 0 && groups.colleges.length === 0 ? (
+        <Panel>
           <Text variant="small" tone="muted">
             {lang === "fr" ? "Aucun établissement trouvé." : "No institution matched."}
           </Text>
-        ) : null}
-      </Card>
+        </Panel>
+      ) : null}
 
       {detail ? (
         <>
-          <Card>
-            <Text variant="heading" tone="heading">
-              {text(t.program, lang)}
-            </Text>
-            {detail.programs.length === 0 ? (
-              <Text variant="small" tone="muted">
-                {text(t.noPrograms, lang)}
-              </Text>
-            ) : (
-              <ChipChoice
-                options={[
-                  { value: "", label: text(t.noProgram, lang) },
-                  ...detail.programs.map((p) => ({ value: p.id, label: p.official_name })),
-                ]}
-                selected={[programId ?? ""]}
-                onSelect={(v) => setProgramId(v === "" ? null : v)}
+          {detail.programs.length === 0 ? (
+            <SettingsGroup title={text(t.program, lang)} footer={text(t.noPrograms, lang)}>
+              <SettingsRow label={text(t.noProgram, lang)} selected />
+            </SettingsGroup>
+          ) : (
+            <SettingsGroup title={text(t.program, lang)} choice>
+              <SettingsRow
+                label={text(t.noProgram, lang)}
+                selected={programId === null}
+                onPress={() => setProgramId(null)}
               />
-            )}
-          </Card>
+              {detail.programs.map((p) => (
+                <SettingsRow
+                  key={p.id}
+                  label={p.official_name}
+                  selected={programId === p.id}
+                  onPress={() => setProgramId(p.id)}
+                />
+              ))}
+            </SettingsGroup>
+          )}
 
-          <Card>
-            <Text variant="heading" tone="heading">
-              {text(t.method, lang)}
-            </Text>
-            <ChipChoice
-              options={available.map((m) => ({ value: m, label: text(METHOD_LABEL[m]!, lang) }))}
-              selected={[method]}
-              onSelect={(v) => setMethod(v as Method)}
-            />
-            {METHOD_HELP[method] ? (
-              <Text variant="small" tone="muted">
-                {text(METHOD_HELP[method]!, lang)}
-              </Text>
-            ) : null}
-            <EmailStepNote institution={detail.institution} lang={lang} />
-          </Card>
+          {/* The labels are sentences, so this is a choice list and never a segmented control. */}
+          <SettingsGroup
+            title={text(t.method, lang)}
+            choice
+            footer={METHOD_HELP[method] ? text(METHOD_HELP[method]!, lang) : undefined}
+          >
+            {available.map((m) => (
+              <SettingsRow
+                key={m}
+                label={text(METHOD_LABEL[m]!, lang)}
+                selected={method === m}
+                onPress={() => setMethod(m)}
+              />
+            ))}
+          </SettingsGroup>
+
+          <EmailStepNote institution={detail.institution} lang={lang} />
 
           <Card>
             <Text variant="heading" tone="heading">
@@ -275,8 +284,10 @@ export default function StartVerification() {
  */
 function EmailStepNote({ institution, lang }: { institution: Institution; lang: Lang }) {
   const hasDomain = institutionHasDomain(institution);
+  // Stands on the canvas now that the method list is a group rather than a card, so it brings
+  // its own surface instead of borrowing one.
   return (
-    <View style={styles.note}>
+    <Panel>
       <Text variant="label" tone="heading">
         {text(t.schoolEmail, lang)}
       </Text>
@@ -286,10 +297,7 @@ function EmailStepNote({ institution, lang }: { institution: Institution; lang: 
       <Text variant="tiny" tone="muted">
         {text(t.schoolEmailHelp, lang)}
       </Text>
-    </View>
+    </Panel>
   );
 }
 
-const styles = StyleSheet.create({
-  note: { gap: space.xs, paddingTop: space.sm },
-});

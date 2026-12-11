@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, Switch, type SwitchProps, View } from "react-native";
 import { radius, space, useTheme } from "../../theme";
 import { Icon } from "./icon";
 import { PressableScale } from "./pressable-scale";
@@ -48,6 +48,11 @@ export type SettingsRowProps = {
   navigates?: boolean;
   /** Leaves for the website. Marked with the system's "out of the box" symbol instead. */
   external?: boolean;
+  /**
+   * Marks this row as one option in a single choice. `true` draws the checkmark. Defined at all
+   * turns the row into a radio for screen readers, so leave it undefined on ordinary rows.
+   */
+  selected?: boolean;
   /** Anything custom on the right. Wins over `value`, `navigates` and `external`. */
   trailing?: ReactNode;
 };
@@ -59,15 +64,23 @@ export function SettingsRow({
   onPress,
   navigates = false,
   external = false,
+  selected,
   trailing,
 }: SettingsRowProps) {
   const theme = useTheme();
+  const isChoice = selected !== undefined;
 
   // A chevron and an outward arrow are different promises -- "opens a screen here" against
   // "leaves the app" -- and iOS users already read them as different. Never show both.
   const right =
     trailing ??
-    (value !== undefined ? (
+    (isChoice ? (
+      // Only the chosen row is marked. iOS leaves the others blank rather than drawing an empty
+      // circle, so the column reads as one answer instead of a list of switches.
+      selected ? (
+        <Icon sf="checkmark" md="check" size="sm" color={theme.color.accent} />
+      ) : null
+    ) : value !== undefined ? (
       <Text variant="small" tone="muted" numberOfLines={1}>
         {value}
       </Text>
@@ -99,12 +112,74 @@ export function SettingsRow({
       onPress={onPress}
       scaleTo={0.99}
       haptic={false}
-      accessibilityRole="button"
+      accessibilityRole={isChoice ? "radio" : "button"}
+      accessibilityState={isChoice ? { checked: selected } : undefined}
       accessibilityLabel={value ? `${label}, ${value}` : label}
       accessibilityHint={external ? "Opens the Medyra website" : undefined}
     >
       {body}
     </PressableScale>
+  );
+}
+
+/** React Native has no `activeThumbColor`; react-native-web does, and needs it. See below. */
+const WebAwareSwitch = Switch as React.ComponentType<SwitchProps & { activeThumbColor?: string }>;
+
+/**
+ * A row carrying a boolean.
+ *
+ * React Native's `Switch` is a real `UISwitch` on iOS, so this needs no native wrapper -- which
+ * is the whole reason not to reach for `@expo/ui`'s `Toggle` here.
+ *
+ * The label is fixed and the switch carries the state. A button whose text flips between "Open
+ * to mentoring" and "Not currently mentoring" cannot be read: there is no way to tell whether
+ * the words describe what is true now or what tapping would make true.
+ *
+ * Only the switch is the control, as in iOS Settings, so a mistimed tap on the label cannot
+ * change a setting.
+ */
+export function SettingsToggle({
+  label,
+  detail,
+  value,
+  onValueChange,
+}: {
+  label: string;
+  detail?: string;
+  value: boolean;
+  onValueChange: (next: boolean) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={styles.row}>
+      <View style={styles.labels}>
+        <Text>{label}</Text>
+        {detail ? (
+          <Text variant="small" tone="muted">
+            {detail}
+          </Text>
+        ) : null}
+      </View>
+      {/*
+        A UISwitch's grip is white in both states, so it is set rather than left to the default.
+        `ios_backgroundColor` is the track behind the grip when off, which iOS fills with a light
+        grey that is wrong against the dark palette.
+
+        `activeThumbColor` is the web's alone, and it is not optional there: react-native-web
+        reads `thumbColor` only while the switch is off and falls back to its own Material teal
+        once it is on, which in this app looks like a rendering fault. It is passed on web only
+        because React Native has no such prop.
+      */}
+      <WebAwareSwitch
+        value={value}
+        onValueChange={onValueChange}
+        accessibilityLabel={label}
+        trackColor={{ false: theme.color.border, true: theme.color.primary }}
+        thumbColor={theme.color.onPrimary}
+        ios_backgroundColor={theme.color.border}
+        {...(Platform.OS === "web" ? { activeThumbColor: theme.color.onPrimary } : null)}
+      />
+    </View>
   );
 }
 
@@ -119,10 +194,13 @@ export function SettingsRow({
 export function SettingsGroup({
   title,
   footer,
+  choice = false,
   children,
 }: {
   title?: string;
   footer?: string;
+  /** These rows are one single choice, so the group is announced as a radio group. */
+  choice?: boolean;
   children: ReactNode;
 }) {
   const theme = useTheme();
@@ -140,6 +218,8 @@ export function SettingsGroup({
       ) : null}
 
       <View
+        accessibilityRole={choice ? "radiogroup" : undefined}
+        accessibilityLabel={choice ? title : undefined}
         style={[
           styles.card,
           { backgroundColor: theme.color.surface, borderColor: theme.color.border },

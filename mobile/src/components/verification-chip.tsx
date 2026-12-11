@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Host, BottomSheet } from "@expo/ui";
+import { Host, BottomSheet, RNHostView } from "@expo/ui";
 import { radius, space, useTheme } from "../theme";
 import { Text } from "./ui/text";
 import {
@@ -61,22 +61,34 @@ export function VerificationChip({ badge }: { badge?: MemberBadge | null }) {
 
       <Host style={styles.host}>
         <BottomSheet isPresented={open} onDismiss={() => setOpen(false)}>
-          <View style={[styles.sheet, { backgroundColor: theme.color.surface }]}>
-            <Text variant="heading" tone="heading">
-              What was verified
-            </Text>
-            {credentials.map((c) => (
-              <View key={`${c.institution_name}-${c.claim_type}-${c.program_name ?? ""}`} style={styles.group}>
-                <Row label="Credential" value={credentialTitle(c)} strong />
-                <Row label="Institution" value={institutionName(c)} />
-                <Row label="Verification method" value={methodLabel(c.verification_method)} />
-                <Row label="Last verified" value={c.verified_at?.slice(0, 10) ?? "Unknown"} />
-              </View>
-            ))}
-            <Text variant="small" tone="muted">
-              Credential scope: student status, not professional licensure.
-            </Text>
-          </View>
+          {/*
+            A sheet's children land in a SwiftUI `Group`, so React Native content has to be
+            hosted rather than handed over bare: unwrapped, it has no intrinsic size and
+            stretches to fill instead of reporting its height -- and with no `snapPoints` this
+            sheet is `fitToContents`, so its height is exactly what that measurement returns.
+            `vertical` hugs the content's height while the width still fills.
+          */}
+          <RNHostView matchContents={{ vertical: true }}>
+            <View style={[styles.sheet, { backgroundColor: theme.color.surface }]}>
+              <Text variant="heading" tone="heading">
+                What was verified
+              </Text>
+              {credentials.map((c) => (
+                <View
+                  key={`${c.institution_name}-${c.claim_type}-${c.program_name ?? ""}`}
+                  style={styles.group}
+                >
+                  <Row label="Credential" value={credentialTitle(c)} strong />
+                  <Row label="Institution" value={institutionName(c)} />
+                  <Row label="Verification method" value={methodLabel(c.verification_method)} />
+                  <Row label="Last verified" value={c.verified_at?.slice(0, 10) ?? "Unknown"} />
+                </View>
+              ))}
+              <Text variant="small" tone="muted">
+                Credential scope: student status, not professional licensure.
+              </Text>
+            </View>
+          </RNHostView>
         </BottomSheet>
       </Host>
     </>

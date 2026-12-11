@@ -9,6 +9,8 @@ import {
   Loading,
   Panel,
   Screen,
+  SettingsGroup,
+  SettingsToggle,
   Text,
   TextField,
 } from "../../src/components/ui";
@@ -219,29 +221,24 @@ export default function EditProfile() {
         hint="Where you are heading. Optional."
       />
 
-      <Card>
-        <Text variant="heading" tone="heading">
-          Mentorship
-        </Text>
-        <Button
-          label={values.open_to_mentor ? "Open to mentoring others" : "Not currently mentoring"}
-          variant={values.open_to_mentor ? "primary" : "secondary"}
-          onPress={() => set("open_to_mentor", !values.open_to_mentor)}
-          accessibilityRole="switch"
-          accessibilityState={{ checked: values.open_to_mentor }}
+      <SettingsGroup
+        title="Mentorship"
+        footer={
+          "These are self-reported and shown to other members as such. Medyra does not verify " +
+          "mentorship experience, and a mentor here is not a clinical supervisor."
+        }
+      >
+        <SettingsToggle
+          label="Open to mentoring others"
+          value={values.open_to_mentor}
+          onValueChange={(next) => set("open_to_mentor", next)}
         />
-        <Button
-          label={values.looking_for_mentorship ? "Looking for a mentor" : "Not looking for a mentor"}
-          variant={values.looking_for_mentorship ? "primary" : "secondary"}
-          onPress={() => set("looking_for_mentorship", !values.looking_for_mentorship)}
-          accessibilityRole="switch"
-          accessibilityState={{ checked: values.looking_for_mentorship }}
+        <SettingsToggle
+          label="Looking for a mentor"
+          value={values.looking_for_mentorship}
+          onValueChange={(next) => set("looking_for_mentorship", next)}
         />
-        <Text variant="tiny" tone="muted">
-          These are self-reported and shown to other members as such. Medyra does not verify
-          mentorship experience, and a mentor here is not a clinical supervisor.
-        </Text>
-      </Card>
+      </SettingsGroup>
 
       <Panel>
         <Text variant="tiny" tone="muted">

@@ -248,7 +248,11 @@ is the decision record.
   chevron for a screen, outward arrow for the website); `settings-list.tsx`'s header comment has
   the full reasoning. A group's **footer carries the product's required statements** — what
   verification covers, that the policy pages are drafts, that no automated moderation exists — so
-  never move a row out of a group without carrying its footer.
+  never move a row out of a group without carrying its footer. One-of-many is a checkmark list
+  (`SettingsRow selected` + `SettingsGroup choice`), not a chip cloud; a boolean is
+  `SettingsToggle`, whose React Native `Switch` is already a real `UISwitch`. React Native
+  content inside an `@expo/ui` sheet or control must be wrapped in `RNHostView`, or it has no
+  intrinsic size to report.
 - **A wrong column is worse than a wrong table.** PostgREST answers 400 and these call sites drop
   the error into an empty list, so the screen renders a calm, confident lie (`data_requests`
   selected `created_at`, where the column is `requested_at`, and a member with a deletion already

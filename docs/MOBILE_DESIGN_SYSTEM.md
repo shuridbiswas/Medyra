@@ -173,7 +173,21 @@ What makes it feel like an iOS app rather than the desktop layout at phone width
   `colors.gray[900]` / `colors.background`, drawing off-palette and outside `theme.test.ts`.
   Bounded controls are a different matter and still belong to `@expo/ui`: `Segmented` and the
   verification `BottomSheet` both have an intrinsic size, which is what `Host matchContents` is
-  for.
+  for. React Native content inside either has to be wrapped in `RNHostView` ("Hosts React Native
+  views inside SwiftUI views") -- handed over bare it has no intrinsic size and stretches to fill
+  instead of reporting its height, and a sheet with no `snapPoints` is `fitToContents`, so that
+  measurement *is* its height.
+- **One of many is a checkmark list, not a chip cloud.** `SettingsRow`'s `selected` prop draws
+  the checkmark and makes the row a radio; `SettingsGroup choice` announces the group. Chips are
+  for a short filter you scan at a glance (feed categories, directory fields) -- picking one
+  institution out of twenty-odd proper names wrapped them into a wall of pills with no reading
+  order. If the labels are sentences, it is a choice list, never a segmented control.
+- **A boolean is a switch** (`SettingsToggle`), with a fixed label. React Native's `Switch` is
+  already a real `UISwitch` on iOS, so this needs no native wrapper. A button whose text flips
+  between "Open to mentoring" and "Not currently mentoring" cannot be read -- nothing tells you
+  whether the words describe what is true now or what tapping would make true. On web,
+  react-native-web reads `thumbColor` only while the switch is off and falls back to its own
+  Material teal once on, so `activeThumbColor` is passed there too.
 - **Controls dip under the finger** instead of changing colour. A pressed-background swap is a
   hover state wearing a touch costume, and it arrives a render late. See the motion tokens above.
 - **Pull-to-refresh** on every list, with the brand colour as the spinner tint.
