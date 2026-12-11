@@ -19,8 +19,11 @@ import type { SegmentedProps } from "./segmented";
  * declared as tagged `Text` children, which is how SwiftUI's `Picker` expects them.
  */
 export function Segmented({ options, value, onChange, label }: SegmentedProps) {
+  // Height hugs the control, width fills. Plain `matchContents` sizes both axes to the segments'
+  // ideal width, which would leave a short control floating in a wide row; a segmented filter is
+  // full width on iOS.
   return (
-    <Host matchContents>
+    <Host matchContents={{ vertical: true }}>
       <Picker
         selection={value}
         onSelectionChange={(next) => {

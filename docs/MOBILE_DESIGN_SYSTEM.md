@@ -154,13 +154,26 @@ What makes it feel like an iOS app rather than the desktop layout at phone width
   resolve platform extensions for route files. It is the wrong control for the feed's seven
   categories or the directory's eleven fields -- a segmented control cannot scroll, and eleven
   cramped segments is worse than a row of chips. Those stay `ChipChoice`.
-- **Settings are grouped rows, not cards of buttons** (`SettingsGroup` / `SettingsRow` over
-  `@expo/ui`'s `FieldGroup` and `ListItem`). Uppercase section header, hairline separators, the
-  value greyed at the right, a chevron for "opens a screen" and the outward arrow for "leaves for
-  the website" -- those two are different promises and iOS users read them as different. The
-  footer under a group is where iOS puts a caveat, which is why the product's required statements
-  (what verification covers, that the policy pages are drafts, that no automated moderation
-  exists) map onto it exactly. A row moved without its footer silently deletes a promise.
+- **Settings are grouped rows, not cards of buttons** (`SettingsGroup` / `SettingsRow`).
+  Uppercase section header, hairline separators, the value greyed at the right, a chevron for
+  "opens a screen" and the outward arrow for "leaves for the website" -- those two are different
+  promises and iOS users read them as different. The footer under a group is where iOS puts a
+  caveat, which is why the product's required statements (what verification covers, that the
+  policy pages are drafts, that no automated moderation exists) map onto it exactly. A row moved
+  without its footer silently deletes a promise.
+
+  These are React Native, **not** `@expo/ui`'s `FieldGroup` / `ListItem`, which were tried first
+  and are the wrong component for a row group inside an existing scroll view. Three reasons, in
+  the header comment of `settings-list.tsx`: `FieldGroup` is a SwiftUI `Form` and therefore its
+  own scroll container, so stacking several inside `Screen`'s `ScrollView` nests scroll views and
+  asks `Host matchContents` to measure something with no intrinsic height; `ListItem`'s iOS build
+  wraps its leading and trailing slots in `RNHostView` but drops the headline straight into a
+  SwiftUI `VStack`, where a React Native `<Text>` is not a view -- so the label would have been
+  wrong or missing on iOS and nothing on web would have shown it; and the web build hardcodes
+  `colors.gray[900]` / `colors.background`, drawing off-palette and outside `theme.test.ts`.
+  Bounded controls are a different matter and still belong to `@expo/ui`: `Segmented` and the
+  verification `BottomSheet` both have an intrinsic size, which is what `Host matchContents` is
+  for.
 - **Controls dip under the finger** instead of changing colour. A pressed-background swap is a
   hover state wearing a touch costume, and it arrives a render late. See the motion tokens above.
 - **Pull-to-refresh** on every list, with the brand colour as the spinner tint.

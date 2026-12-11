@@ -1,36 +1,57 @@
 import { type ReactNode } from "react";
-import { FieldGroup, Host, ListItem } from "@expo/ui";
-import { Text as RNText } from "react-native";
-import { useTheme } from "../../theme";
+import { StyleSheet, View } from "react-native";
+import { radius, space, useTheme } from "../../theme";
 import { Icon } from "./icon";
+import { PressableScale } from "./pressable-scale";
+import { Text } from "./text";
+
+/**
+ * Grouped settings rows: an uppercase section header, a card of rows divided by hairlines, and
+ * an explanatory footer underneath. The shape iOS has used for its own settings for years.
+ *
+ * **Why this is React Native and not `@expo/ui`'s `FieldGroup`/`ListItem`,** which look like the
+ * obvious answer and were tried first:
+ *
+ *  1. `FieldGroup` is a SwiftUI `Form` -- its own documentation calls it "a scrollable
+ *     container". Every screen here already sits inside `Screen`'s `ScrollView`, so several
+ *     Forms stacked in one meant nesting scroll views and asking `Host matchContents` to measure
+ *     a container that has no intrinsic height. Using it as designed would mean making the Form
+ *     the screen's scroll root, which would give up the safe areas, keyboard avoidance and
+ *     pull-to-refresh that `Screen` owns for every other screen.
+ *  2. `ListItem`'s iOS build wraps the leading and trailing slots in `RNHostView` but passes the
+ *     headline straight into a SwiftUI `VStack`. A React Native `<Text>` there is not a SwiftUI
+ *     view, so the label would have rendered wrong, or not at all, on the one platform that
+ *     matters. Nothing on web would have shown it: there `ListItem` is React Native already.
+ *  3. That web build hardcodes its own greys (`colors.gray[900]`, `colors.background`), so the
+ *     groups were drawing off-palette and outside `theme.test.ts`'s contrast checks.
+ *
+ * None of that is a fault in `@expo/ui` -- it is the wrong component for a row group inside an
+ * existing scroll view. Bounded controls still belong to it: `Segmented` is a real
+ * `UISegmentedControl` and the verification sheet is a real `BottomSheet`, both of which have an
+ * intrinsic size, which is what `Host matchContents` is for.
+ *
+ * The row metrics below match SwiftUI's own `Form`: 48pt minimum height so a one-line row does
+ * not collapse to its text, and 16pt horizontal insets.
+ */
+
+/** SwiftUI `Form` gives a single-line row this height; `MIN_TAP` (44) is the floor, not the look. */
+const ROW_HEIGHT = 48;
 
 export type SettingsRowProps = {
   label: string;
-  /** The second line: what this row is for. */
+  /** A second line under the label: what this row is for. */
   detail?: string;
-  /** A read-only value, shown greyed at the right, the way iOS shows a setting's current state. */
+  /** A read-only value, greyed at the right, the way iOS shows a setting's current state. */
   value?: string;
   onPress?: () => void;
-  /** Shows the chevron that means "this opens somewhere else". */
+  /** Shows the chevron that means "this opens another screen". */
   navigates?: boolean;
-  /** Leaves the website. Shown with the system's own "opens elsewhere" symbol. */
+  /** Leaves for the website. Marked with the system's "out of the box" symbol instead. */
   external?: boolean;
-  /** Deletion and the like. Tints the label. */
-  destructive?: boolean;
+  /** Anything custom on the right. Wins over `value`, `navigates` and `external`. */
   trailing?: ReactNode;
 };
 
-/**
- * One row in a grouped settings list.
- *
- * On iOS this is a SwiftUI row inside a `Form` section: full-width, separators drawn by the
- * platform, the whole rectangle tappable including the gap between the label and the chevron.
- * Everywhere else `@expo/ui` falls back to a React Native row that looks the same.
- *
- * The chevron is passed rather than assumed. A row that opens a screen gets one; a row that
- * leaves for the website gets the system's "up and out of the box" symbol instead, because
- * those are different promises and iOS users read them as different.
- */
 export function SettingsRow({
   label,
   detail,
@@ -38,43 +59,62 @@ export function SettingsRow({
   onPress,
   navigates = false,
   external = false,
-  destructive = false,
   trailing,
 }: SettingsRowProps) {
   const theme = useTheme();
-  const indicator =
+
+  // A chevron and an outward arrow are different promises -- "opens a screen here" against
+  // "leaves the app" -- and iOS users already read them as different. Never show both.
+  const right =
     trailing ??
     (value !== undefined ? (
-      <RNText style={{ color: theme.color.muted }} numberOfLines={1}>
+      <Text variant="small" tone="muted" numberOfLines={1}>
         {value}
-      </RNText>
+      </Text>
     ) : external ? (
       <Icon sf="arrow.up.right" md="open-in-new" size="sm" color={theme.color.muted} />
     ) : navigates ? (
       <Icon sf="chevron.right" md="chevron-right" size="sm" color={theme.color.muted} />
-    ) : undefined);
+    ) : null);
+
+  const body = (
+    <View style={styles.row}>
+      <View style={styles.labels}>
+        <Text>{label}</Text>
+        {detail ? (
+          <Text variant="small" tone="muted">
+            {detail}
+          </Text>
+        ) : null}
+      </View>
+      {right}
+    </View>
+  );
+
+  // A row with nowhere to go is not a button, so it gets no press feedback and no button role.
+  if (!onPress) return body;
 
   return (
-    <ListItem
+    <PressableScale
       onPress={onPress}
-      supportingText={detail}
-      trailing={indicator}
+      scaleTo={0.99}
+      haptic={false}
+      accessibilityRole="button"
+      accessibilityLabel={value ? `${label}, ${value}` : label}
+      accessibilityHint={external ? "Opens the Medyra website" : undefined}
     >
-      <RNText style={{ color: destructive ? theme.color.danger : theme.color.ink }}>
-        {label}
-      </RNText>
-    </ListItem>
+      {body}
+    </PressableScale>
   );
 }
 
 /**
- * A titled group of settings rows, with optional explanatory text underneath.
+ * A titled group of rows with optional explanatory text underneath.
  *
- * The footer is not decoration and it is not optional here by accident: several of these groups
- * carry statements the product requires -- what verification does and does not cover, that no
- * automated moderation exists, that the policy pages are drafts. iOS puts exactly that kind of
- * caveat in a section footer, which is why this maps so cleanly. Moving a group's rows without
- * carrying its footer would quietly delete a promise.
+ * The footer is not decoration. Several of these groups carry statements the product requires --
+ * what verification covers, that the policy pages are drafts, that no automated moderation
+ * exists -- and iOS puts exactly that kind of caveat in a section footer, which is why it maps
+ * so cleanly. Moving a row out of a group without carrying its footer deletes a promise.
  */
 export function SettingsGroup({
   title,
@@ -86,20 +126,58 @@ export function SettingsGroup({
   children: ReactNode;
 }) {
   const theme = useTheme();
+  // Hairlines are drawn between rows, never above the first or below the last, so the card's
+  // own border is the only edge.
+  const rows = Array.isArray(children) ? children.flat() : [children];
+  const visible = rows.filter(Boolean);
+
   return (
-    <Host matchContents>
-      <FieldGroup>
-        <FieldGroup.Section title={title} titleUppercase>
-          {children}
-          {footer ? (
-            <FieldGroup.SectionFooter>
-              <RNText style={{ color: theme.color.muted, fontSize: 13, lineHeight: 18 }}>
-                {footer}
-              </RNText>
-            </FieldGroup.SectionFooter>
-          ) : null}
-        </FieldGroup.Section>
-      </FieldGroup>
-    </Host>
+    <View style={styles.group}>
+      {title ? (
+        <Text variant="tiny" tone="muted" style={styles.title}>
+          {title.toUpperCase()}
+        </Text>
+      ) : null}
+
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: theme.color.surface, borderColor: theme.color.border },
+        ]}
+      >
+        {/* A group's rows are a fixed, ordered list, so the index is a stable key. */}
+        {visible.map((row, index) => (
+          <View key={index}>
+            {index > 0 ? (
+              <View style={[styles.divider, { backgroundColor: theme.color.border }]} />
+            ) : null}
+            {row}
+          </View>
+        ))}
+      </View>
+
+      {footer ? (
+        <Text variant="tiny" tone="muted" style={styles.footer}>
+          {footer}
+        </Text>
+      ) : null}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  group: { gap: space.sm },
+  title: { paddingHorizontal: space.lg, letterSpacing: 0.5 },
+  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
+  row: {
+    minHeight: ROW_HEIGHT,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
+  },
+  labels: { flex: 1, gap: 2 },
+  divider: { height: StyleSheet.hairlineWidth, marginLeft: space.lg },
+  footer: { paddingHorizontal: space.lg },
+});

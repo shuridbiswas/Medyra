@@ -240,10 +240,15 @@ is the decision record.
   `Segmented`, which is a real `UISegmentedControl` via `segmented.ios.tsx`; `@expo/ui/swift-ui`
   is iOS-only and crashes elsewhere, so platform splits are file extensions and live in
   `src/components/`, never in `app/` (Expo Router does not resolve them for route files).
-  Settings-style screens use `SettingsGroup` / `SettingsRow` (grouped rows, chevron for a screen,
-  outward arrow for the website). A group's **footer carries the product's required statements** --
-  what verification covers, that the policy pages are drafts, that no automated moderation exists --
-  so never move a row out of a group without carrying its footer.
+  But `@expo/ui` is for **bounded** controls. `FieldGroup`/`List` are SwiftUI `Form`/`List`, i.e.
+  scroll containers: inside `Screen`'s `ScrollView` they nest scrolling and give `matchContents`
+  nothing to measure. `ListItem` also drops its headline into a SwiftUI `VStack` unwrapped, so a
+  React Native `<Text>` there renders wrong on iOS and fine on web — the fallback hides it. So
+  settings-style screens use the React Native `SettingsGroup` / `SettingsRow` (grouped rows,
+  chevron for a screen, outward arrow for the website); `settings-list.tsx`'s header comment has
+  the full reasoning. A group's **footer carries the product's required statements** — what
+  verification covers, that the policy pages are drafts, that no automated moderation exists — so
+  never move a row out of a group without carrying its footer.
 - **A wrong column is worse than a wrong table.** PostgREST answers 400 and these call sites drop
   the error into an empty list, so the screen renders a calm, confident lie (`data_requests`
   selected `created_at`, where the column is `requested_at`, and a member with a deletion already
