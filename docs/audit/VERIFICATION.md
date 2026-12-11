@@ -74,3 +74,15 @@ First Tab on `/network` → "Skip to content" (`href="#main"`), visible, 1.6 px 
 ## V-13: Diff review
 
 `git diff` scanned for `console.`, `any`, `eslint-disable`, `ts-ignore`, `TODO`, `service_role`, `.only(`, `skip`: none added. 24 tracked files changed (most of `package-lock.json` is the dependency update), 5 new files plus `docs/audit/`. No RLS policy, grant to a wider role, default, or honest-limit statement was loosened; the only SQL change revokes privileges.
+
+## V-14: Migrations applied to dev and re-verified (D), 2026-12-11
+
+Owner approved in chat ("Yes, apply to dev"). Pending before: exactly `20261209000001_member_step_up`, `20261209000002_native_step_up`, `20261211000001_revoke_anon_member_functions` (29 of 32 applied). The two `20261209` files change data only inside function bodies; they replace the three feed read policies with versions that behave the same while the step-up switch is off. `npm run db:migrate`: all three "applied and recorded".
+
+After (read-only queries plus one seed-persona session):
+- `anon` EXECUTE in `public`: **11**, exactly the writer-key list pinned by `function-grants.test.ts`. `anon` in `private`: 0. Security definer functions without `search_path`: 0.
+- `authenticated` keeps EXECUTE on all 13 F-02 functions (13/13).
+- PostgREST as anon: `rpc/my_provisional_affiliations` **401 / 42501** (was 200), `rpc/member_security_status` 401 / 42501, control `rpc/my_work_emails` 401 / 42501.
+- Seed persona `camille_lavoie`: sign-in ok; reads `posts` (count 339) under the replaced policy; `my_provisional_affiliations()` → `[]`; `member_security_status()` → 42501 (admin-only by design; see the erratum in FINDINGS F-02).
+- `private.member_security.mfa_required` = false (switch still off).
+- `npm run db:audit`: "76 live tables, 0 repo-only, 0 pending migration(s)"; DATABASE_AUDIT.md regenerated, and the real account addresses appear masked (`x***@y***.tld`): F-07's generator change verified on a live run.

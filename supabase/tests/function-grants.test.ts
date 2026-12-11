@@ -107,7 +107,7 @@ describe("function grants", () => {
     await db.exec("set role anon");
     await expect(db.query("select * from public.my_provisional_affiliations()")).rejects.toThrow(/permission denied/);
     await expect(db.query("select public.start_provider_request(gen_random_uuid())")).rejects.toThrow(/permission denied/);
-    // This one used to answer an anonymous caller with the platform-wide step-up switch.
+    // Admin-only in its body; now refused before the body runs as well.
     await expect(db.query("select * from public.member_security_status()")).rejects.toThrow(/permission denied/);
     await db.exec("reset role");
     await db.query("select set_config('request.jwt.claim.sub', $1, false)", ["00000000-0000-0000-0000-00000000000a"]);

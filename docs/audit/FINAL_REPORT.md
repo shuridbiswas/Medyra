@@ -2,9 +2,9 @@
 
 ## Outcome
 
-The audit found **no Critical or High defects**. It found 10 issues: 1 Medium (real people's email addresses published in the public repository), 8 Low and 1 informational. Every fixable one is repaired in branch `eng/website-audit` with negative and positive verification. Two things are not finished, and both need the owner. The database migration for F-02 has not been applied, and the email addresses are still in git history. Nothing was pushed, merged, deployed or applied to any project.
+The audit found **no Critical or High defects**. It found 10 issues: 1 Medium (real people's email addresses published in the public repository), 8 Low and 1 informational. Every fixable one is repaired in branch `eng/website-audit` with negative and positive verification. With the owner's approval, the F-02 migration (and the two pending `20261209` migrations) were applied to `medyra-dev` and verified live. One item still needs the owner: the email addresses are still in git history. Nothing was pushed, merged or deployed, and no production project was touched.
 
-**Release recommendation: READY FOR THE NEXT VALIDATION STAGE.** The local and dev-database checks support moving these changes forward: review, merge, then apply the migration to dev. Production readiness is not established. No production project exists yet. Hosted settings, backups, alerting, Safari and Firefox, and screen readers were not verified. The open items in PRODUCTION_READINESS.md §6 still stand: legal review, moderation staffing, scheduled retention, and a nonce-based CSP.
+**Release recommendation: READY FOR THE NEXT VALIDATION STAGE.** The local and dev-database checks support moving these changes forward: review and merge (the migrations are already on dev). Production readiness is not established. No production project exists yet. Hosted settings, backups, alerting, Safari and Firefox, and screen readers were not verified. The open items in PRODUCTION_READINESS.md §6 still stand: legal review, moderation staffing, scheduled retention, and a nonce-based CSP.
 
 ## 1. Scope and environments
 
@@ -15,7 +15,7 @@ The audited code is `bc99e00`, which is all of `dev` plus the iOS app commits. T
 | ID | Severity | Issue | Status | Fix / next action | Verification evidence |
 | --- | --- | --- | --- | --- | --- |
 | F-07 | Medium | Real people's email addresses in `DATABASE_AUDIT.md` in a **public** repository | Tree fixed; history BLOCKED | The generator now masks addresses and the report is redacted. The owner must choose between rewriting history and accepting and notifying (B-02) | FINDINGS F-07; seed.test `reportEmail` |
-| F-02 | Low | 13 member, reviewer and admin functions executable by `anon` (10 of them live on dev) | FIXED, NOT VERIFIED (live) | Migration `20261211000001`; the owner applies it to dev (B-01) | V-03 fails without it and passes with it; V-04 live pre-fix state |
+| F-02 | Low | 13 member, reviewer and admin functions executable by `anon` (10 of them live on dev) | VERIFIED PASS (dev) | Migration `20261211000001`, applied to dev 2026-12-11 | V-03 fails without it and passes with it; V-04 live before, V-14 live after |
 | F-01 | Low | Deep links to messages, communities, forums, mentorship and verification were lost at sign-in | VERIFIED PASS | Allowlist extended; deep links go through `/mfa/verify?next=` | V-07 |
 | F-03 | Low | No timeout on SheerID or university OIDC calls | VERIFIED PASS | 10 s `AbortSignal.timeout` | V-05 (negative check fails on the old code) |
 | F-04 | Low | No Content-Security-Policy | Baseline VERIFIED PASS; script-src OPEN | `frame-ancestors 'none'; base-uri 'self'; object-src 'none'`. Next step: nonce-based `script-src` in Report-Only mode | V-08 |
@@ -33,7 +33,7 @@ The audited code is `bc99e00`, which is all of `dev` plus the iOS app commits. T
 - A hung SheerID or university identity provider fails after 10 seconds. The member sees "provider unavailable", and the webhook returns 502 so the provider retries.
 - French verification pages are announced in French.
 - `npm run db:audit` no longer writes real email addresses into a committed file.
-- Once the migration is applied, an anonymous caller is refused by the database for the 13 functions. Signed-in members and reviewers can still use them.
+- On dev, an anonymous caller is now refused by the database for the 13 functions. Signed-in members and reviewers can still use them.
 
 ## 4. Verification summary
 
@@ -58,7 +58,7 @@ No counterexample reopened a finding.
 
 ## 6. Remaining items
 
-- **FIXED, NOT VERIFIED:** ACCESS-06b / F-02. The migration is not applied (B-01). Next: apply `20261209000001`, `20261209000002`, then `20261211000001` to dev, and run the SQL in B-01.
+- **FIXED, NOT VERIFIED:** none. ACCESS-06b / F-02 was applied to dev and verified live (V-14). Correction recorded in FINDINGS F-02: `member_security_status()` never answered anonymous callers (admin check first).
 - **OPEN:** WEB-07b (nonce CSP), DATA-11 (retention purge and due deletions not scheduled), LOGIC-07b (open sign-up, no CAPTCHA or invite gate; a product decision), REL-02 (trigram indexes before growth), OPS-02b (mobile advisories, upstream). All of these were known before the audit except OPS-02b.
 - **BLOCKED:** B-02 email history (owner decision); B-03 hosted auth settings; B-04 backups and restore test; B-05 deployment, DNS, account protection, alerting; B-06 Safari, Firefox and screen readers. Each has its next action in BLOCKERS.md.
 - **NOT REVIEWED:** none in the matrix. Code on unmerged branches was not audited.

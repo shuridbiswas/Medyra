@@ -4,7 +4,7 @@ Method codes: **S** static inspection · **T** automated test (Vitest; DB tests 
 
 "VERIFIED PASS" holds only for the stated scope and method. Statuses are per row; no category is passed as a whole.
 
-Coverage: 147 rows covering all 118 checklist IDs (108 in §8, 10 in §9) (bundled IDs split into a, b, c… subrows). VERIFIED PASS 114 · FIXED, NOT VERIFIED 1 · OPEN 5 · BLOCKED 12 · NOT APPLICABLE 15 · NOT REVIEWED 0. Coverage counts dispositions; it is not a measure of security, and VERIFIED PASS rows rest mostly on static review plus automated tests (method column), with local browser checks where marked L.
+Coverage: 147 rows covering all 118 checklist IDs (108 in §8, 10 in §9) (bundled IDs split into a, b, c… subrows). VERIFIED PASS 115 · FIXED, NOT VERIFIED 0 · OPEN 5 · BLOCKED 12 · NOT APPLICABLE 15 · NOT REVIEWED 0. Coverage counts dispositions; it is not a measure of security, and VERIFIED PASS rows rest mostly on static review plus automated tests (method column), with local browser checks where marked L.
 
 ## A. UI, accessibility, navigation, frontend
 
@@ -65,7 +65,7 @@ Coverage: 147 rows covering all 118 checklist IDs (108 in §8, 10 in §9) (bundl
 | ACCESS-04 | Field allowlists / projection | Yes | column grants, `toPublicProfile` | T | rls/profile tests, `schema-names.test.ts` | – | VERIFIED PASS | – |
 | ACCESS-05 | Tenant/organization isolation | No | – | S | no tenant model; registry organizations hold no member data | – | NOT APPLICABLE | – |
 | ACCESS-06a | RLS on every public table | Yes | DB | T, D | V-04 (live), `function-grants.test.ts` | – | VERIFIED PASS | – |
-| ACCESS-06b | Function EXECUTE grants least privilege | Yes | DB | T, D | F-02, V-03, V-04 | F-02 | FIXED, NOT VERIFIED | Migration not applied (B-01) |
+| ACCESS-06b | Function EXECUTE grants least privilege | Yes | DB | T, D | F-02, V-03, V-04, V-14 | F-02 | VERIFIED PASS | Applied and verified on dev only; no production project exists |
 | ACCESS-07 | Search/notifications/realtime/exports respect permissions | Yes | search, notifications, Realtime, export | T, D | directory hides blocked; realtime publication only `messages` under RLS; export own data only | – | VERIFIED PASS | Realtime delivery not exercised live |
 | ACCESS-08 | Same rules across methods/routes | Yes | export GET→405, step-up routes | T | `api-protection.test.ts` | – | VERIFIED PASS | – |
 | ACCESS-09 | Cache never per-member | Yes | `lib/cache.ts` | S | public aggregates only; `no-store` on private routes | – | VERIFIED PASS | – |

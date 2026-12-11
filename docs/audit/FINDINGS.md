@@ -5,7 +5,7 @@ Severity uses exposure, prerequisites, data sensitivity, reachability and impact
 | ID | Severity | Title | Status |
 | --- | --- | --- | --- |
 | F-01 | Low | Deep links into most signed-in areas were lost at sign-in | VERIFIED PASS (local) |
-| F-02 | Low | 13 member/reviewer/admin database functions executable by `anon` | FIXED, NOT VERIFIED live (verified in PGlite; migration not applied) |
+| F-02 | Low | 13 member/reviewer/admin database functions executable by `anon` | VERIFIED PASS (PGlite and live on dev, applied 2026-12-11 with the owner's approval) |
 | F-03 | Low | No timeout on SheerID and university OIDC network calls | VERIFIED PASS (unit) |
 | F-04 | Low | No Content-Security-Policy at all | VERIFIED PASS (baseline CSP, local) / script-src restriction OPEN |
 | F-05 | Low | Supabase session cookies set without `Secure` | VERIFIED PASS (local) |
@@ -37,13 +37,15 @@ Severity uses exposure, prerequisites, data sensitivity, reachability and impact
 
 **Root cause.** These functions were created after the blanket revokes; ten have no revoke at all (PUBLIC keeps EXECUTE) and three revoke only from PUBLIC, which leaves Supabase's direct `anon` grant.
 
-**Impact.** Each body refuses or ignores a caller without a session (`auth.uid()` null, `private.is_member()`, `private.require_reviewer()`, `private.is_admin()`), so no write was reachable. One read was: `member_security_status()` would tell an anonymous caller whether the platform-wide member step-up switch is on. Defense in depth was missing.
+**Impact.** Each body refuses or ignores a caller without a session (`auth.uid()` null, `private.is_member()`, `private.require_reviewer()`, `private.is_admin()`), so no write and no read was reachable. Defense in depth was missing.
+
+**Erratum (2026-12-11, after applying).** An earlier version of this finding, and the header comment of the migration, said `member_security_status()` would tell an anonymous caller whether the step-up switch is on. That was wrong: its body checks `private.is_admin()` first, so anonymous callers (and ordinary members) were always refused. Live check: a signed-in non-admin member gets 42501. The migration's header comment was left unedited because the migration is applied (CLAUDE.md: never edit an applied migration); this record is the correction.
 
 **Change.** Migration `supabase/migrations/20261211000001_revoke_anon_member_functions.sql`: revoke from `public, anon`, grant to `authenticated`. Writer-key functions (11, each takes `p_secret` first) stay anon-callable by design. New guard `supabase/tests/function-grants.test.ts` runs the migrations **with Supabase's default privileges simulated** and pins: the exact anon-callable list, that each takes the writer key first, no anon access to `private`, every security definer function has `search_path=""`, anon holds no table privilege, every public table has RLS.
 
 **Verification.** Negative: with the migration removed the guard fails (4 tests: 13 extra functions, anon call succeeds). Positive: with it, all 8 pass, anon gets `permission denied`, an authenticated member still calls `my_provisional_affiliations()`. Full suite passes (signed-in flows unchanged). VERIFICATION.md V-03, V-04.
 
-**Remaining.** Not applied to dev or any project (needs the owner: BLOCKERS.md B-01). Apply after `20261209000001/2`.
+**Applied (2026-12-11, owner approved in chat).** `npm run db:migrate` applied `20261209000001`, `20261209000002` and `20261211000001` to `medyra-dev` and recorded them. Live after: `anon` can execute exactly the 11 writer-key functions; `authenticated` keeps all 13; `rpc/my_provisional_affiliations` as anon went from 200 to 401/42501; a signed-in member still reads posts (339) and calls `my_provisional_affiliations()`; step-up switch remains off. VERIFICATION.md V-14. Not applied to any production project (none exists).
 
 ## F-03: No timeout on SheerID and university OIDC network calls (Low, REL-04, LOGIC-05)
 

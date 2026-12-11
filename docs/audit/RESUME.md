@@ -11,7 +11,7 @@
 ## Remaining actions (owner)
 
 1. Review the branch, then push it and open a PR into `dev`.
-2. Apply the migrations to dev in order: `20261209000001`, `20261209000002`, `20261211000001`. Then run the anon check in BLOCKERS.md B-01, and `npm run db:audit`.
+2. Done 2026-12-11: migrations `20261209000001`, `20261209000002`, `20261211000001` applied to dev and verified (V-14); DATABASE_AUDIT.md refreshed. A future production project needs the same migrations.
 3. Decide what to do about the email addresses in git history (B-02).
 4. Work through B-03 to B-06 when there is account access.
 

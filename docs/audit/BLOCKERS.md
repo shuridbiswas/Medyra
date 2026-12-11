@@ -2,7 +2,10 @@
 
 Each item states what is unfinished, why it cannot be finished from this session, what was done, and the smallest next action. "Prepared" is not "applied"; an unexecuted check is not a pass.
 
-## B-01: Apply migration `20261211000001_revoke_anon_member_functions.sql` (F-02)
+## B-01: Apply migration `20261211000001_revoke_anon_member_functions.sql` (F-02): RESOLVED 2026-12-11
+
+The owner approved applying to dev; applied with `20261209000001/2` and verified live (VERIFICATION.md V-14). The record below is kept as it was written before applying.
+
 
 1. **Unfinished:** the revoke is not live on any project. Until applied, 13 functions stay executable by `anon` on dev (10 live today, 3 more once `20261209000001/2` are applied). Impact is defense in depth: each body refuses anonymous callers; one (`member_security_status`) answers with the step-up switch state.
 2. **Missing prerequisite:** the owner's authorization. The task brief and `CLAUDE.md` forbid applying migrations to any project without asking first.
@@ -17,7 +20,7 @@ Each item states what is unfinished, why it cannot be finished from this session
    where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') order by 1;
    ```
    Re-run `npm run db:audit` so DATABASE_AUDIT.md reflects it.
-9. **Status:** FIXED, NOT VERIFIED (live).
+9. **Status:** RESOLVED on dev (VERIFIED PASS). A future production project must run the same migrations.
 
 ## B-02: Real email addresses in the public repository's history (F-07)
 

@@ -11,7 +11,7 @@ Framework: `CLAUDE_CODE_MASTER_WEBSITE_AUDIT_PROMPT.md` (sections 1 to 13). Proj
 | Audit branch | `eng/website-audit`, in its own worktree `.claude/worktrees/website-audit` so the shared checkout (other sessions) is untouched |
 | Not included | Unmerged wave-1 branches (`eng/w1-appeals`, `eng/w1-jobs`, `eng/w1-harden`, `eng/t-*`): their code is not in this tree and was not audited |
 | Left alone | Untracked `medyra-overview/` in the main checkout (not part of the app) |
-| Pushed / merged / deployed | Nothing. No migration was applied to any project. |
+| Pushed / merged / deployed | Nothing pushed, merged or deployed. With the owner's approval (2026-12-11), `20261209000001`, `20261209000002` and `20261211000001` were applied to `medyra-dev` only. |
 
 ## Environments
 
@@ -35,7 +35,7 @@ Next.js 16.4.6 (App Router, Cache Components, `src/proxy.ts`), React 19.3.0, Typ
 | Pages | 58 (`find src/app -name page.tsx`), 6 under `/admin` |
 | Route handlers | 8: `/auth/callback`, `/api/health`, `/api/sentry-test`, `/api/auth/step-up/{start,verify}`, `/api/verification/providers/sheerid/webhook`, `/api/verification/student/return`, `POST /settings/privacy/export` |
 | Server action files | 24 (`src/features/**/{actions,*-actions}.ts`), 144 exported actions |
-| Migrations | 32 (31 before this audit; dev project has 29 applied: `20261209000001/2` are not applied there) |
+| Migrations | 32 (31 before this audit). At the start the dev project had 29 applied; after the owner's approval all 32 are applied (V-14) |
 | Public tables | 76, all with RLS on (PGlite and live) |
 | `security definer` occurrences in SQL | 193 |
 | Storage buckets | `avatars`, `covers` (public read by URL, member-only listing, owner-folder writes, 2 MB / 5 MB, image MIME allowlist); `student-verification-evidence` (private, 5 MB, PDF/JPEG/PNG) |
