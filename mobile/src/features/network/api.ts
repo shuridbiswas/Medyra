@@ -102,7 +102,7 @@ export async function searchMembers(options: {
 /** Ids the viewer has blocked. Private to them; used to hide, never to explain a refusal. */
 async function blockedIds(viewerId: string): Promise<string[]> {
   if (!supabase) return [];
-  const { data } = await supabase.from("blocks").select("blocked_id").eq("blocker_id", viewerId);
+  const { data } = await supabase.from("member_blocks").select("blocked_id").eq("blocker_id", viewerId);
   return ((data ?? []) as { blocked_id: string }[]).map((r) => r.blocked_id);
 }
 
@@ -300,7 +300,7 @@ export async function dropRequest(
 export async function blockMember(viewerId: string, otherId: string): Promise<Result> {
   if (!supabase) return { ok: false, message: "Not configured." };
   const { error } = await supabase
-    .from("blocks")
+    .from("member_blocks")
     .insert({ blocker_id: viewerId, blocked_id: otherId });
   if (error && error.code !== "23505") return { ok: false, message: "That could not be done." };
   return { ok: true };

@@ -93,7 +93,7 @@ a phone.
 ## Running the checks
 
 ```bash
-npm test          # 171 tests, 12 suites
+npm test          # 212 tests, 13 suites
 npm run typecheck # strict, plus noUncheckedIndexedAccess
 npm run lint
 npx expo-doctor

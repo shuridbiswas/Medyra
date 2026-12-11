@@ -7,9 +7,10 @@ What is tested, what passed, and -- the part that matters -- what was **not** ru
 | Check | Ran | Result |
 |---|---|---|
 | `npm run typecheck` in `mobile/` | Yes | Clean, strict + `noUncheckedIndexedAccess` |
-| `npm test` in `mobile/` (Jest) | Yes | 171 tests, 12 suites, all pass |
+| `npm test` in `mobile/` (Jest) | Yes | 212 tests, 13 suites, all pass |
 | Web app `npm run lint` / `typecheck` / `test` / `build` | Yes | See the PR; `mobile/` is excluded from the web typecheck |
 | Expo Go on a physical iPhone | Yes, earlier in this work | The app loads, signs in and renders the feed |
+| The web target (`expo start --web`), signed in, every screen | Yes | Found the `blocks` / `member_blocks` bug below. Not iOS: see §8 |
 | `npx expo-doctor` | Yes | See §6 |
 | **An iOS build (EAS or Xcode)** | **No** | No Apple Developer account connected; Windows cannot build locally |
 | **The iOS Simulator** | **No** | Windows has none |
@@ -43,7 +44,7 @@ cannot run under Node (`expo-haptics`, `expo-secure-store`, `expo-font`, `expo-s
 that reaches for one fails loudly instead of quietly using a developer's key. Nothing in the
 suite touches the network.
 
-## 3. What the 171 tests cover
+## 3. What the 212 tests cover
 
 ### `src/lib/image.test.ts` -- 10 tests
 
@@ -203,6 +204,18 @@ Never a real member's account, and never the production project.
 
 `mobile/.maestro/README.md` has the commands and the full table of what each flow skips.
 
+### `src/features/schema-names.test.ts` -- 41 tests
+
+Every table and function name the app passes to `.from()` and `.rpc()` must exist in the
+migrations, read as text. It was written after a walk through the running app found
+`.from("blocks")` where the table is `member_blocks`: the other suites mock Supabase, so the
+wrong name passed them; TypeScript has no schema to check against; and PostgREST answers an
+unknown table with a 404 that the call site swallowed into an empty list. The directory's
+blocked-member filter therefore did nothing, and blocking from a profile always failed.
+
+It proves a name resolves to something that exists. It cannot prove a column, a policy or a
+grant is right.
+
 ## 6. Diagnostics
 
 `npx expo-doctor` -- run it after any dependency change.
@@ -211,7 +224,24 @@ Never a real member's account, and never the production project.
 inside `@expo/fingerprint` and `expo` itself. The only "fix" npm offers downgrades Expo to
 SDK 52, which is not a fix. Not actionable here; it clears when Expo bumps the dependency.
 
-## 7. When you do get a Mac or an Apple account
+## 7. The web target, and what it is worth
+
+`npx expo start --web` renders every screen, including the tab bar, in a browser on Windows. It
+is the only way to see the app without an iPhone, and it is worth real signal: a full walk
+through it is what found the `blocks` / `member_blocks` bug, by reading the network log rather
+than the screen.
+
+**It is not iOS and does not count as a device test.** The keychain, the document and photo
+pickers, haptics, the native tab bar's behaviour (it renders at the top on web, not the bottom),
+safe-area insets, Dynamic Type and VoiceOver are approximated or absent. Nothing here moves a row
+in §1 from No to Yes.
+
+One thing it does not catch by itself: a wrong table or function name fails at the network layer
+and most call sites swallow it. Read the failed requests, not just the screen --
+`performance.getEntriesByType('resource').filter(e => e.responseStatus >= 400)` in the console is
+enough.
+
+## 8. When you do get a Mac or an Apple account
 
 In this order:
 

@@ -270,7 +270,7 @@ is the decision record.
   happened, the second sign-in step has not been exercised end to end, no evidence file has ever
   been uploaded from a device, and the cross-platform parity matrix has not been run. `MOBILE_TESTING.md` §1 is the table — keep it true, and never
   claim an iOS build or device test passed unless it actually ran.
-- Before finishing work in `mobile/`: `cd mobile; npm run typecheck; npm test` (171 tests), then
+- Before finishing work in `mobile/`: `cd mobile; npm run typecheck; npm test` (212 tests), then
   the web gates from the root.
 
 Out of scope until later phases: employer and job features, jobs, automated or AI moderation, post media, AI features (other than the test-only document check), per-field privacy settings, username changes, organization profiles (follows are member-only), mentions.
