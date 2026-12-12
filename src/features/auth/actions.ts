@@ -11,7 +11,8 @@ import { SESSION_ONLY_COOKIE } from "@/lib/supabase/session-cookie";
 import { CHALLENGE_COOKIE, VERIFIED_COOKIE } from "@/lib/auth/two-factor";
 import { applyTrustedDevice, forgetTrustedDevices } from "@/lib/auth/trusted-device";
 import { getUser } from "@/lib/auth/session";
-import { safeNextPath } from "@/lib/auth/redirect";
+import { afterSignInPath, safeNextPath } from "@/lib/auth/redirect";
+import { mfaMode } from "@/lib/auth/mfa";
 import { sendToMember } from "@/lib/email/send";
 import { securityNotificationEmail } from "@/lib/email/templates";
 import { siteConfig } from "@/lib/site";
@@ -170,7 +171,7 @@ export async function signIn(
 
   // A device the member chose to trust is not asked for a code again.
   if (data?.user) await applyTrustedDevice(supabase, data.user.id);
-  redirect(safeNextPath(text(formData, "next")));
+  redirect(afterSignInPath(safeNextPath(text(formData, "next")), mfaMode()));
 }
 
 export async function requestPasswordReset(

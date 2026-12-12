@@ -12,7 +12,7 @@ import { avatarPng, coverPng } from "./png.ts";
 import { assertDevOnly, SeedSafetyError } from "./safety.ts";
 import { literal } from "./sql.ts";
 import { agreeFrench, similarity } from "./text.ts";
-import { classify, migrationTables } from "./audit.ts";
+import { classify, migrationTables, reportEmail } from "./audit.ts";
 import { buildModules, validateModules } from "./modules.ts";
 import { isSeedEmail, parseKeepList } from "./wipe.ts";
 
@@ -282,7 +282,7 @@ describe("helpers", () => {
     expect(parseKeepList(" A@x.com, b@y.com ,,")).toEqual(["a@x.com", "b@y.com"]);
     expect(parseKeepList(undefined)).toEqual([]);
     expect(isSeedEmail("seed+casey_ngu@example.com")).toBe(true);
-    expect(isSeedEmail("shurid.biswas@gmail.com")).toBe(false);
+    expect(isSeedEmail("real.person@gmail.com")).toBe(false);
     expect(isSeedEmail("seed+x@example.com.evil.io")).toBe(false);
   });
 });
@@ -391,5 +391,17 @@ describe("safety guard", () => {
     ["a ref that only appears inside the host", { NEXT_PUBLIC_SUPABASE_URL: "https://xabcdefghx.supabase.co" }],
   ])("refuses %s", (_label, over) => {
     expect(() => assertDevOnly(env(over))).toThrow(SeedSafetyError);
+  });
+});
+
+describe("reportEmail (DATABASE_AUDIT.md is in a public repository, audit F-07)", () => {
+  it("masks a real person's address and keeps fictional seed addresses readable", () => {
+    expect(reportEmail("real.person@gmail.com", false)).toBe("r***@g***.com");
+    expect(reportEmail("someone@umontreal.ca", false)).toBe("s***@u***.ca");
+    expect(reportEmail("seed+casey_ngu@example.com", true)).toBe("seed+casey_ngu@example.com");
+    expect(reportEmail("not-an-address", false)).toBe("***");
+    for (const masked of [reportEmail("real.person@gmail.com", false), reportEmail("a@b", false)]) {
+      expect(masked).not.toMatch(/real\.person|gmail/);
+    }
   });
 });

@@ -23,6 +23,23 @@ export type Classification = "MEMBER DATA" | "REFERENCE/CONFIG" | "APPEND-ONLY";
 // linksToMembers is kept for the audit table; child tables (mentor_availability) link through
 // another member table, so only the named fixed lists count as reference data.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
+/**
+ * How an account's address appears in DATABASE_AUDIT.md, which is committed to a PUBLIC
+ * repository (audit F-07). Fictional seed addresses are shown as they are; a real person's address
+ * is masked to its first letter and its domain's first letter and suffix ("s***@g***.com"), enough
+ * to tell accounts apart in a review without publishing anyone's email.
+ */
+export function reportEmail(email: string, seeded: boolean): string {
+  if (seeded) return email;
+  const at = email.lastIndexOf("@");
+  if (at <= 0) return "***";
+  const local = email.slice(0, at);
+  const domain = email.slice(at + 1);
+  const dot = domain.lastIndexOf(".");
+  const suffix = dot > 0 ? domain.slice(dot) : "";
+  return `${local[0]}***@${domain[0] ?? ""}***${suffix}`;
+}
+
 export function classify(table: string, _linksToMembers?: boolean): Classification {
   if (APPEND_ONLY.includes(table)) return "APPEND-ONLY";
   if (REFERENCE_HINT.includes(table)) return "REFERENCE/CONFIG";
@@ -139,7 +156,7 @@ async function main() {
   md.push("", "## 7. Functions (live)", "", `public/private functions: ${fns.length}, of which security definer: ${fns.filter((f) => f.definer).length}.`, "", ...fns.map((f) => `- ${f.s}.${f.f}${f.definer ? " (security definer)" : ""}`));
   md.push("", "## 8. Storage buckets (live)", "", "| Bucket | Public | Size limit | Objects |", "| --- | --- | ---: | ---: |", ...buckets.map((b) => `| ${b.id} | ${b.public} | ${b.limit ?? ""} | ${b.objects} |`));
   md.push("", "## 9. Accounts", "", `${users.length} account(s); ${users.filter((u) => u.seeded).length} seeded. Keep list (SEED_KEEP_EMAILS): ${keep.length ? keep.length + " address(es)" : "**empty, ask the owner**"}.`, "");
-  md.push("| Email | Created | Seeded | Storage files |", "| --- | --- | --- | ---: |", ...users.map((u) => `| ${u.email} | ${u.created} | ${u.seeded} | ${u.files} |`));
+  md.push("| Email | Created | Seeded | Storage files |", "| --- | --- | --- | ---: |", ...users.map((u) => `| ${reportEmail(u.email, u.seeded)} | ${u.created} | ${u.seeded} | ${u.files} |`));
   md.push("", "## 10. Administrator mechanism and sign-in gates", "",
     "- **Admin:** `private.is_admin()` is true for a member with a row in `public.staff_roles` (role `admin`). The app never writes that table; the project owner inserts the row with SQL (for example through the Management API). It is not a profile flag. Staff actions run only through security definer functions that check `is_admin()` and write `audit_logs`. The admin area also demands a confirmed two-step sign-in (`requireAdmin()`).",
     "- **Sign-in code:** `MFA_ENFORCEMENT` (required by default; `off` for local development only) and `TWO_FACTOR_SECRET` plus Resend for emailed codes. If the secret is missing members are not challenged, but `requireAdmin()` stays closed.",

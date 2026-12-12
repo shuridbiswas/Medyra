@@ -8,6 +8,9 @@ import { createRemoteJWKSet, jwtVerify, type JWTPayload, type JWTVerifyGetKey } 
  */
 export type OidcClient = { issuer: string; clientId: string };
 
+/** A university identity provider that hangs must not hold the member's return request open. */
+export const OIDC_TIMEOUT_MS = 10_000;
+
 const b64url = (b: Buffer) => b.toString("base64url");
 
 /** State is random and stored hashed. Nonce and PKCE verifier are derived from it with a server key, so nothing else is stored. */
@@ -25,7 +28,7 @@ export const hashState = (state: string) => createHash("sha256").update(state).d
 export type Discovery = { issuer: string; authorization_endpoint: string; token_endpoint: string; jwks_uri: string };
 
 export async function fetchDiscovery(client: OidcClient, fetchImpl: typeof fetch = fetch): Promise<Discovery> {
-  const res = await fetchImpl(`${client.issuer.replace(/\/$/, "")}/.well-known/openid-configuration`, { headers: { Accept: "application/json" } });
+  const res = await fetchImpl(`${client.issuer.replace(/\/$/, "")}/.well-known/openid-configuration`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(OIDC_TIMEOUT_MS) });
   if (!res.ok) throw new Error("oidc_discovery_failed");
   const d = (await res.json()) as Partial<Discovery>;
   // The metadata must name the issuer we approved; otherwise someone is substituting another issuer.
@@ -48,7 +51,7 @@ export async function exchangeCode(
 ): Promise<{ idToken: string; jwks: JWTVerifyGetKey }> {
   const body = new URLSearchParams({ grant_type: "authorization_code", code: p.code, redirect_uri: p.redirectUri, client_id: client.clientId, code_verifier: p.verifier });
   if (p.clientSecret) body.set("client_secret", p.clientSecret);
-  const res = await fetchImpl(d.token_endpoint, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
+  const res = await fetchImpl(d.token_endpoint, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body, signal: AbortSignal.timeout(OIDC_TIMEOUT_MS) });
   if (!res.ok) throw new Error("oidc_exchange_failed");
   const json = (await res.json()) as { id_token?: unknown };
   if (typeof json.id_token !== "string") throw new Error("oidc_no_id_token");

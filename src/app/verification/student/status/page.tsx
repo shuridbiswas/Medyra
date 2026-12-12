@@ -31,7 +31,7 @@ async function Content({ searchParams }: Props) {
   return (
     <>
       <AppHeader member={profile} />
-      <main id="main" className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
+      <main id="main" lang={lang} className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
         <h1 className="text-2xl font-bold text-maroon-900">{text(t.status, lang)}</h1>
         <section aria-label={text(t.currentCredentials, lang)} className="space-y-2 rounded-xl border border-border bg-surface p-4">
           <h2 className="text-sm font-semibold text-maroon-900">{text(t.currentCredentials, lang)}</h2>

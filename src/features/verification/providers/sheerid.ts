@@ -8,6 +8,9 @@ const HOSTED = "https://services.sheerid.com/verify";
 
 export type SheerIdEnv = { programId: string; token: string };
 
+/** A slow provider must not hold a member's request or the webhook open indefinitely. */
+export const PROVIDER_TIMEOUT_MS = 10_000;
+
 export const sheerIdHostedUrl = (programId: string, verificationId: string) =>
   `${HOSTED}/${encodeURIComponent(programId)}/?verificationId=${encodeURIComponent(verificationId)}`;
 
@@ -17,6 +20,7 @@ export async function createSheerIdVerification(env: SheerIdEnv, fetchImpl: type
     method: "POST",
     headers: { Authorization: `Bearer ${env.token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ programId: env.programId }),
+    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`sheerid_create_${res.status}`);
   const data = (await res.json()) as { verificationId?: unknown };
@@ -28,6 +32,7 @@ export async function createSheerIdVerification(env: SheerIdEnv, fetchImpl: type
 export async function fetchSheerIdDetails(env: SheerIdEnv, verificationId: string, fetchImpl: typeof fetch = fetch) {
   const res = await fetchImpl(`${API}/verification/${encodeURIComponent(verificationId)}/details`, {
     headers: { Authorization: `Bearer ${env.token}` },
+    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`sheerid_details_${res.status}`);
   return (await res.json()) as Record<string, unknown>;

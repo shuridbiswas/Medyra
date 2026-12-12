@@ -102,7 +102,7 @@ The full, commented list is in `.env.example`. Summary:
 - Git-based: GitHub repo `shuridbiswas/Medyra`. Production branch `main`; every pull request and the `dev` branch get Netlify Deploy Previews.
 - Build: `npm run build` on Node 22. Netlify applies its Next.js adapter automatically. No static export.
 - **Environment separation:** production uses its own Supabase project (create `medyra-prod`; do not reuse `medyra-dev`), its own Upstash database, Sentry environment `production`, and email confirmation ON. Previews may use the **development** Supabase project only, never production data.
-- Security headers (`next.config.ts`): nosniff, frame deny, referrer policy, permissions policy, HSTS. No CSP yet (see risks).
+- Security headers (`next.config.ts`): nosniff, frame deny, referrer policy, permissions policy, HSTS, and a baseline Content-Security-Policy (`frame-ancestors 'none'; base-uri 'self'; object-src 'none'`) that does not yet restrict scripts (see risks).
 - Details and steps: `DEPLOYMENT.md`, `DNS_SETUP.md`, `EMAIL_SETUP.md`.
 
 ## 8. Service integration notes
@@ -129,7 +129,7 @@ The full, commented list is in `.env.example`. Summary:
 ## 9. Risks and future considerations
 
 1. **`proxy.ts` on Netlify is unverified.** Netlify documents Middleware; Next 16 renamed it to `proxy.ts`. If it does not run, pages still enforce `requireMember()` server-side (so data stays protected), but session refresh and redirects at the edge would not. Verify on the first preview; fallback is to ask Netlify support or keep a thin `middleware.ts` alias if the adapter requires it.
-2. **No Content Security Policy.** Add one in Report-Only mode first (needs Supabase, Sentry and image hosts allowed), then enforce.
+2. **Content Security Policy is a baseline only.** Framing, plugins and `<base>` are blocked; scripts, styles, images and connections are not restricted. Add a nonce-based `script-src` in Report-Only mode first (needs Supabase, Sentry and image hosts allowed), then enforce.
 3. **Supabase email confirmation is OFF in `medyra-dev`** for testing. It must be ON in production, with Resend SMTP.
 4. **Previews must never point at production data.** Use dev Supabase for previews, and block production keys from the preview context in Netlify.
 5. **Free-tier limits** (Supabase pausing inactive projects, built-in mailer 2 emails/hour, Resend/Upstash/Sentry quotas) are fine for testing, not for launch.

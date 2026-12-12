@@ -13,6 +13,14 @@ const ALLOWED_PREFIXES = [
   "/saved",
   "/post",
   "/admin",
+  // Every other signed-in area a deep link can point at (proxy.ts sends them to /login?next=).
+  "/communities",
+  "/forums",
+  "/messages",
+  "/mentorship",
+  "/verification",
+  "/careers",
+  "/feedback",
 ] as const;
 
 export function safeNextPath(
@@ -44,4 +52,15 @@ export function safeNextPath(
     );
   // The query string is dropped on purpose: destinations never need it.
   return allowed ? pathname : fallback;
+}
+
+/**
+ * Where a password sign-in goes next. A deep link (anything but the home page) goes through the
+ * code page with `next`, because the pages' own gate (`requireUser`) sends a member to
+ * /mfa/verify without it and the destination would be lost. The code page forwards straight on
+ * when no code is needed (not configured, already confirmed, or a trusted device).
+ */
+export function afterSignInPath(destination: string, mode: "required" | "off"): string {
+  if (destination === "/" || mode === "off") return destination;
+  return `/mfa/verify?next=${encodeURIComponent(destination)}`;
 }

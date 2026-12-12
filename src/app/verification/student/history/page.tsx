@@ -26,7 +26,7 @@ async function Content({ searchParams }: Props) {
   return (
     <>
       <AppHeader member={profile} />
-      <main id="main" className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
+      <main id="main" lang={lang} className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
         <h1 className="text-2xl font-bold text-maroon-900">{text(t.history, lang)}</h1>
         {requests.length === 0 ? <p className="text-sm text-muted-foreground">{text(t.noRequests, lang)}</p> : null}
         <ul className="space-y-3">

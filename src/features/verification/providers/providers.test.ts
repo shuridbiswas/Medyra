@@ -2,7 +2,7 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { decideProof } from "./policy";
-import { createSheerIdVerification, fetchSheerIdDetails, normalizeSheerId, sheerIdHostedUrl, verifySheerIdSignature } from "./sheerid";
+import { createSheerIdVerification, fetchSheerIdDetails, normalizeSheerId, PROVIDER_TIMEOUT_MS, sheerIdHostedUrl, verifySheerIdSignature } from "./sheerid";
 import { simulatedProof } from "./simulated";
 import type { NormalizedProof, ProviderConfig } from "./types";
 
@@ -69,6 +69,25 @@ describe("SheerID adapter", () => {
     expect(init.method).toBe("POST");
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer tok");
     expect(init.body).toBe('{"programId":"prog 1"}');
+  });
+  it("gives up on a provider that never answers instead of waiting forever (audit F-03)", async () => {
+    vi.useFakeTimers();
+    try {
+      // A fetch that only ever settles when its signal aborts, like a hung connection.
+      const hang = vi.fn((_url: string, init: RequestInit) =>
+        new Promise<Response>((_, reject) => init.signal?.addEventListener("abort", () => reject(init.signal?.reason))),
+      );
+      const created = createSheerIdVerification(env, hang as unknown as typeof fetch);
+      const details = fetchSheerIdDetails(env, "v-1", hang as unknown as typeof fetch);
+      const settled = Promise.allSettled([created, details]);
+      await vi.advanceTimersByTimeAsync(PROVIDER_TIMEOUT_MS + 1);
+      const [a, b] = await settled;
+      expect(a.status).toBe("rejected");
+      expect(b.status).toBe("rejected");
+      for (const call of hang.mock.calls) expect(call[1].signal).toBeInstanceOf(AbortSignal);
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("builds the documented hosted URL with encoded parts", () => {
     expect(sheerIdHostedUrl("prog 1", "v/1")).toBe("https://services.sheerid.com/verify/prog%201/?verificationId=v%2F1");

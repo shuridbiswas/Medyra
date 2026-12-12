@@ -27,7 +27,7 @@
     "@anthropic-ai/sdk": "^1.18.0",
     "@base-ui/react": "^1.9.0",
     "@pinecone-database/pinecone": "^9.1.0",
-    "@sentry/nextjs": "^11.10.0",
+    "@sentry/nextjs": "^11.27.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.118.0",
     "@upstash/ratelimit": "^2.2.0",

@@ -5,6 +5,7 @@ import { getSupabaseEnv } from "@/lib/supabase/env";
 import {
   applySessionPolicy,
   SESSION_ONLY_COOKIE,
+  supabaseCookieOptions,
 } from "@/lib/supabase/session-cookie";
 
 export type SessionResult = {
@@ -29,6 +30,7 @@ export async function updateSession(
   const sessionOnly = request.cookies.get(SESSION_ONLY_COOKIE)?.value === "1";
 
   const supabase = createServerClient<Database>(env.url, env.key, {
+    cookieOptions: supabaseCookieOptions(),
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (cookiesToSet, headers) => {

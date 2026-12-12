@@ -3,11 +3,17 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 
 /**
  * Security headers for every response. They are conservative on purpose: nothing here blocks
- * Supabase, Sentry, Resend (server-side only) or the ProductBridge links. A Content Security
- * Policy is NOT enforced yet; see ARCHITECTURE.md ("Risks") for the plan to add one in
- * Report-Only mode first.
+ * Supabase, Sentry, Resend (server-side only) or the ProductBridge links.
+ *
+ * The Content-Security-Policy is a baseline only (audit F-04): it forbids framing (the modern form
+ * of X-Frame-Options), plugins, and a <base> tag pointing elsewhere, none of which the site uses.
+ * It does NOT restrict scripts, styles, images or connections yet; that needs per-request nonces
+ * (Next's App Router inline scripts) and a Report-Only period, see ARCHITECTURE.md ("Risks").
  */
+export const CONTENT_SECURITY_POLICY = "frame-ancestors 'none'; base-uri 'self'; object-src 'none'";
+
 const securityHeaders = [
+  { key: "Content-Security-Policy", value: CONTENT_SECURITY_POLICY },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
