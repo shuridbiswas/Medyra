@@ -301,6 +301,13 @@ is the decision record.
   seeds the tabs under a deep-linked screen — never from a `headerLeft` in `screenOptions`, whose
   `navigation` is the navigator's, so `canGoBack()` is false everywhere and it would replace every
   native back button.
+- **Icons come from `src/components/ui/icons.ts`** (89 of them, listed in `docs/MOBILE_ICONS.md`),
+  never a name written inline, so an icon keeps one meaning — `flag` is reporting, `trash` is
+  deleting. No artwork is involved: SF Symbols ship with iOS and Material Icons with
+  `@expo/vector-icons`. Both names are compile-checked, and `AvailableSymbol` narrows the SF side
+  to **iOS 15.1**, React Native 0.88's deployment target — a later symbol renders as nothing
+  there, with no error and no fallback. Widen that type when the target rises; never reach past
+  it. `SettingsRow` has no leading-icon slot yet, so menus are still text only.
 - **Push notifications are not enabled**, and `expo-notifications` is deliberately not a
   dependency. `src/features/notifications/push.ts` is inert groundwork that asks for no
   permission and lists what the server must provide first: a route that validates a device token
