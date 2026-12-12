@@ -11,6 +11,8 @@ import {
   Screen,
   Segmented,
   Text,
+  Icon,
+  NOTIFICATION_ICONS,
 } from "../src/components/ui";
 import { RelativeTime } from "../src/components/relative-time";
 import { useSession } from "../src/lib/session";
@@ -181,7 +183,29 @@ export default function Notifications() {
                   },
                 ]}
               >
-                <Avatar name={name} path={row.actor?.avatar_path ?? null} size="sm" />
+                <View>
+                  <Avatar name={name} path={row.actor?.avatar_path ?? null} size="sm" />
+                  {/*
+                    What kind of notification this is, badged on the avatar. The sentence already
+                    says it, so this adds nothing new -- it makes a long inbox scannable, and it
+                    gives anonymous forum notifications, which have no actor at all, something to
+                    show besides the fallback initial.
+                  */}
+                  {NOTIFICATION_ICONS[row.type as keyof typeof NOTIFICATION_ICONS] ? (
+                    <View
+                      style={[
+                        styles.kind,
+                        { backgroundColor: theme.color.surface, borderColor: theme.color.border },
+                      ]}
+                    >
+                      <Icon
+                        {...NOTIFICATION_ICONS[row.type as keyof typeof NOTIFICATION_ICONS]}
+                        size="xs"
+                        color={theme.color.accent}
+                      />
+                    </View>
+                  ) : null}
+                </View>
                 <View style={styles.grow}>
                   <Text variant="small" tone={row.read_at === null ? "heading" : undefined}>
                     {describe(row)}
@@ -221,6 +245,17 @@ export default function Notifications() {
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: space.sm },
   grow: { flex: 1, gap: 2 },
+  kind: {
+    position: "absolute",
+    right: -4,
+    bottom: -4,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   list: { gap: space.sm },
   row: {
     flexDirection: "row",

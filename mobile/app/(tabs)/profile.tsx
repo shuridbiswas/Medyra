@@ -10,6 +10,9 @@ import {
   Screen,
   SettingsGroup,
   SettingsRow,
+  SETTINGS_ICONS,
+  NETWORK_ICONS,
+  COMMUNITY_ICONS,
   Text,
 } from "../../src/components/ui";
 import { useSession } from "../../src/lib/session";
@@ -105,18 +108,21 @@ export default function MyProfile() {
 
       <SettingsGroup title="Yours">
         <SettingsRow
+          leading={COMMUNITY_ICONS.community}
           label="Communities"
           value={communities.length === 0 ? "None yet" : String(communities.length)}
           navigates
           onPress={() => router.push("/communities")}
         />
         <SettingsRow
+          leading={NETWORK_ICONS.connections}
           label="Connections"
           value={connections.length === 0 ? "None yet" : String(connections.length)}
           navigates
           onPress={() => router.push("/network")}
         />
         <SettingsRow
+          leading={SETTINGS_ICONS.saved}
           label="Saved"
           detail="Posts you kept to read again"
           navigates
@@ -129,11 +135,13 @@ export default function MyProfile() {
         footer="Messaging and mentorship do not have screens in this app yet. These open medyra.ca in your browser, where you are signed in separately."
       >
         <SettingsRow
+          leading={NETWORK_ICONS.messages}
           label="Messages"
           external
           onPress={() => void Linking.openURL(`${WEB}/messages`)}
         />
         <SettingsRow
+          leading={NETWORK_ICONS.mentorship}
           label="Mentorship"
           detail={
             mentoringConnections === 0

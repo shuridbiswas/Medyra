@@ -12,6 +12,7 @@ import {
   Screen,
   SettingsGroup,
   SettingsRow,
+  SETTINGS_ICONS,
   Text,
 } from "../../src/components/ui";
 import { useSession } from "../../src/lib/session";
@@ -144,6 +145,7 @@ export default function PrivacySettings() {
         }
       >
         <SettingsRow
+          leading={SETTINGS_ICONS.blocked}
           label="Manage blocked members"
           external
           onPress={() => void Linking.openURL(`${WEB}/settings`)}
@@ -178,6 +180,7 @@ export default function PrivacySettings() {
         }
       >
         <SettingsRow
+          leading={SETTINGS_ICONS.download}
           label="Download your data"
           external
           onPress={() => void Linking.openURL(`${WEB}/settings`)}
@@ -223,16 +226,23 @@ export default function PrivacySettings() {
         footer="These pages are drafts that have not had legal review yet. They say so at the top."
       >
         <SettingsRow
+          leading={SETTINGS_ICONS.guidelines}
           label="Community guidelines"
           external
           onPress={() => void Linking.openURL(POLICY_URL.guidelines)}
         />
         <SettingsRow
+          leading={SETTINGS_ICONS.policy}
           label="Privacy policy"
           external
           onPress={() => void Linking.openURL(POLICY_URL.privacy)}
         />
-        <SettingsRow label="Terms" external onPress={() => void Linking.openURL(POLICY_URL.terms)} />
+        <SettingsRow
+          leading={SETTINGS_ICONS.policy}
+          label="Terms"
+          external
+          onPress={() => void Linking.openURL(POLICY_URL.terms)}
+        />
       </SettingsGroup>
 
       <Panel>

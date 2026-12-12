@@ -1,7 +1,7 @@
 # Mobile icons
 
 Every icon the app uses, with its SF Symbol (iOS) and Material Icons (Android and web) name.
-**89 icons across 9 groups.**
+**90 icons across 9 groups.**
 
 `mobile/src/components/ui/icons.ts` is the source; this file is generated from it. Import from
 there rather than writing a name inline, so an icon keeps one meaning across the app.
@@ -12,23 +12,28 @@ SF Symbols ship with iOS and Material Icons come with `@expo/vector-icons`. Ther
 draw, license, export at three scales, or keep in step with the palette, and both sets already
 follow their platform's weight and optical sizing. The only cost is two names per icon.
 
-## Both names are checked by the compiler
+## Three checks, because a wrong icon still compiles
 
-`sf` is typed against Apple's catalogue and `md` against the Material glyph map, so a name that
-does not exist fails `npm run typecheck` instead of rendering as a blank on a device.
+**The names exist.** `sf` is typed against Apple's catalogue and `md` against the Material glyph
+map, so a name that does not exist fails `npm run typecheck` instead of rendering as a blank.
 
-The type is also narrowed to **iOS 15.1**, which is React Native 0.88's deployment target. A
-symbol introduced later does not render there -- no error and no fallback, just a hole where the
-icon should be, on exactly the older phone nobody is testing on. That check caught one: a blocked
-member was `person.slash`, which is iOS 16, and is now `person.crop.circle.badge.xmark`.
+**They exist on the oldest phone we support.** The type is narrowed to **iOS 15.1**, React Native
+0.88's deployment target. A symbol introduced later does not render there -- no error and no
+fallback, just a hole, on exactly the older phone nobody is testing on. That caught one: a blocked
+member was `person.slash`, which is iOS 16, and is now `person.crop.circle.badge.xmark`. When the
+deployment target rises, widen `AvailableSymbol` in `icons.ts`; never reach past it.
 
-When the deployment target rises, widen `AvailableSymbol` in `icons.ts`; never reach past it.
+**No two entries in a group look the same.** The compiler cannot see this: both names are valid,
+so it typechecks and then two rows of one menu render identically. `icons.test.ts` checks it, and
+it caught two -- a community and a connection were both `person.2`, side by side on the profile
+screen, and a comment reply and a forum reply were the same arrow in the same inbox. Across groups
+a repeat is deliberate, so the test only looks inside a group.
 
-## What is not drawn yet
+## Where they are drawn
 
-The tab bar and a post already use their icons. **Menu rows do not**: `SettingsRow` has no
-leading-icon slot, so Settings, Privacy, the profile's "Yours" group and the search suggestions
-are text only. Adding that slot is what turns this list into something visible.
+The tab bar, a post's actions, every `SettingsRow` that takes a `leading` icon, and the
+notification inbox, where the type is badged on the actor's avatar -- which also gives anonymous
+forum notifications, which have no actor at all, something to show.
 
 
 ## Tab bar
@@ -101,6 +106,7 @@ The five kinds, plus visibility.
 | `interest` | `sparkles` | `auto-awesome` |
 | `public` | `globe` | `public` |
 | `private` | `lock` | `lock` |
+| `community` | `bubble.left.and.bubble.right` | `forum` |
 | `members` | `person.2` | `people` |
 | `announcement` | `megaphone` | `campaign` |
 
@@ -145,7 +151,7 @@ The leading icon on a `SettingsRow`.
 
 ## Notifications
 
-One per notification type, so the inbox is scannable.
+One per type, badged on the actor's avatar in the inbox.
 
 | Use | SF Symbol (iOS) | Material (Android, web) |
 | --- | --- | --- |
@@ -161,8 +167,8 @@ One per notification type, so the inbox is scannable.
 | `community_event` | `calendar` | `event` |
 | `mentorship_event` | `lightbulb` | `lightbulb-outline` |
 | `forum_answer` | `bubble.left.and.bubble.right` | `question-answer` |
-| `forum_reply` | `arrowshape.turn.up.left` | `reply` |
-| `forum_answer_accepted` | `checkmark.seal` | `task-alt` |
+| `forum_reply` | `arrow.turn.up.left` | `subdirectory-arrow-left` |
+| `forum_answer_accepted` | `checkmark.bubble` | `mark-chat-read` |
 
 ## Verification
 

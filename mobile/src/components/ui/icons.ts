@@ -116,6 +116,8 @@ export const COMMUNITY_ICONS = {
   interest: { sf: "sparkles", md: "auto-awesome" },
   public: { sf: "globe", md: "public" },
   private: { sf: "lock", md: "lock" },
+  /** A community itself, as the tab bar draws it. `members` is a count of people inside one. */
+  community: { sf: "bubble.left.and.bubble.right", md: "forum" },
   members: { sf: "person.2", md: "people" },
   announcement: { sf: "megaphone", md: "campaign" },
 } satisfies Record<string, IconName>;
@@ -173,8 +175,12 @@ export const NOTIFICATION_ICONS = {
   community_event: { sf: "calendar", md: "event" },
   mentorship_event: { sf: "lightbulb", md: "lightbulb-outline" },
   forum_answer: { sf: "bubble.left.and.bubble.right", md: "question-answer" },
-  forum_reply: { sf: "arrowshape.turn.up.left", md: "reply" },
-  forum_answer_accepted: { sf: "checkmark.seal", md: "task-alt" },
+  // A plain arrow, not the filled one the feed uses: a reply in the inbox should say which
+  // place it came from, and the sentence is the only other thing that does.
+  forum_reply: { sf: "arrow.turn.up.left", md: "subdirectory-arrow-left" },
+  // A check in a bubble, not the seal: an answer the asker found useful is not a credential, and
+  // drawing it with verification's glyph would quietly say it was reviewed by someone.
+  forum_answer_accepted: { sf: "checkmark.bubble", md: "mark-chat-read" },
 } satisfies Record<string, IconName>;
 
 /**

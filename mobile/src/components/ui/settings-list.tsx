@@ -2,6 +2,7 @@ import { type ReactNode } from "react";
 import { Platform, StyleSheet, Switch, type SwitchProps, View } from "react-native";
 import { radius, space, useTheme } from "../../theme";
 import { Icon } from "./icon";
+import type { IconName } from "./icons";
 import { PressableScale } from "./pressable-scale";
 import { Text } from "./text";
 
@@ -53,6 +54,11 @@ export type SettingsRowProps = {
    * turns the row into a radio for screen readers, so leave it undefined on ordinary rows.
    */
   selected?: boolean;
+  /**
+   * The glyph at the left, from `icons.ts`. A row is readable without it -- the label carries
+   * the meaning -- so this is for scanning a long group, not for naming the row.
+   */
+  leading?: IconName;
   /** Anything custom on the right. Wins over `value`, `navigates` and `external`. */
   trailing?: ReactNode;
 };
@@ -65,6 +71,7 @@ export function SettingsRow({
   navigates = false,
   external = false,
   selected,
+  leading,
   trailing,
 }: SettingsRowProps) {
   const theme = useTheme();
@@ -99,6 +106,13 @@ export function SettingsRow({
 
   const body = (
     <View style={styles.row}>
+      {leading ? (
+        // A fixed width, not the glyph's own: SF Symbols are not uniform, and letting each row
+        // size its own icon would leave the labels in a group jagged down the left edge.
+        <View style={styles.leading}>
+          <Icon {...leading} size="md" color={theme.color.accent} />
+        </View>
+      ) : null}
       <View style={styles.labels}>
         <Text>{label}</Text>
         {detail ? (
@@ -264,6 +278,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
   },
+  leading: { width: 28, alignItems: "center" },
   labels: { flex: 1, gap: 2 },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: space.lg },
   footer: { paddingHorizontal: space.lg },

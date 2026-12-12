@@ -9,6 +9,7 @@ import {
   Screen,
   SettingsGroup,
   SettingsRow,
+  SETTINGS_ICONS,
   Text,
 } from "../../src/components/ui";
 import { useSession, signOut } from "../../src/lib/session";
@@ -51,9 +52,9 @@ export default function Settings() {
         title="Account"
         footer="Your email address is never shown on your profile or to other members."
       >
-        <SettingsRow label="Email" value={user.email ?? "Not available"} />
+        <SettingsRow leading={SETTINGS_ICONS.email} label="Email" value={user.email ?? "Not available"} />
         {profile.username ? (
-          <SettingsRow label="Username" value={`@${profile.username}`} />
+          <SettingsRow leading={SETTINGS_ICONS.username} label="Username" value={`@${profile.username}`} />
         ) : null}
       </SettingsGroup>
 
@@ -66,6 +67,7 @@ export default function Settings() {
         }
       >
         <SettingsRow
+          leading={SETTINGS_ICONS.verification}
           label="Student verification"
           navigates
           onPress={() => router.push("/verification")}
@@ -81,8 +83,14 @@ export default function Settings() {
           "are done on the website."
         }
       >
-        <SettingsRow label="Change password" external onPress={() => open("/settings")} />
         <SettingsRow
+          leading={SETTINGS_ICONS.password}
+          label="Change password"
+          external
+          onPress={() => open("/settings")}
+        />
+        <SettingsRow
+          leading={SETTINGS_ICONS.authenticator}
           label="Set up an authenticator app"
           external
           onPress={() => open("/settings/authenticator")}
@@ -100,6 +108,7 @@ export default function Settings() {
         }
       >
         <SettingsRow
+          leading={SETTINGS_ICONS.privacy}
           label="Privacy and safety"
           navigates
           onPress={() => router.push("/settings/privacy")}
@@ -111,16 +120,23 @@ export default function Settings() {
         footer="The terms, privacy policy and community guidelines are drafts and have not been reviewed by a lawyer."
       >
         <SettingsRow
+          leading={SETTINGS_ICONS.guidelines}
           label="Community guidelines"
           external
           onPress={() => void Linking.openURL(POLICY_URL.guidelines)}
         />
         <SettingsRow
+          leading={SETTINGS_ICONS.policy}
           label="Privacy policy"
           external
           onPress={() => void Linking.openURL(POLICY_URL.privacy)}
         />
-        <SettingsRow label="Terms" external onPress={() => void Linking.openURL(POLICY_URL.terms)} />
+        <SettingsRow
+          leading={SETTINGS_ICONS.policy}
+          label="Terms"
+          external
+          onPress={() => void Linking.openURL(POLICY_URL.terms)}
+        />
       </SettingsGroup>
 
       <Panel>

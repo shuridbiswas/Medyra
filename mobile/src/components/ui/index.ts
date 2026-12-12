@@ -15,3 +15,15 @@ export {
 export { EmptyState, ErrorNotice, Loading } from "./states";
 export { Text, type TextProps } from "./text";
 export { TextField, type TextFieldProps } from "./text-field";
+export {
+  TAB_ICONS,
+  NAV_ICONS,
+  POST_ICONS,
+  CATEGORY_ICONS,
+  COMMUNITY_ICONS,
+  NETWORK_ICONS,
+  SETTINGS_ICONS,
+  NOTIFICATION_ICONS,
+  VERIFICATION_ICONS,
+  type IconName,
+} from "./icons";

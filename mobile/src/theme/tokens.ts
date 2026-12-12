@@ -119,7 +119,8 @@ export const space = {
 export const radius = { sm: 8, md: 12, lg: 16, xl: 22, pill: 999 } as const;
 
 /** Icon sizes, in the two places icons appear: inline with text, and as a tap target. */
-export const iconSize = { sm: 16, md: 20, lg: 24, xl: 32 } as const;
+/** `xs` is for a glyph inside something else -- a badge on an avatar -- not for a control. */
+export const iconSize = { xs: 12, sm: 16, md: 20, lg: 24, xl: 32 } as const;
 
 /** The minimum tap target Apple asks for. Anything pressable is at least this tall. */
 export const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const;
