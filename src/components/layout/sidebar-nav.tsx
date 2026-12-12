@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ShieldAlert, Smartphone } from "lucide-react";
+import { AuthenticatorIcon, SafetyIcon } from "@/components/icons";
 import { appNav, isActivePath } from "@/features/home/nav";
 import { SETUP } from "@/features/setup/content";
 import type { SetupItem } from "@/features/setup/types";
@@ -69,7 +69,7 @@ export function SidebarNav({
           <p className="px-3.5 pb-1 text-xs font-semibold tracking-wide text-maroon-800 uppercase">{SETUP.menuTitle}</p>
           <ul className="space-y-1">
             {setup.map(({ key, label, href }) => {
-              const Icon = key === "authenticator" ? Smartphone : ShieldAlert;
+              const Icon = key === "authenticator" ? AuthenticatorIcon : SafetyIcon;
               return (
                 <li key={key}>
                   <Link

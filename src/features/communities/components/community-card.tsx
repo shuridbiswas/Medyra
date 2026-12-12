@@ -1,25 +1,31 @@
 import Link from "next/link";
-import { Globe, Lock, MapPin, Users } from "lucide-react";
+import { MembersIcon, PrivateIcon, PublicIcon, RegionIcon } from "@/components/icons";
 import { chipClass } from "@/components/forms/controls";
 import { countryName } from "@/features/profile/format";
 import { kindLabel, ROLE_LABELS } from "@/features/communities/options";
 import type { CommunityListItem } from "@/features/communities/queries";
+import { KIND_ICONS } from "@/features/communities/components/kind-icons";
+import { cn } from "@/lib/utils";
 
 export function CommunityCard({ community }: { community: CommunityListItem }) {
   const place = [community.region_label, community.country ? countryName(community.country) : null].filter(Boolean).join(", ");
   const href = `/communities/${community.slug}`;
+  const KindIcon = KIND_ICONS[community.kind];
   return (
     <article aria-label={community.name} className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-xs sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className={chipClass}>{kindLabel(community.kind)}</span>
+        <span className={cn(chipClass, "gap-1")}>
+          <KindIcon className="size-3.5" />
+          {kindLabel(community.kind)}
+        </span>
         <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
           {community.visibility === "private" ? (
             <>
-              <Lock className="size-3.5" aria-hidden="true" /> Private
+              <PrivateIcon className="size-3.5" aria-hidden="true" /> Private
             </>
           ) : (
             <>
-              <Globe className="size-3.5" aria-hidden="true" /> Public
+              <PublicIcon className="size-3.5" aria-hidden="true" /> Public
             </>
           )}
         </span>
@@ -42,14 +48,14 @@ export function CommunityCard({ community }: { community: CommunityListItem }) {
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
         {community.memberCount !== null ? (
           <li className="flex items-center gap-1.5">
-            <Users className="size-3.5 text-maroon-600" aria-hidden="true" />
+            <MembersIcon className="size-3.5 text-maroon-600" aria-hidden="true" />
             {community.memberCount} {community.memberCount === 1 ? "member" : "members"}
           </li>
         ) : null}
         {community.institution ? <li>{community.institution}</li> : null}
         {place ? (
           <li className="flex items-center gap-1.5">
-            <MapPin className="size-3.5 text-maroon-600" aria-hidden="true" />
+            <RegionIcon className="size-3.5 text-maroon-600" aria-hidden="true" />
             {place}
           </li>
         ) : null}

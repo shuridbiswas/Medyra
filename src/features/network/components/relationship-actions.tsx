@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, Clock, UserPlus } from "lucide-react";
+import { CheckIcon, PendingIcon, RequestIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import {
   acceptRequest,
@@ -66,7 +66,7 @@ export function RelationshipActions({
           className={size}
           aria-label={`Connect with ${name}`}
         >
-          <UserPlus className="size-4" aria-hidden="true" />
+          <RequestIcon className="size-4" aria-hidden="true" />
           Connect
         </Button>
       ) : null}
@@ -74,7 +74,7 @@ export function RelationshipActions({
       {relationship.state === "request_sent" && id ? (
         <>
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-maroon-50 px-3 text-sm font-medium text-maroon-800 h-9">
-            <Clock className="size-4" aria-hidden="true" />
+            <PendingIcon className="size-4" aria-hidden="true" />
             Request sent
           </span>
           <Button
@@ -99,7 +99,7 @@ export function RelationshipActions({
             className={size}
             aria-label={`Accept ${name}'s request`}
           >
-            <Check className="size-4" aria-hidden="true" />
+            <CheckIcon className="size-4" aria-hidden="true" />
             Accept
           </Button>
           <Button
@@ -140,7 +140,7 @@ export function RelationshipActions({
         ) : (
           <>
             <span className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-maroon-50 px-3 text-sm font-medium text-maroon-800">
-              <Check className="size-4" aria-hidden="true" />
+              <CheckIcon className="size-4" aria-hidden="true" />
               Connected
             </span>
             <Button

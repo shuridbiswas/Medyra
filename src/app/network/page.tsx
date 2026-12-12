@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { UsersRound } from "lucide-react";
+import { ConnectionsIcon } from "@/components/icons";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -76,7 +76,7 @@ async function NetworkContent({ searchParams }: Props) {
           </p>
         ) : result.members.length === 0 ? (
           <EmptyState
-            icon={UsersRound}
+            icon={ConnectionsIcon}
             title="No members found"
             description="Try fewer filters or a different spelling. Members appear here once they finish joining."
           />

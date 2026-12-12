@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { BackIcon, ForwardIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 const link =
@@ -26,12 +26,12 @@ export function Pagination({
     <nav aria-label={label} className="flex items-center justify-between gap-3 pt-2">
       {page > 1 ? (
         <Link href={hrefFor(page - 1)} rel="prev" className={link}>
-          <ChevronLeft className="size-4" aria-hidden="true" />
+          <BackIcon className="size-4" aria-hidden="true" />
           Previous
         </Link>
       ) : (
         <span className={cn(link, "pointer-events-none opacity-40")} aria-hidden="true">
-          <ChevronLeft className="size-4" />
+          <BackIcon className="size-4" />
           Previous
         </span>
       )}
@@ -41,12 +41,12 @@ export function Pagination({
       {page < pages ? (
         <Link href={hrefFor(page + 1)} rel="next" className={link}>
           Next
-          <ChevronRight className="size-4" aria-hidden="true" />
+          <ForwardIcon className="size-4" aria-hidden="true" />
         </Link>
       ) : (
         <span className={cn(link, "pointer-events-none opacity-40")} aria-hidden="true">
           Next
-          <ChevronRight className="size-4" />
+          <ForwardIcon className="size-4" />
         </span>
       )}
     </nav>

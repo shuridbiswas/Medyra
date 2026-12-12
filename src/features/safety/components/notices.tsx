@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Megaphone } from "lucide-react";
+import { AnnouncementIcon } from "@/components/icons";
 import { FormAlert } from "@/components/forms/fields";
 import { RelativeTime } from "@/components/relative-time";
 import { Button } from "@/components/ui/button";
@@ -53,7 +53,7 @@ export function ModerationNotices({ notices }: { notices: NoticeWithAppeal[] }) 
   return (
     <section aria-labelledby="notices-title" className="rounded-2xl border border-maroon-200 bg-maroon-50/60 p-5">
       <h2 id="notices-title" className="flex items-center gap-2 font-bold text-maroon-900">
-        <Megaphone className="size-4.5 text-maroon-700" aria-hidden="true" />
+        <AnnouncementIcon className="size-4.5 text-maroon-700" aria-hidden="true" />
         Messages from the Medyra team
       </h2>
       <ul className="mt-3 space-y-4">

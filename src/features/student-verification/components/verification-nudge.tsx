@@ -1,4 +1,4 @@
-import { ShieldAlert } from "lucide-react";
+import { SafetyIcon } from "@/components/icons";
 import { LinkButton } from "@/components/ui/link-button";
 import { NUDGE } from "@/features/student-verification/content";
 import type { Nudge } from "@/features/student-verification/nudge";
@@ -22,7 +22,7 @@ export function VerificationNudge({ nudge, href = nudgeHref(nudge) }: { nudge: N
       aria-labelledby="verification-nudge"
       className="flex flex-col gap-3 rounded-2xl border border-maroon-200 bg-maroon-50 p-4 sm:flex-row sm:items-center sm:gap-4"
     >
-      <ShieldAlert className="size-6 shrink-0 text-maroon-700" aria-hidden="true" />
+      <SafetyIcon className="size-6 shrink-0 text-maroon-700" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <h2 id="verification-nudge" className="font-display text-base font-semibold text-maroon-900">
           {copy.title}

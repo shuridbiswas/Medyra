@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell } from "lucide-react";
+import { NotificationsIcon } from "@/components/icons";
 import { getUnreadCount } from "@/features/notifications/queries";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +14,7 @@ export function BellLink({ unread = 0 }: { unread?: number }) {
       : "Notifications";
   return (
     <Link href="/notifications" aria-label={label} className={bellClass}>
-      <Bell className="size-5" aria-hidden="true" />
+      <NotificationsIcon className="size-5" aria-hidden="true" />
       {unread > 0 ? (
         <span
           aria-hidden="true"

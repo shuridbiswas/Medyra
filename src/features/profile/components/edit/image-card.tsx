@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useCallback, useRef, useState } from "react";
-import { Camera, Crop, Trash2 } from "lucide-react";
+import { Camera, Crop } from "lucide-react";
+import { DeleteIcon } from "@/components/icons";
 import { ImageCropper } from "@/components/forms/image-cropper";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -178,7 +179,7 @@ export function ImageCard({
             variant="ghost"
             className="h-8 px-2 text-xs text-destructive hover:text-destructive"
           >
-            <Trash2 className="size-3.5" aria-hidden="true" />
+            <DeleteIcon className="size-3.5" aria-hidden="true" />
             Remove {label.toLowerCase()}
           </Button>
         </form>

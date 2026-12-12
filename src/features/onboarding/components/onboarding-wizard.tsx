@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useCallback, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Camera, Check } from "lucide-react";
+import { Camera } from "lucide-react";
+import { BackIcon, CheckIcon, ForwardIcon } from "@/components/icons";
 import {
   Field,
   FormAlert,
@@ -378,13 +379,13 @@ export function OnboardingWizard({ initial }: { initial: OnboardingInitial }) {
           onClick={() => setStep((s) => Math.max(s - 1, 0))}
           disabled={step === 0}
         >
-          <ArrowLeft className="size-4" aria-hidden="true" />
+          <BackIcon className="size-4" aria-hidden="true" />
           Back
         </Button>
         {last ? (
           <SubmitButton pendingLabel="Saving…" className="w-auto px-6">
             Finish setup
-            <Check className="size-4" aria-hidden="true" />
+            <CheckIcon className="size-4" aria-hidden="true" />
           </SubmitButton>
         ) : (
           <Button
@@ -393,7 +394,7 @@ export function OnboardingWizard({ initial }: { initial: OnboardingInitial }) {
             onClick={goNext}
           >
             Continue
-            <ArrowRight className="size-4" aria-hidden="true" />
+            <ForwardIcon className="size-4" aria-hidden="true" />
           </Button>
         )}
       </div>

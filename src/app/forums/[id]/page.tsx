@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { BackIcon, CheckCircleIcon } from "@/components/icons";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
 import { chipClass } from "@/components/forms/controls";
@@ -43,7 +43,7 @@ async function QuestionContent({ params }: Props) {
       <AppHeader member={profile} />
       <main id="main" className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
         <Link href="/forums" className="inline-flex items-center gap-1.5 text-sm font-medium text-maroon-700 hover:underline">
-          <ArrowLeft className="size-4" aria-hidden="true" />
+          <BackIcon className="size-4" aria-hidden="true" />
           Back to forums
         </Link>
 
@@ -57,7 +57,7 @@ async function QuestionContent({ params }: Props) {
             <span className="text-muted-foreground">{kindLabel(question.kind)}</span>
             {question.accepted ? (
               <span className="inline-flex items-center gap-1 font-medium text-maroon-700">
-                <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                <CheckCircleIcon className="size-3.5" aria-hidden="true" />
                 Has an accepted answer
               </span>
             ) : null}

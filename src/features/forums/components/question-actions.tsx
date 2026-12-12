@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, BellOff, Bookmark, Trash2 } from "lucide-react";
+import { Bell, BellOff } from "lucide-react";
+import { DeleteIcon, SaveIcon, SavedIcon } from "@/components/icons";
 import { ReportButton } from "@/features/safety/components/report-button";
 import { deleteQuestion, setFollow, setSavedForum } from "@/features/forums/actions";
 import { cn } from "@/lib/utils";
@@ -65,7 +66,7 @@ export function QuestionActions({
           {following ? "Following" : "Follow"}
         </button>
         <button type="button" onClick={toggleSaved} disabled={pending} aria-pressed={saved} className={cn(button, saved && "text-maroon-700")}>
-          <Bookmark className={cn("size-4", saved && "fill-maroon-700")} aria-hidden="true" />
+          {saved ? <SavedIcon className="size-4" aria-hidden="true" /> : <SaveIcon className="size-4" aria-hidden="true" />}
           {saved ? "Saved" : "Save"}
         </button>
         {isMine ? (
@@ -81,7 +82,7 @@ export function QuestionActions({
             </>
           ) : (
             <button type="button" onClick={() => setConfirm(true)} className={button}>
-              <Trash2 className="size-4" aria-hidden="true" />
+              <DeleteIcon className="size-4" aria-hidden="true" />
               Delete
             </button>
           )

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Ban } from "lucide-react";
+import { BlockedIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { setBlock } from "@/features/network/actions";
 
@@ -91,7 +91,7 @@ export function BlockButton({
           className="inline-flex items-center gap-1.5 rounded-md text-muted-foreground transition-colors hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           aria-label={`Block ${name}`}
         >
-          <Ban className="size-3.5" aria-hidden="true" />
+          <BlockedIcon className="size-3.5" aria-hidden="true" />
           {variant === "profile" ? "Block this member" : "Block"}
         </button>
       )}

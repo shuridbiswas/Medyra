@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Trash2 } from "lucide-react";
+import { DeleteIcon } from "@/components/icons";
 import { Field, FormAlert } from "@/components/forms/fields";
 import { Button } from "@/components/ui/button";
 import { controlClass, labelClass, textareaClass } from "@/components/forms/controls";
@@ -163,7 +163,7 @@ export function AvailabilityEditor({ windows }: { windows: MentorAvailabilityRow
                 onClick={() => startTransition(async () => { const r = await removeAvailability(w.id); if (r.ok) router.refresh(); else setError(r.error); })}
                 className="text-muted-foreground hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
-                <Trash2 className="size-4" aria-hidden="true" />
+                <DeleteIcon className="size-4" aria-hidden="true" />
               </button>
             </li>
           ))}

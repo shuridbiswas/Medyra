@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { MailCheck } from "lucide-react";
+import { SchoolEmailIcon } from "@/components/icons";
 import { Field, FormAlert, SubmitButton } from "@/components/forms/fields";
 import { requestPasswordReset } from "@/features/auth/actions";
 import { initialAuthState } from "@/features/auth/schemas";
@@ -25,7 +25,7 @@ export function ForgotPasswordForm({
         className="space-y-3 rounded-2xl border border-maroon-200 bg-maroon-50 p-6"
       >
         <span className="flex size-11 items-center justify-center rounded-full bg-maroon-700 text-white">
-          <MailCheck className="size-5" aria-hidden="true" />
+          <SchoolEmailIcon className="size-5" aria-hidden="true" />
         </span>
         <h2 className="text-xl font-bold text-maroon-900">Check your email</h2>
         <p className="text-sm leading-relaxed text-maroon-900/80">

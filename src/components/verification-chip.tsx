@@ -1,4 +1,4 @@
-import { BadgeCheck } from "lucide-react";
+import { ApprovedIcon } from "@/components/icons";
 import {
   METHOD_LABEL,
   credentialTitle,
@@ -33,7 +33,7 @@ export function VerificationChip({ badge, lang = "en" }: { badge?: ChipBadge; la
         aria-label={`${text(t.verified, lang)}: ${credentialTitle(credentials[0], lang)}`}
         className="inline-flex cursor-pointer list-none items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[0.7rem] font-semibold text-blue-800 marker:hidden focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none [&::-webkit-details-marker]:hidden"
       >
-        <BadgeCheck aria-hidden className="size-3.5 text-blue-600" />
+        <ApprovedIcon aria-hidden className="size-3.5 text-blue-600" />
         {text(t.verified, lang)}
       </summary>
       {/* Phones: a sheet above the tab bar, so the panel cannot run off the screen. */}

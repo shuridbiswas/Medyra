@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { CheckIcon } from "@/components/icons";
 import { Container, Eyebrow } from "@/components/layout/section";
 import { mentorshipPoints } from "@/features/landing/content";
 
@@ -27,7 +27,7 @@ export function Mentorship() {
           <ul className="mt-8 space-y-3.5">
             {mentorshipPoints.map((p) => (
               <li key={p} className="flex gap-3 text-white/90">
-                <Check
+                <CheckIcon
                   className="mt-1 size-4 shrink-0 text-clay"
                   aria-hidden="true"
                 />

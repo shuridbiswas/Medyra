@@ -1,20 +1,10 @@
-import {
-  Compass,
-  FlaskConical,
-  HeartHandshake,
-  MapPin,
-  MessagesSquare,
-  PenLine,
-  Users,
-  Briefcase,
-  type LucideIcon,
-} from "lucide-react";
+import { CareerIcon, CommunitiesIcon, DiscoverIcon, EditIcon, MembersIcon, MentorshipIcon, RegionIcon, ResearchIcon, type IconType } from "@/components/icons";
 
 export type Feature = {
   id: string;
   title: string;
   description: string;
-  icon: LucideIcon;
+  icon: IconType;
 };
 
 export const features: Feature[] = [
@@ -23,56 +13,56 @@ export const features: Feature[] = [
     title: "Professional Networking",
     description:
       "Build a profile around your education, experience, skills and certifications, then connect with peers, professors, researchers and employers.",
-    icon: Users,
+    icon: MembersIcon,
   },
   {
     id: "mentorship-feature",
     title: "Mentorship",
     description:
       "Find a mentor by profession, interests and availability, or offer your experience to someone just starting out.",
-    icon: Compass,
+    icon: DiscoverIcon,
   },
   {
     id: "forums",
     title: "Discussion Forums",
     description:
       "Ask about placements, programs and practice. Answers come from students, mentors and verified professionals.",
-    icon: MessagesSquare,
+    icon: CommunitiesIcon,
   },
   {
     id: "stories",
     title: "Personal Stories",
     description:
       "Share a first placement, a hard exam, a career change. Celebrate the milestones, and the lessons that came with them.",
-    icon: PenLine,
+    icon: EditIcon,
   },
   {
     id: "research",
     title: "Research and Knowledge Sharing",
     description:
       "Publish articles, follow topics and discuss credible sources across disciplines, with evidence and transparency first.",
-    icon: FlaskConical,
+    icon: ResearchIcon,
   },
   {
     id: "careers",
     title: "Careers and Opportunities",
     description:
       "From internships and placements to leadership roles, with verified employers and alerts matched to your goals.",
-    icon: Briefcase,
+    icon: CareerIcon,
   },
   {
     id: "nearby",
     title: "Nearby Communities",
     description:
       "Find study groups, meetups and events in your city. Location is optional and your exact whereabouts are never shown.",
-    icon: MapPin,
+    icon: RegionIcon,
   },
   {
     id: "support",
     title: "Mental Health and Peer Support",
     description:
       "A space to be heard, with anonymous options, peer communities and clearly marked crisis resources for when it matters.",
-    icon: HeartHandshake,
+    icon: MentorshipIcon,
   },
 ];
 

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Send, Trash2 } from "lucide-react";
+import { Send } from "lucide-react";
+import { DeleteIcon } from "@/components/icons";
 import { MemberAvatar } from "@/components/member-avatar";
 import { RelativeTime } from "@/components/relative-time";
 import { Button } from "@/components/ui/button";
@@ -138,7 +139,7 @@ export function Thread({
                     aria-label="Delete this message"
                     className="inline-flex items-center gap-1 hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
-                    <Trash2 className="size-3" aria-hidden="true" />
+                    <DeleteIcon className="size-3" aria-hidden="true" />
                   </button>
                 ) : (
                   <ReportButton targetType="message" targetId={m.id} label="Report" />

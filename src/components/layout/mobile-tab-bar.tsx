@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Home, LogOut, Menu, PenSquare, User, UsersRound } from "lucide-react";
+import { ComposeIcon, ConnectionsIcon, HomeFilledIcon, HomeIcon, MoreIcon, ProfileFilledIcon, ProfileIcon, SignOutIcon } from "@/components/icons";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { signOut } from "@/features/auth/actions";
 import { appNav, isActivePath } from "@/features/home/nav";
@@ -19,10 +19,10 @@ export function MobileTabBar({ username }: { username: string | null }) {
   const profileHref = username ? `/profile/${username}` : "/profile/edit";
 
   const links = [
-    { href: "/", label: "Home", icon: Home },
-    { href: "/network", label: "Network", icon: UsersRound },
-    { href: "/#composer", label: "Post", icon: PenSquare, primary: true },
-    { href: profileHref, label: "Profile", icon: User },
+    { href: "/", label: "Home", icon: HomeIcon, activeIcon: HomeFilledIcon },
+    { href: "/network", label: "Network", icon: ConnectionsIcon },
+    { href: "/#composer", label: "Post", icon: ComposeIcon, primary: true },
+    { href: profileHref, label: "Profile", icon: ProfileIcon, activeIcon: ProfileFilledIcon },
   ];
 
   return (
@@ -32,9 +32,10 @@ export function MobileTabBar({ username }: { username: string | null }) {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
       >
         <ul className="flex">
-          {links.map(({ href, label, icon: Icon, primary }) => {
+          {links.map(({ href, label, icon, activeIcon, primary }) => {
             const active =
               !href.includes("#") && isActivePath(pathname, href.split("#")[0]);
+            const Icon = (active && activeIcon) || icon;
             return (
               <li key={label} className="flex flex-1">
                 <Link
@@ -64,7 +65,7 @@ export function MobileTabBar({ username }: { username: string | null }) {
               aria-haspopup="dialog"
               className={cn(tab, "text-muted-foreground")}
             >
-              <Menu className="size-5" aria-hidden="true" />
+              <MoreIcon className="size-5" aria-hidden="true" />
               More
             </button>
           </li>
@@ -102,7 +103,7 @@ export function MobileTabBar({ username }: { username: string | null }) {
               type="submit"
               className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-maroon-900 transition-colors hover:bg-maroon-50"
             >
-              <LogOut className="size-4.5" aria-hidden="true" />
+              <SignOutIcon className="size-4.5" aria-hidden="true" />
               Sign out
             </button>
           </form>

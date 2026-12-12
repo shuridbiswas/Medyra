@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useId, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
+import { CloseIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -112,7 +113,7 @@ export function TagEditor({
                 aria-label={`Remove ${t}`}
                 className="flex size-6 items-center justify-center rounded-full hover:bg-maroon-100"
               >
-                <X className="size-3.5" aria-hidden="true" />
+                <CloseIcon className="size-3.5" aria-hidden="true" />
               </button>
             </li>
           ))}

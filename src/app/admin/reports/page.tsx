@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Flag } from "lucide-react";
+import { ReportIcon } from "@/components/icons";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -76,7 +76,7 @@ async function ReportsContent({ searchParams }: Props) {
             The queue could not be loaded.
           </p>
         ) : reports.length === 0 ? (
-          <EmptyState icon={Flag} title="Nothing here" description="No reports match this filter." />
+          <EmptyState icon={ReportIcon} title="Nothing here" description="No reports match this filter." />
         ) : (
           <ul className="space-y-4">
             {reports.map((r) => {

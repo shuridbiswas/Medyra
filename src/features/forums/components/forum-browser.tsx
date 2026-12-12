@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MessageCircleQuestion, Search } from "lucide-react";
+import { QuestionIcon, SearchIcon } from "@/components/icons";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Pagination } from "@/components/layout/pagination";
 import { controlClass, labelClass } from "@/components/forms/controls";
@@ -70,7 +70,7 @@ export async function ForumBrowser({
             Search questions
           </label>
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input id="forum-q" name="q" type="search" defaultValue={params.q} maxLength={80} placeholder="Words from a title or question" className={`${controlClass} pl-9`} />
           </div>
         </div>
@@ -104,7 +104,7 @@ export async function ForumBrowser({
         </p>
       ) : result.questions.length === 0 ? (
         <EmptyState
-          icon={MessageCircleQuestion}
+          icon={QuestionIcon}
           title={params.filter === "mine" ? "You haven't asked a question yet" : params.q ? "No questions match that search" : "No questions here yet"}
           description={
             params.filter === "following"

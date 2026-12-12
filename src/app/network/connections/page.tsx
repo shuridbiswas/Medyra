@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { UsersRound } from "lucide-react";
+import { ConnectionsIcon } from "@/components/icons";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -64,7 +64,7 @@ async function ConnectionsContent({ searchParams }: Props) {
           </p>
         ) : list.members.length === 0 ? (
           <EmptyState
-            icon={UsersRound}
+            icon={ConnectionsIcon}
             title="No connections yet"
             description="Find people in the directory and send a request. They appear here once they accept."
             action={{ href: "/network", label: "Find members" }}

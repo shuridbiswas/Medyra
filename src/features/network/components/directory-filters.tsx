@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { SearchIcon } from "@/components/icons";
 import { FIELDS } from "@/features/onboarding/options";
 import { MEMBER_GROUPS, MENTORSHIP_FILTERS } from "@/features/network/options";
 import type { DirectoryFilters } from "@/features/network/schemas";
@@ -39,7 +39,7 @@ export function DirectoryFiltersForm({ filters }: { filters: DirectoryFilters })
     >
       <Field id="dir-q" label="Name or username">
         <div className="relative">
-          <Search
+          <SearchIcon
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
@@ -108,7 +108,7 @@ export function DirectoryFiltersForm({ filters }: { filters: DirectoryFilters })
           type="submit"
           className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
-          <Search className="size-4" aria-hidden="true" />
+          <SearchIcon className="size-4" aria-hidden="true" />
           Search
         </button>
         {hasActiveFilters(filters) ? (

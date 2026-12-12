@@ -1,4 +1,5 @@
-import { BookOpen, GraduationCap, Pencil, Sprout } from "lucide-react";
+import { Sprout } from "lucide-react";
+import { AcademicIcon, EditIcon, EducationIcon } from "@/components/icons";
 import { LogoMark } from "@/components/brand/logo";
 import { LinkButton } from "@/components/ui/link-button";
 import {
@@ -83,13 +84,13 @@ export function ProfileHeader({
         <ul className="mt-5 space-y-3 text-sm">
           {studyLine ? (
             <li className="flex items-start gap-3">
-              <GraduationCap className="mt-0.5 size-4.5 shrink-0 text-maroon-600" aria-hidden="true" />
+              <EducationIcon className="mt-0.5 size-4.5 shrink-0 text-maroon-600" aria-hidden="true" />
               <span className="text-maroon-900/90">{studyLine}</span>
             </li>
           ) : null}
           {profile.specialty ? (
             <li className="flex items-start gap-3">
-              <BookOpen className="mt-0.5 size-4.5 shrink-0 text-maroon-600" aria-hidden="true" />
+              <AcademicIcon className="mt-0.5 size-4.5 shrink-0 text-maroon-600" aria-hidden="true" />
               <span className="text-maroon-900/90">{profile.specialty}</span>
             </li>
           ) : null}
@@ -107,7 +108,7 @@ export function ProfileHeader({
             variant="outline"
             className="mt-5 h-11 w-full rounded-full border-maroon-200 text-sm font-semibold text-maroon-700"
           >
-            <Pencil className="size-4" aria-hidden="true" />
+            <EditIcon className="size-4" aria-hidden="true" />
             Edit Profile
           </LinkButton>
         ) : actions ? (

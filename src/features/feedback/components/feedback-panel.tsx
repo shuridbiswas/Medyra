@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ExternalLink, Lightbulb, Map, ScrollText, ShieldAlert } from "lucide-react";
+import { Map } from "lucide-react";
+import { AdviceIcon, ExternalIcon, GuidelinesIcon, SafetyIcon } from "@/components/icons";
 import type { FeedbackLinks } from "@/features/feedback/config";
 
 const external = {
@@ -14,7 +15,7 @@ function LinkCard({
   description,
 }: {
   href: string;
-  icon: typeof Lightbulb;
+  icon: typeof AdviceIcon;
   title: string;
   description: string;
 }) {
@@ -30,7 +31,7 @@ function LinkCard({
       <span className="min-w-0">
         <span className="flex items-center gap-1.5 font-semibold text-maroon-900">
           {title}
-          <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          <ExternalIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
           <span className="sr-only">(opens ProductBridge in a new tab)</span>
         </span>
         <span className="mt-0.5 block text-sm text-muted-foreground">{description}</span>
@@ -48,7 +49,7 @@ export function FeedbackPanel({ links }: { links: FeedbackLinks | null }) {
           <li>
             <LinkCard
               href={links.feedback}
-              icon={Lightbulb}
+              icon={AdviceIcon}
               title="Share feedback"
               description="Request a feature, report a bug, or suggest an improvement. You can also vote on ideas from other members."
             />
@@ -64,7 +65,7 @@ export function FeedbackPanel({ links }: { links: FeedbackLinks | null }) {
           <li>
             <LinkCard
               href={links.changelog}
-              icon={ScrollText}
+              icon={GuidelinesIcon}
               title="What's new"
               description="Recent updates to Medyra."
             />
@@ -100,7 +101,7 @@ export function FeedbackPanel({ links }: { links: FeedbackLinks | null }) {
         aria-labelledby="feedback-safety"
         className="flex gap-3 rounded-2xl border border-border bg-surface p-5 text-sm leading-relaxed"
       >
-        <ShieldAlert className="mt-0.5 size-5 shrink-0 text-maroon-700" aria-hidden="true" />
+        <SafetyIcon className="mt-0.5 size-5 shrink-0 text-maroon-700" aria-hidden="true" />
         <div>
           <h2 id="feedback-safety" className="font-semibold text-maroon-900">
             Reporting a person or a post?

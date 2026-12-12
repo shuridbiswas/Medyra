@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { GraduationCap, MessageSquare } from "lucide-react";
+import { MentorshipIcon, MessagesIcon } from "@/components/icons";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -56,7 +56,7 @@ function Entry({ entry }: { entry: MentorshipEntry }) {
 
       {live && entry.conversation_id ? (
         <LinkButton href={`/messages/${entry.conversation_id}`} variant="outline" className="h-9 px-4 text-sm">
-          <MessageSquare className="size-4" aria-hidden="true" />
+          <MessagesIcon className="size-4" aria-hidden="true" />
           Open the conversation
         </LinkButton>
       ) : null}
@@ -102,7 +102,7 @@ async function MyContent() {
           <p role="alert" className="text-sm text-destructive">Your mentorships aren&apos;t loading right now. Please try again.</p>
         ) : entries.length === 0 ? (
           <EmptyState
-            icon={GraduationCap}
+            icon={MentorshipIcon}
             title="No mentorships yet"
             description="When a mentor accepts your request, or you accept someone's, it appears here with a conversation opened between you."
             action={{ href: "/mentorship/find", label: "Find a mentor" }}

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import { Plus, Search } from "lucide-react";
+import { Plus } from "lucide-react";
+import { SearchIcon } from "@/components/icons";
 import { Logo } from "@/components/brand/logo";
 import { AppMenu } from "@/components/layout/app-menu";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
@@ -78,7 +79,7 @@ export function AppHeader({ member }: { member: HeaderMember }) {
               Search members
             </label>
             <div className="relative">
-              <Search
+              <SearchIcon
                 className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               />

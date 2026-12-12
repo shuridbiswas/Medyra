@@ -1,4 +1,4 @@
-import { BadgeCheck, Check, Users } from "lucide-react";
+import { ApprovedIcon, CheckIcon, MembersIcon } from "@/components/icons";
 
 const tags = ["Psychology", "Neuroscience", "Mental Health", "Research"];
 
@@ -61,7 +61,7 @@ export function HeroPreview() {
             </p>
             <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1 text-maroon-700">
-                <BadgeCheck className="size-3.5" aria-hidden="true" /> Open to
+                <ApprovedIcon className="size-3.5" aria-hidden="true" /> Open to
                 opportunities
               </span>
             </p>
@@ -125,7 +125,7 @@ export function HeroPreview() {
               ))}
             </ul>
             <p className="mt-4 flex items-center gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
-              <Users className="size-4 text-maroon-600" aria-hidden="true" />
+              <MembersIcon className="size-4 text-maroon-600" aria-hidden="true" />
               Connections, mentors and groups in one place
             </p>
           </div>
@@ -147,7 +147,7 @@ function Item({ label, done }: { label: string; done: boolean }) {
           done ? "bg-maroon-600 text-white" : "border border-border"
         }`}
       >
-        {done ? <Check className="size-3" strokeWidth={3} /> : null}
+        {done ? <CheckIcon className="size-3" strokeWidth={3} /> : null}
       </span>
       {label}
     </li>

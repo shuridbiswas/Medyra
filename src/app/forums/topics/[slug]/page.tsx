@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
+import { BackIcon } from "@/components/icons";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
 import { LinkButton } from "@/components/ui/link-button";
@@ -42,7 +43,7 @@ async function TopicContent({ params, searchParams }: Props) {
       <AppHeader member={profile} />
       <main id="main" className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
         <Link href="/forums" className="inline-flex items-center gap-1.5 text-sm font-medium text-maroon-700 hover:underline">
-          <ArrowLeft className="size-4" aria-hidden="true" />
+          <BackIcon className="size-4" aria-hidden="true" />
           All topics
         </Link>
         <header className="flex flex-wrap items-start justify-between gap-3">
