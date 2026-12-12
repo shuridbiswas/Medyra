@@ -1,4 +1,4 @@
-import { Smartphone } from "lucide-react";
+import { AuthenticatorIcon } from "@/components/icons";
 import { LinkButton } from "@/components/ui/link-button";
 import { SETUP } from "@/features/setup/content";
 
@@ -10,7 +10,7 @@ export function AuthenticatorNudge({ href }: { href: string }) {
       aria-labelledby="authenticator-nudge"
       className="flex flex-col gap-3 rounded-2xl border border-maroon-200 bg-maroon-50 p-4 sm:flex-row sm:items-center sm:gap-4"
     >
-      <Smartphone className="size-6 shrink-0 text-maroon-700" aria-hidden="true" />
+      <AuthenticatorIcon className="size-6 shrink-0 text-maroon-700" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <h2 id="authenticator-nudge" className="font-display text-base font-semibold text-maroon-900">
           {copy.title}

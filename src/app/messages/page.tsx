@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Inbox, Lock, Search } from "lucide-react";
+import { Inbox } from "lucide-react";
+import { PrivateIcon, SearchIcon } from "@/components/icons";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -49,7 +50,7 @@ async function MessagesContent({ searchParams }: Props) {
         <div>
           <h1 className="text-2xl font-bold text-maroon-900">Messages</h1>
           <p className="mt-1 flex items-start gap-2 text-sm text-muted-foreground">
-            <Lock className="mt-0.5 size-4 shrink-0 text-maroon-600" aria-hidden="true" />
+            <PrivateIcon className="mt-0.5 size-4 shrink-0 text-maroon-600" aria-hidden="true" />
             <span>{PRIVACY_NOTE}</span>
           </p>
         </div>
@@ -97,7 +98,7 @@ async function MessagesContent({ searchParams }: Props) {
               Search conversations by name or message text
             </label>
             <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <input id="conversation-q" name="q" type="search" defaultValue={params.q} maxLength={60} className={`${controlClass} pl-9`} />
             </div>
           </div>

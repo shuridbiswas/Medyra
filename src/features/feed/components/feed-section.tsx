@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AlertCircle } from "lucide-react";
+import {  } from "@/components/icons";
 import { EmptyState } from "@/components/layout/empty-state";
 import { FeedList } from "@/features/feed/components/feed-list";
 import { getFeedPage } from "@/features/feed/queries";

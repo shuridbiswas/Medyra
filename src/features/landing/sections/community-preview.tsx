@@ -1,9 +1,4 @@
-import {
-  Bookmark,
-  HeartHandshake,
-  MessageCircle,
-  Sparkles,
-} from "lucide-react";
+import { CommentIcon, InterestIcon, MentorshipIcon, SaveIcon } from "@/components/icons";
 import { Container, SectionHeading } from "@/components/layout/section";
 
 const topics = [
@@ -91,7 +86,7 @@ export function CommunityPreview() {
                   How did you prepare for your licensing exam while working?
                 </h3>
                 <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
-                  <Sparkles
+                  <InterestIcon
                     className="size-4 text-maroon-600"
                     aria-hidden="true"
                   />
@@ -110,7 +105,7 @@ export function CommunityPreview() {
                   Open to mentoring two students this term
                 </h3>
                 <p className="mt-3 flex items-center gap-2 text-sm text-maroon-900/75">
-                  <HeartHandshake
+                  <MentorshipIcon
                     className="size-4 text-maroon-700"
                     aria-hidden="true"
                   />
@@ -156,13 +151,13 @@ function PostActions() {
   return (
     <div className="mt-5 flex items-center gap-5 border-t border-border pt-4 text-sm text-muted-foreground">
       <span className="inline-flex items-center gap-1.5">
-        <HeartHandshake className="size-4" aria-hidden="true" /> Support
+        <MentorshipIcon className="size-4" aria-hidden="true" /> Support
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <MessageCircle className="size-4" aria-hidden="true" /> Reply
+        <CommentIcon className="size-4" aria-hidden="true" /> Reply
       </span>
       <span className="ml-auto inline-flex items-center gap-1.5">
-        <Bookmark className="size-4" aria-hidden="true" /> Save
+        <SaveIcon className="size-4" aria-hidden="true" /> Save
       </span>
     </div>
   );

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ShieldAlert } from "lucide-react";
+import { SafetyIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 /**
@@ -20,7 +20,7 @@ export function SafetyNotice({
         className,
       )}
     >
-      <ShieldAlert
+      <SafetyIcon
         className="mt-0.5 size-3.5 shrink-0 text-maroon-700"
         aria-hidden="true"
       />

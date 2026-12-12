@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { Mail, Smartphone } from "lucide-react";
+import { AuthenticatorIcon, EmailIcon } from "@/components/icons";
 import { FormAlert, Field, PasswordField, SubmitButton } from "@/components/forms/fields";
 import { Button } from "@/components/ui/button";
 import { reauthenticate, sendEmailCode, verifyAppCode, verifyEmailCode } from "@/features/security/actions";
@@ -64,7 +64,7 @@ export function EmailCodeForm({ next, canTrust = false }: { next?: string; canTr
   return (
     <div className="space-y-4">
       <p className="flex items-start gap-2.5 text-sm text-maroon-900/85" role="status">
-        <Mail className="mt-0.5 size-4.5 shrink-0 text-maroon-600" aria-hidden="true" />
+        <EmailIcon className="mt-0.5 size-4.5 shrink-0 text-maroon-600" aria-hidden="true" />
         {sent
           ? `We emailed a 6-digit code to ${sent.sentTo}. It works for ${sent.minutes} minutes.`
           : pending
@@ -109,7 +109,7 @@ export function AppCodeForm({ next, canTrust = false }: { next?: string; canTrus
   return (
     <div className="space-y-4">
       <p className="flex items-start gap-2.5 text-sm text-maroon-900/85">
-        <Smartphone className="mt-0.5 size-4.5 shrink-0 text-maroon-600" aria-hidden="true" />
+        <AuthenticatorIcon className="mt-0.5 size-4.5 shrink-0 text-maroon-600" aria-hidden="true" />
         Open your authenticator app and enter the 6-digit code it shows for Medyra.
       </p>
       <form action={action} className="space-y-4" noValidate>

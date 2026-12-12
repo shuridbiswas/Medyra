@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
-import { MailCheck } from "lucide-react";
+import { SchoolEmailIcon } from "@/components/icons";
 import {
   Checkbox,
   Field,
@@ -24,7 +24,7 @@ export function SignupForm({ disabled }: { disabled?: boolean }) {
     return (
       <div className="space-y-5 rounded-2xl border border-maroon-200 bg-maroon-50 p-6">
         <span className="flex size-11 items-center justify-center rounded-full bg-maroon-700 text-white">
-          <MailCheck className="size-5" aria-hidden="true" />
+          <SchoolEmailIcon className="size-5" aria-hidden="true" />
         </span>
         <div role="status" className="space-y-2">
           <h2 className="text-xl font-bold text-maroon-900">

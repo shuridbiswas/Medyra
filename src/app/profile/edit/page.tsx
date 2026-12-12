@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { BackIcon } from "@/components/icons";
 import { AppFrame } from "@/components/layout/app-frame";
 import { AppHeader } from "@/components/layout/app-header";
 import { avatarUrl, coverUrl, requireMember } from "@/lib/auth/session";
@@ -86,7 +86,7 @@ async function EditContent() {
             href={back}
             className="inline-flex items-center gap-1.5 text-sm font-medium text-maroon-700 underline-offset-4 hover:underline"
           >
-            <ArrowLeft className="size-4" aria-hidden="true" />
+            <BackIcon className="size-4" aria-hidden="true" />
             Back to your profile
           </Link>
           <h1 className="mt-3 text-3xl font-bold text-maroon-900">

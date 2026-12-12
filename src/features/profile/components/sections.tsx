@@ -1,14 +1,6 @@
 import Link from "next/link";
-import {
-  BookOpen,
-  Check,
-  GraduationCap,
-  HandHeart,
-  Pencil,
-  Stethoscope,
-  User,
-  UsersRound,
-} from "lucide-react";
+import { Check, Stethoscope } from "lucide-react";
+import { AcademicIcon, ConnectionsIcon, EditIcon, EducationIcon, MentorshipIcon, ProfileIcon, type IconType } from "@/components/icons";
 import { MemberAvatar } from "@/components/member-avatar";
 import {
   employmentTypeLabel,
@@ -26,7 +18,6 @@ import type {
 } from "@/lib/supabase/database.types";
 import { cn } from "@/lib/utils";
 
-type IconType = React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
 
 function Card({
   id,
@@ -62,7 +53,7 @@ function Card({
             aria-label={`Edit ${title.toLowerCase()}`}
             className="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-maroon-700 transition-colors hover:text-maroon-900 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
-            <Pencil className="size-3.5" aria-hidden="true" />
+            <EditIcon className="size-3.5" aria-hidden="true" />
             Edit
           </Link>
         ) : null}
@@ -126,7 +117,7 @@ export function AboutCard({
   ].filter((f): f is string => Boolean(f));
 
   return (
-    <Card id="profile-about" title="About me" icon={User} edit={isOwner ? "/profile/edit#about" : undefined}>
+    <Card id="profile-about" title="About me" icon={ProfileIcon} edit={isOwner ? "/profile/edit#about" : undefined}>
       {hasText ? (
         <div className="space-y-4">
           {profile.bio ? <Prose>{profile.bio}</Prose> : null}
@@ -159,7 +150,7 @@ export function AboutCard({
                 key={f}
                 className="inline-flex items-center gap-2 rounded-full border border-maroon-200 bg-maroon-50 px-3.5 py-1.5 text-sm font-medium text-maroon-800"
               >
-                <HandHeart className="size-4" aria-hidden="true" />
+                <MentorshipIcon className="size-4" aria-hidden="true" />
                 {f}
               </li>
             ))}
@@ -287,7 +278,7 @@ export function TimelineCard({
     <Card
       id="profile-timeline"
       title="Education & experience"
-      icon={GraduationCap}
+      icon={EducationIcon}
       edit={isOwner ? "/profile/edit#education" : undefined}
     >
       {shown.length ? (
@@ -364,7 +355,7 @@ export function NetworkCard({
   ];
 
   return (
-    <Card id="profile-network" title="Connections" icon={UsersRound}>
+    <Card id="profile-network" title="Connections" icon={ConnectionsIcon}>
       <dl className="grid grid-cols-3 gap-2 text-center">
         {stats.map((s) => (
           <div key={s.label} className="rounded-xl bg-sand/70 px-2 py-3">
@@ -460,7 +451,7 @@ export function CompletenessCard({
       className="rounded-3xl border border-maroon-200 bg-maroon-50 p-5 sm:p-6"
     >
       <h2 id="completeness" className="flex items-center gap-2 text-lg font-bold text-maroon-900">
-        <BookOpen className="size-4.5 text-maroon-600" aria-hidden="true" />
+        <AcademicIcon className="size-4.5 text-maroon-600" aria-hidden="true" />
         Complete your profile
       </h2>
       <p className="text-sm text-maroon-900/75">

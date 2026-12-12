@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Search, Users } from "lucide-react";
+import { MembersIcon, SearchIcon } from "@/components/icons";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -60,7 +60,7 @@ async function UsersContent({ searchParams }: Props) {
             className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-surface px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           />
           <button type="submit" className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">
-            <Search className="size-4" aria-hidden="true" />
+            <SearchIcon className="size-4" aria-hidden="true" />
             Search
           </button>
         </form>
@@ -70,7 +70,7 @@ async function UsersContent({ searchParams }: Props) {
             Members could not be loaded.
           </p>
         ) : users.length === 0 ? (
-          <EmptyState icon={Users} title="No members found" description="Try a different spelling." />
+          <EmptyState icon={MembersIcon} title="No members found" description="Try a different spelling." />
         ) : (
           <ul className="space-y-3">
             {users.map((u) => {

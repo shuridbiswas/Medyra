@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, MessageSquare } from "lucide-react";
+import { BackIcon, MessagesIcon } from "@/components/icons";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
 import { MemberAvatar } from "@/components/member-avatar";
@@ -53,7 +53,7 @@ async function MentorContent({ params }: Props) {
       <AppHeader member={profile} />
       <main id="main" className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
         <Link href="/mentorship/find" className="inline-flex items-center gap-1.5 text-sm font-medium text-maroon-700 hover:underline">
-          <ArrowLeft className="size-4" aria-hidden="true" />
+          <BackIcon className="size-4" aria-hidden="true" />
           All mentors
         </Link>
 
@@ -151,7 +151,7 @@ async function MentorContent({ params }: Props) {
             <div className="flex flex-wrap gap-2">
               {mentor.mentorship.conversation_id ? (
                 <LinkButton href={`/messages/${mentor.mentorship.conversation_id}`} className="h-10 px-4">
-                  <MessageSquare className="size-4" aria-hidden="true" />
+                  <MessagesIcon className="size-4" aria-hidden="true" />
                   Open the conversation
                 </LinkButton>
               ) : null}

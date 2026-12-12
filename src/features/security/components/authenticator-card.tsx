@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { Smartphone } from "lucide-react";
+import { AuthenticatorIcon } from "@/components/icons";
 
 /** On the account security page: where to set up or manage the authenticator app, and what sign-in uses. */
 export function AuthenticatorCard({ linked, href }: { linked: boolean; href: string }) {
   return (
     <section aria-labelledby="authenticator-card" className="rounded-2xl border border-border bg-surface p-5 sm:p-7">
       <h2 id="authenticator-card" className="flex items-center gap-2 text-xl font-bold text-maroon-900">
-        <Smartphone className="size-5 text-maroon-600" aria-hidden="true" />
+        <AuthenticatorIcon className="size-5 text-maroon-600" aria-hidden="true" />
         Authenticator app
       </h2>
       <p className="mt-3 text-sm text-maroon-900/85">

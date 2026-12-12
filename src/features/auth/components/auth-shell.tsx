@@ -1,10 +1,10 @@
-import { Heart, MessagesSquare, Users } from "lucide-react";
+import { CommunitiesIcon, LikeIcon, MembersIcon } from "@/components/icons";
 import { Logo } from "@/components/brand/logo";
 
 const points = [
-  { icon: Users, text: "Connect with students, graduates and professionals" },
-  { icon: MessagesSquare, text: "Find mentors and ask honest questions" },
-  { icon: Heart, text: "Belong to a community that cares" },
+  { icon: MembersIcon, text: "Connect with students, graduates and professionals" },
+  { icon: CommunitiesIcon, text: "Find mentors and ask honest questions" },
+  { icon: LikeIcon, text: "Belong to a community that cares" },
 ] as const;
 
 export function AuthShell({

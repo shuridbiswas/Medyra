@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { BackIcon } from "@/components/icons";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
 import { requireMember } from "@/lib/auth/session";
@@ -34,7 +34,7 @@ async function AskContent({ searchParams }: Props) {
       <AppHeader member={profile} />
       <main id="main" className="mx-auto max-w-2xl space-y-5 px-4 py-6 sm:px-6">
         <Link href="/forums" className="inline-flex items-center gap-1.5 text-sm font-medium text-maroon-700 hover:underline">
-          <ArrowLeft className="size-4" aria-hidden="true" />
+          <BackIcon className="size-4" aria-hidden="true" />
           Back to forums
         </Link>
         <div>

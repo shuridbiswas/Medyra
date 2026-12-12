@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { GraduationCap, HandHeart, Search } from "lucide-react";
+import { EducationIcon, MentorshipIcon, SearchIcon } from "@/components/icons";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
 import { LinkButton } from "@/components/ui/link-button";
@@ -45,7 +45,7 @@ async function MentorshipContent() {
         <div className="grid gap-4 sm:grid-cols-2">
           <section aria-labelledby="mentee-heading" className="space-y-3 rounded-2xl border border-border bg-surface p-5">
             <span className="flex size-10 items-center justify-center rounded-full bg-maroon-100 text-maroon-700">
-              <Search className="size-5" aria-hidden="true" />
+              <SearchIcon className="size-5" aria-hidden="true" />
             </span>
             <h2 id="mentee-heading" className="text-lg font-semibold text-maroon-900">
               Find a mentor
@@ -57,7 +57,7 @@ async function MentorshipContent() {
           </section>
           <section aria-labelledby="mentor-heading" className="space-y-3 rounded-2xl border border-border bg-surface p-5">
             <span className="flex size-10 items-center justify-center rounded-full bg-maroon-100 text-maroon-700">
-              <HandHeart className="size-5" aria-hidden="true" />
+              <MentorshipIcon className="size-5" aria-hidden="true" />
             </span>
             <h2 id="mentor-heading" className="text-lg font-semibold text-maroon-900">
               {mine ? "Your mentor listing" : "Become a mentor"}
@@ -78,7 +78,7 @@ async function MentorshipContent() {
 
         <section aria-labelledby="active-heading" className="space-y-3">
           <h2 id="active-heading" className="flex items-center gap-2 text-lg font-semibold text-maroon-900">
-            <GraduationCap className="size-5 text-maroon-600" aria-hidden="true" />
+            <EducationIcon className="size-5 text-maroon-600" aria-hidden="true" />
             Your mentorships
           </h2>
           {active.length === 0 ? (

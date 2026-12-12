@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mail } from "lucide-react";
+import { EmailIcon } from "@/components/icons";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
 import { isAdmin, requireMember } from "@/lib/auth/session";
@@ -56,7 +56,7 @@ async function SecurityContent({ searchParams }: Props) {
 
         <section aria-labelledby="two-step" className={section}>
           <h2 id="two-step" className="flex items-center gap-2 text-xl font-bold text-maroon-900">
-            <Mail className="size-5 text-maroon-600" aria-hidden="true" />
+            <EmailIcon className="size-5 text-maroon-600" aria-hidden="true" />
             {usesApp ? "Two-step sign-in" : "Two-step sign-in by email"}
           </h2>
           <p className="mt-3 text-sm text-maroon-900/85">

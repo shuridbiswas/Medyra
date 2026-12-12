@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Briefcase, Clock, Languages } from "lucide-react";
+import { Languages } from "lucide-react";
+import { CareerIcon, PendingIcon } from "@/components/icons";
 import { Info } from "lucide-react";
 import { MemberAvatar } from "@/components/member-avatar";
 import { VerificationChip } from "@/components/verification-chip";
@@ -109,7 +110,7 @@ export function MentorCard({ mentor }: { mentor: MentorListing }) {
         </ul>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <li className="flex items-center gap-1.5">
-            <Briefcase className="size-3.5 text-maroon-600" aria-hidden="true" />
+            <CareerIcon className="size-3.5 text-maroon-600" aria-hidden="true" />
             {mentor.experience_years} {mentor.experience_years === 1 ? "year" : "years"}
             {mentor.organization ? ` · ${mentor.organization}` : ""}
           </li>
@@ -118,7 +119,7 @@ export function MentorCard({ mentor }: { mentor: MentorListing }) {
             {mentor.languages.join(", ")}
           </li>
           <li className="flex items-center gap-1.5">
-            <Clock className="size-3.5 text-maroon-600" aria-hidden="true" />
+            <PendingIcon className="size-3.5 text-maroon-600" aria-hidden="true" />
             {mentor.session_formats.map(formatLabel).join(", ")} · up to {mentor.capacity} {mentor.capacity === 1 ? "mentee" : "mentees"}
           </li>
         </ul>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
+import { DeleteIcon, EditIcon } from "@/components/icons";
 import {
   Checkbox,
   Field,
@@ -70,7 +71,7 @@ function DeleteButton({
         onClick={() => setConfirming(true)}
         aria-label={`Delete ${label}`}
       >
-        <Trash2 className="size-3.5" aria-hidden="true" />
+        <DeleteIcon className="size-3.5" aria-hidden="true" />
         Delete
       </Button>
     );
@@ -127,7 +128,7 @@ function EntryRow({
           onClick={onEdit}
           aria-label={`Edit ${title}`}
         >
-          <Pencil className="size-3.5" aria-hidden="true" />
+          <EditIcon className="size-3.5" aria-hidden="true" />
           Edit
         </Button>
         {children}

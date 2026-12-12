@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download } from "lucide-react";
+import { DownloadIcon } from "@/components/icons";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
 import { Button } from "@/components/ui/button";
@@ -83,7 +83,7 @@ async function PrivacyContent() {
           </p>
           <form method="post" action="/settings/privacy/export">
             <Button type="submit" variant="outline" className="h-10 px-4">
-              <Download className="size-4" aria-hidden="true" />
+              <DownloadIcon className="size-4" aria-hidden="true" />
               Download my data
             </Button>
           </form>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { LucideIcon } from "lucide-react";
+import type { IconType } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 export function EmptyState({
@@ -9,7 +9,7 @@ export function EmptyState({
   action,
   className,
 }: {
-  icon: LucideIcon;
+  icon: IconType;
   title: string;
   description: string;
   action?: { href: string; label: string };

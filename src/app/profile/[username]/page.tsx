@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { MessageSquare } from "lucide-react";
+import { MessagesIcon } from "@/components/icons";
 import { LinkButton } from "@/components/ui/link-button";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -104,7 +104,7 @@ async function ProfileContent({ params }: Props) {
         )}
         {blockedByMe ? null : (
           <LinkButton href={`/messages?to=${profile.id}`} variant="outline" className="h-9 px-4 text-sm">
-            <MessageSquare className="size-4" aria-hidden="true" />
+            <MessagesIcon className="size-4" aria-hidden="true" />
             Message
           </LinkButton>
         )}

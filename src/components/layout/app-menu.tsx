@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { LogOut, Menu, Plus } from "lucide-react";
+import { Menu, Plus } from "lucide-react";
+import { SignOutIcon } from "@/components/icons";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
@@ -67,7 +68,7 @@ export function AppMenu({
           </LinkButton>
           <form action={signOut}>
             <Button type="submit" variant="ghost" className="h-11 w-full rounded-xl text-maroon-900">
-              <LogOut className="size-4.5" aria-hidden="true" />
+              <SignOutIcon className="size-4.5" aria-hidden="true" />
               Sign out
             </Button>
           </form>

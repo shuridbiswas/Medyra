@@ -8,7 +8,7 @@ import {
   useState,
   useTransition,
 } from "react";
-import { Bookmark, Heart, MessageCircle, Pencil, Trash2 } from "lucide-react";
+import { CommentIcon, DeleteIcon, EditIcon, LikeIcon, LikedIcon, SaveIcon, SavedIcon, DiscussionIcon } from "@/components/icons";
 import { MemberAvatar } from "@/components/member-avatar";
 import { RelativeTime } from "@/components/relative-time";
 import { FormAlert } from "@/components/forms/fields";
@@ -16,10 +16,12 @@ import { Button } from "@/components/ui/button";
 import { avatarUrl } from "@/lib/storage-url";
 import { deletePost, setLike, updatePost } from "@/features/feed/actions";
 import { setSaved } from "@/features/saved/actions";
+import { CATEGORY_ICONS } from "@/features/feed/components/category-icons";
 import { Comments } from "@/features/feed/components/comments";
 import { ReportButton } from "@/features/safety/components/report-button";
 import {
   categoryLabel,
+  type PostCategory,
   POST_CATEGORIES,
   POST_MAX_LENGTH,
 } from "@/features/feed/options";
@@ -193,6 +195,8 @@ export function PostCard({
     });
   }
 
+  // A stored value the list does not know reads as "Discussion", so it gets that icon.
+  const CategoryIcon = CATEGORY_ICONS[post.category as PostCategory] ?? DiscussionIcon;
   return (
     <article
       aria-labelledby={`${id}-author`}
@@ -229,7 +233,8 @@ export function PostCard({
             {post.edited_at ? <span>· Edited</span> : null}
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-maroon-50 px-2.5 py-1 text-xs font-medium text-maroon-800">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-maroon-50 px-2.5 py-1 text-xs font-medium text-maroon-800">
+          <CategoryIcon className="size-3.5" />
           {categoryLabel(post.category)}
         </span>
       </header>
@@ -269,10 +274,11 @@ export function PostCard({
           aria-label={`${liked.on ? "Unlike" : "Like"} this post. ${liked.count} ${liked.count === 1 ? "like" : "likes"}`}
           className={cn(actionButton, liked.on && "text-maroon-700")}
         >
-          <Heart
-            className={cn("size-4", liked.on && "fill-maroon-700")}
-            aria-hidden="true"
-          />
+          {liked.on ? (
+            <LikedIcon className="size-4" aria-hidden="true" />
+          ) : (
+            <LikeIcon className="size-4" aria-hidden="true" />
+          )}
           <span aria-hidden="true">{liked.count}</span>
         </button>
         <button
@@ -283,7 +289,7 @@ export function PostCard({
           aria-label={`${showComments ? "Hide" : "Show"} comments. ${commentCount} ${commentCount === 1 ? "comment" : "comments"}`}
           className={actionButton}
         >
-          <MessageCircle className="size-4" aria-hidden="true" />
+          <CommentIcon className="size-4" aria-hidden="true" />
           <span aria-hidden="true">{commentCount}</span>
         </button>
 
@@ -316,7 +322,7 @@ export function PostCard({
                   className={actionButton}
                   aria-label="Edit your post"
                 >
-                  <Pencil className="size-4" aria-hidden="true" />
+                  <EditIcon className="size-4" aria-hidden="true" />
                   <span className="hidden sm:inline">Edit</span>
                 </button>
                 <button
@@ -325,7 +331,7 @@ export function PostCard({
                   className={actionButton}
                   aria-label="Delete your post"
                 >
-                  <Trash2 className="size-4" aria-hidden="true" />
+                  <DeleteIcon className="size-4" aria-hidden="true" />
                   <span className="hidden sm:inline">Delete</span>
                 </button>
               </>
@@ -339,10 +345,11 @@ export function PostCard({
             aria-label={saved ? "Remove from saved" : "Save this post"}
             className={cn(actionButton, saved && "text-maroon-700")}
           >
-            <Bookmark
-              className={cn("size-4", saved && "fill-maroon-700")}
-              aria-hidden="true"
-            />
+            {saved ? (
+              <SavedIcon className="size-4" aria-hidden="true" />
+            ) : (
+              <SaveIcon className="size-4" aria-hidden="true" />
+            )}
           </button>
         </div>
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
+import { SaveIcon } from "@/components/icons";
 import { useState } from "react";
-import { Bookmark } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PostCard } from "@/features/feed/components/post-card";
 import type { FeedPost } from "@/features/feed/types";
@@ -18,7 +18,7 @@ export function SavedList({ posts }: { posts: FeedPost[] }) {
   if (visible.length === 0) {
     return (
       <EmptyState
-        icon={Bookmark}
+        icon={SaveIcon}
         title="Nothing saved here"
         description="Use the bookmark on any post to keep it for later. Only you can see what you save."
         action={{ href: "/", label: "Browse the feed" }}

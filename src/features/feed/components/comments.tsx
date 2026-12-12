@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useState, useTransition } from "react";
-import { Trash2 } from "lucide-react";
+import { DeleteIcon } from "@/components/icons";
 import { MemberAvatar } from "@/components/member-avatar";
 import { RelativeTime } from "@/components/relative-time";
 import { Button } from "@/components/ui/button";
@@ -142,7 +142,7 @@ export function Comments({
                       aria-label={`Delete your comment: ${c.body.slice(0, 40)}`}
                       className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
                     >
-                      <Trash2 className="size-3.5" aria-hidden="true" />
+                      <DeleteIcon className="size-3.5" aria-hidden="true" />
                       Delete
                     </button>
                   ) : null}

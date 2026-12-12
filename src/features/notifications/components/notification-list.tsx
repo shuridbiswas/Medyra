@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Bell, CheckCheck, GraduationCap, X } from "lucide-react";
+import { CheckCheck } from "lucide-react";
+import { CloseIcon, NotificationsIcon } from "@/components/icons";
 import { EmptyState } from "@/components/layout/empty-state";
 import { MemberAvatar } from "@/components/member-avatar";
 import { RelativeTime } from "@/components/relative-time";
@@ -20,6 +21,7 @@ import {
   notificationSubject,
   type NotificationItem,
 } from "@/features/notifications/format";
+import { NOTIFICATION_ICONS } from "@/features/notifications/components/type-icons";
 import { cn } from "@/lib/utils";
 
 /**
@@ -73,7 +75,7 @@ export function NotificationList({ items }: { items: NotificationItem[] }) {
   if (visible.length === 0) {
     return (
       <EmptyState
-        icon={Bell}
+        icon={NotificationsIcon}
         title="You're all caught up"
         description="Connection requests, replies and comments on your posts will show up here."
       />
@@ -108,6 +110,7 @@ export function NotificationList({ items }: { items: NotificationItem[] }) {
         {visible.map((n) => {
           const unreadRow = !isRead(n);
           const name = notificationSubject(n);
+          const TypeIcon = NOTIFICATION_ICONS[n.type];
           return (
             <li
               key={n.id}
@@ -116,17 +119,24 @@ export function NotificationList({ items }: { items: NotificationItem[] }) {
                 unreadRow && "bg-maroon-50/60",
               )}
             >
-              {n.type === "verification_update" ? (
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sand text-maroon-700">
-                  <GraduationCap className="size-5" aria-hidden="true" />
-                </span>
-              ) : (
-                <MemberAvatar
-                  name={n.actor?.first_name ?? "?"}
-                  src={avatarUrl(n.actor?.avatar_path ?? null)}
-                  className="size-10"
-                />
-              )}
+              <span className="relative shrink-0">
+                {n.type === "verification_update" ? (
+                  <span className="flex size-10 items-center justify-center rounded-full bg-sand text-maroon-700">
+                    <TypeIcon className="size-5" aria-hidden="true" />
+                  </span>
+                ) : (
+                  <>
+                    <MemberAvatar
+                      name={n.actor?.first_name ?? "?"}
+                      src={avatarUrl(n.actor?.avatar_path ?? null)}
+                      className="size-10"
+                    />
+                    <span className="absolute -right-1 -bottom-1 flex size-6 items-center justify-center rounded-full border border-border bg-surface text-maroon-700">
+                      <TypeIcon className="size-3.5" />
+                    </span>
+                  </>
+                )}
+              </span>
               <button
                 type="button"
                 onClick={() => open(n)}
@@ -151,7 +161,7 @@ export function NotificationList({ items }: { items: NotificationItem[] }) {
                 aria-label={`Dismiss notification from ${name}`}
                 className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-maroon-50 hover:text-maroon-900 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
-                <X className="size-4" aria-hidden="true" />
+                <CloseIcon className="size-4" aria-hidden="true" />
               </button>
             </li>
           );

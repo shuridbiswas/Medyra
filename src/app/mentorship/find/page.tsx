@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Search, UsersRound } from "lucide-react";
+import { ConnectionsIcon, SearchIcon } from "@/components/icons";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -58,7 +58,7 @@ async function FindContent({ searchParams }: Props) {
               Search expertise, background or organisation
             </label>
             <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <input id="mentor-q" name="q" type="search" defaultValue={filters.q} maxLength={60} className={`${controlClass} pl-9`} />
             </div>
           </div>
@@ -105,7 +105,7 @@ async function FindContent({ searchParams }: Props) {
           <p role="alert" className="text-sm text-destructive">Mentors aren&apos;t loading right now. Please try again.</p>
         ) : result.mentors.length === 0 ? (
           <EmptyState
-            icon={UsersRound}
+            icon={ConnectionsIcon}
             title="No mentors found"
             description="Try fewer filters. Only real members who chose to list themselves appear here, and listings are paused while a mentor is full."
             action={{ href: "/mentorship/become-a-mentor", label: "Become a mentor" }}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Lock } from "lucide-react";
+import { BackIcon, PrivateIcon } from "@/components/icons";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
 import { requireMember } from "@/lib/auth/session";
@@ -55,7 +55,7 @@ async function ConversationContent({ params }: Props) {
 
         <section aria-labelledby="thread-title" className="flex min-w-0 flex-col">
           <Link href={pending ? "/messages?tab=requests" : "/messages"} className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-maroon-700 hover:underline lg:hidden">
-            <ArrowLeft className="size-4" aria-hidden="true" />
+            <BackIcon className="size-4" aria-hidden="true" />
             Messages
           </Link>
           <header className="space-y-1 border-b border-border pb-3">
@@ -116,7 +116,7 @@ async function ConversationContent({ params }: Props) {
               candidates={people.filter((p) => !inGroup.has(p.id))}
             />
             <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
-              <Lock className="mt-0.5 size-3.5 shrink-0 text-maroon-600" aria-hidden="true" />
+              <PrivateIcon className="mt-0.5 size-3.5 shrink-0 text-maroon-600" aria-hidden="true" />
               <span>
                 {PRIVACY_NOTE} {SAFETY_NOTE} Use Report beside any message you receive. To stop someone contacting you, block them from their profile.
               </span>

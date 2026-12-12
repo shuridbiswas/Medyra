@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Trash2, X } from "lucide-react";
+import { CheckIcon, CloseIcon, DeleteIcon } from "@/components/icons";
 import { FormAlert, Field } from "@/components/forms/fields";
 import { Button } from "@/components/ui/button";
 import { controlClass, labelClass, textareaClass } from "@/components/forms/controls";
@@ -44,11 +44,11 @@ export function RequestButtons({ requestId, name }: { requestId: string; name: s
     <div>
       <div className="flex gap-2">
         <Button type="button" disabled={pending} onClick={() => run(() => decideRequest(requestId, true))} className="h-9 px-4 text-sm" aria-label={`Approve ${name}`}>
-          <Check className="size-4" aria-hidden="true" />
+          <CheckIcon className="size-4" aria-hidden="true" />
           Approve
         </Button>
         <Button type="button" variant="outline" disabled={pending} onClick={() => run(() => decideRequest(requestId, false))} className="h-9 px-4 text-sm" aria-label={`Decline ${name}`}>
-          <X className="size-4" aria-hidden="true" />
+          <CloseIcon className="size-4" aria-hidden="true" />
           Decline
         </Button>
       </div>
@@ -190,7 +190,7 @@ export function DeleteAnnouncementButton({ announcementId, title }: { announceme
         aria-label={`Remove announcement: ${title}`}
         className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
-        <Trash2 className="size-3.5" aria-hidden="true" />
+        <DeleteIcon className="size-3.5" aria-hidden="true" />
         Remove
       </button>
       {line}

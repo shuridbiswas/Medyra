@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ForwardIcon } from "@/components/icons";
 import { LogoMark } from "@/components/brand/logo";
 import { MemberAvatar } from "@/components/member-avatar";
 import { LinkButton } from "@/components/ui/link-button";
@@ -45,7 +45,7 @@ function Card({
             aria-label={action.label}
             className="text-maroon-700 transition-colors hover:text-maroon-900 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
-            <ArrowRight className="size-4" aria-hidden="true" />
+            <ForwardIcon className="size-4" aria-hidden="true" />
           </Link>
         ) : null}
       </div>
@@ -128,7 +128,7 @@ export async function RightSidebar({ profile }: { profile: ProfileRow }) {
         </p>
         <LinkButton href="/network" className="relative mt-3 h-10 rounded-xl px-4 text-sm">
           Find people
-          <ArrowRight className="size-4" aria-hidden="true" />
+          <ForwardIcon className="size-4" aria-hidden="true" />
         </LinkButton>
       </section>
 

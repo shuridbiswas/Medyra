@@ -1,7 +1,8 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
-import { ChevronDown, LogOut, MessageSquareHeart, Settings, User } from "lucide-react";
+import { ChevronDown, MessageSquareHeart } from "lucide-react";
+import { ProfileIcon, SettingsIcon, SignOutIcon } from "@/components/icons";
 import { MemberAvatar } from "@/components/member-avatar";
 import { signOut } from "@/features/auth/actions";
 
@@ -41,11 +42,11 @@ export function UserMenu({
               href={username ? `/profile/${username}` : "/profile/edit"}
               className={item}
             >
-              <User className="size-4" aria-hidden="true" />
+              <ProfileIcon className="size-4" aria-hidden="true" />
               My profile
             </Menu.LinkItem>
             <Menu.LinkItem href="/settings" className={item}>
-              <Settings className="size-4" aria-hidden="true" />
+              <SettingsIcon className="size-4" aria-hidden="true" />
               Settings
             </Menu.LinkItem>
             <Menu.LinkItem href="/feedback" className={item}>
@@ -55,7 +56,7 @@ export function UserMenu({
             <Menu.Separator className="my-1 h-px bg-border" />
             <form action={signOut}>
               <Menu.Item nativeButton render={<button type="submit" />} className={item}>
-                <LogOut className="size-4" aria-hidden="true" />
+                <SignOutIcon className="size-4" aria-hidden="true" />
                 Sign out
               </Menu.Item>
             </form>

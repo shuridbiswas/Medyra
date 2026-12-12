@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { LogOut } from "lucide-react";
+import { SignOutIcon } from "@/components/icons";
 import { FormAlert } from "@/components/forms/fields";
 import { Button } from "@/components/ui/button";
 import { signOutEverywhere, signOutOtherDevices } from "@/features/security/actions";
@@ -47,7 +47,7 @@ export function SessionsPanel() {
           className="h-10 px-4"
           onClick={() => startTransition(async () => void (await signOutEverywhere()))}
         >
-          <LogOut className="size-4" aria-hidden="true" />
+          <SignOutIcon className="size-4" aria-hidden="true" />
           Sign out everywhere
         </Button>
       </div>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Lock } from "lucide-react";
+import { BackIcon, PrivateIcon } from "@/components/icons";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -76,14 +76,14 @@ async function MembersContent({ params, searchParams }: Props) {
       <AppHeader member={profile} />
       <main id="main" className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6">
         <Link href={`/communities/${community.slug}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-maroon-700 hover:underline">
-          <ArrowLeft className="size-4" aria-hidden="true" />
+          <BackIcon className="size-4" aria-hidden="true" />
           {community.name}
         </Link>
         <h1 className="text-2xl font-bold text-maroon-900">Members</h1>
 
         {!list ? (
           <EmptyState
-            icon={Lock}
+            icon={PrivateIcon}
             title="The member list is private"
             description="Only members of a private community can see who else belongs. Ask to join from the community page."
             action={{ href: `/communities/${community.slug}`, label: "Back to the community" }}

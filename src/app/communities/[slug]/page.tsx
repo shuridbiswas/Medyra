@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Globe, Lock, MapPin, Megaphone, ScrollText, Users } from "lucide-react";
+import { AnnouncementIcon, BackIcon, GuidelinesIcon, MembersIcon, PrivateIcon, PublicIcon, RegionIcon } from "@/components/icons";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
 import { RelativeTime } from "@/components/relative-time";
@@ -18,6 +18,8 @@ import { AnnouncementForm, DeleteAnnouncementButton } from "@/features/communiti
 import { kindLabel, ROLE_LABELS } from "@/features/communities/options";
 import { getCommunityBySlug, listAnnouncements } from "@/features/communities/queries";
 import { personName } from "@/features/admin/queries";
+import { KIND_ICONS } from "@/features/communities/components/kind-icons";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Community",
@@ -46,26 +48,31 @@ async function CommunityContent({ params }: Props) {
   const announcements = canRead ? await listAnnouncements(community.id) : [];
   const place = [community.region_label, community.country ? countryName(community.country) : null].filter(Boolean).join(", ");
 
+  const KindIcon = KIND_ICONS[community.kind];
+
   return (
     <>
       <AppHeader member={profile} />
       <main id="main" className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
         <Link href="/communities" className="inline-flex items-center gap-1.5 text-sm font-medium text-maroon-700 hover:underline">
-          <ArrowLeft className="size-4" aria-hidden="true" />
+          <BackIcon className="size-4" aria-hidden="true" />
           All communities
         </Link>
 
         <header className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={chipClass}>{kindLabel(community.kind)}</span>
+            <span className={cn(chipClass, "gap-1")}>
+              <KindIcon className="size-3.5" />
+              {kindLabel(community.kind)}
+            </span>
             <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               {community.visibility === "private" ? (
                 <>
-                  <Lock className="size-3.5" aria-hidden="true" /> Private
+                  <PrivateIcon className="size-3.5" aria-hidden="true" /> Private
                 </>
               ) : (
                 <>
-                  <Globe className="size-3.5" aria-hidden="true" /> Public
+                  <PublicIcon className="size-3.5" aria-hidden="true" /> Public
                 </>
               )}
             </span>
@@ -82,7 +89,7 @@ async function CommunityContent({ params }: Props) {
           <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
             {community.memberCount !== null ? (
               <li className="flex items-center gap-1.5">
-                <Users className="size-4 text-maroon-600" aria-hidden="true" />
+                <MembersIcon className="size-4 text-maroon-600" aria-hidden="true" />
                 <Link href={`/communities/${community.slug}/members`} className="hover:text-maroon-900 hover:underline">
                   {community.memberCount} {community.memberCount === 1 ? "member" : "members"}
                 </Link>
@@ -91,7 +98,7 @@ async function CommunityContent({ params }: Props) {
             {community.institution ? <li>{community.institution}</li> : null}
             {place ? (
               <li className="flex items-center gap-1.5">
-                <MapPin className="size-4 text-maroon-600" aria-hidden="true" />
+                <RegionIcon className="size-4 text-maroon-600" aria-hidden="true" />
                 {place}
               </li>
             ) : null}
@@ -110,7 +117,7 @@ async function CommunityContent({ params }: Props) {
         {community.rules ? (
           <section aria-labelledby="rules-heading" className="rounded-2xl border border-border bg-surface p-5">
             <h2 id="rules-heading" className="flex items-center gap-2 text-base font-semibold text-maroon-900">
-              <ScrollText className="size-4 text-maroon-600" aria-hidden="true" />
+              <GuidelinesIcon className="size-4 text-maroon-600" aria-hidden="true" />
               Community rules
             </h2>
             <p className="mt-2 text-sm leading-relaxed whitespace-pre-wrap text-maroon-900/90">{community.rules}</p>
@@ -126,7 +133,7 @@ async function CommunityContent({ params }: Props) {
 
         {!canRead ? (
           <section aria-labelledby="private-heading" className="rounded-2xl border border-dashed border-maroon-200 bg-maroon-50/60 p-6 text-center">
-            <Lock className="mx-auto size-5 text-maroon-700" aria-hidden="true" />
+            <PrivateIcon className="mx-auto size-5 text-maroon-700" aria-hidden="true" />
             <h2 id="private-heading" className="mt-2 text-base font-semibold text-maroon-900">
               This community is private
             </h2>
@@ -140,7 +147,7 @@ async function CommunityContent({ params }: Props) {
             {announcements.length > 0 || isStaff ? (
               <section aria-labelledby="announcements-heading" className="space-y-3 rounded-2xl border border-border bg-surface p-5">
                 <h2 id="announcements-heading" className="flex items-center gap-2 text-base font-semibold text-maroon-900">
-                  <Megaphone className="size-4 text-maroon-600" aria-hidden="true" />
+                  <AnnouncementIcon className="size-4 text-maroon-600" aria-hidden="true" />
                   Announcements
                 </h2>
                 {announcements.length === 0 ? (

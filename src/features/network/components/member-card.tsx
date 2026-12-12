@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { GraduationCap, HandHeart } from "lucide-react";
+import { EducationIcon, MentorshipIcon } from "@/components/icons";
 import { MemberAvatar } from "@/components/member-avatar";
 import { VerificationChip } from "@/components/verification-chip";
 import { avatarUrl } from "@/lib/storage-url";
@@ -55,13 +55,13 @@ export function MemberCard({
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           {role || member.institution ? (
             <li className="flex items-center gap-1.5">
-              <GraduationCap className="size-3.5 text-maroon-600" aria-hidden="true" />
+              <EducationIcon className="size-3.5 text-maroon-600" aria-hidden="true" />
               {[role, member.institution].filter(Boolean).join(" · ")}
             </li>
           ) : null}
           {member.open_to_mentor || member.looking_for_mentorship ? (
             <li className="flex items-center gap-1.5">
-              <HandHeart className="size-3.5 text-maroon-600" aria-hidden="true" />
+              <MentorshipIcon className="size-3.5 text-maroon-600" aria-hidden="true" />
               {[
                 member.open_to_mentor ? "Open to mentoring" : null,
                 member.looking_for_mentorship ? "Looking for a mentor" : null,

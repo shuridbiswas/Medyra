@@ -2,7 +2,8 @@
 
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bookmark, CheckCircle2, MessageCircle, ThumbsUp, Trash2 } from "lucide-react";
+import { ThumbsUp } from "lucide-react";
+import { CheckCircleIcon, CommentIcon, DeleteIcon, SaveIcon, SavedIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { textareaClass } from "@/components/forms/controls";
 import { ReportButton } from "@/features/safety/components/report-button";
@@ -140,7 +141,7 @@ function Reply({ reply }: { reply: ReplyEntry }) {
             </>
           ) : (
             <button type="button" onClick={() => setConfirm(true)} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive">
-              <Trash2 className="size-3.5" aria-hidden="true" /> Delete
+              <DeleteIcon className="size-3.5" aria-hidden="true" /> Delete
             </button>
           )
         ) : (
@@ -186,7 +187,7 @@ function Answer({ answer, questionId, canAccept }: { answer: AnswerEntry; questi
     <li id={`answer-${answer.id}`} className={cn("scroll-mt-24 rounded-2xl border bg-surface p-4 shadow-xs sm:p-5", answer.accepted ? "border-maroon-400" : "border-border")}>
       {answer.accepted ? (
         <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-maroon-700 px-3 py-1 text-xs font-semibold text-white">
-          <CheckCircle2 className="size-3.5" aria-hidden="true" />
+          <CheckCircleIcon className="size-3.5" aria-hidden="true" />
           Accepted by the person who asked
         </p>
       ) : null}
@@ -207,7 +208,7 @@ function Answer({ answer, questionId, canAccept }: { answer: AnswerEntry; questi
           Helpful <span aria-hidden="true">{helpful}</span>
         </button>
         <button type="button" onClick={() => setReplying((v) => !v)} aria-expanded={replying} aria-controls={`${id}-reply`} className={button}>
-          <MessageCircle className="size-4" aria-hidden="true" />
+          <CommentIcon className="size-4" aria-hidden="true" />
           Reply {answer.replies.length > 0 ? `(${answer.replies.length})` : ""}
         </button>
         {canAccept ? (
@@ -217,12 +218,12 @@ function Answer({ answer, questionId, canAccept }: { answer: AnswerEntry; questi
             onClick={() => run(() => acceptAnswer(questionId, answer.accepted ? null : answer.id))}
             className={cn(button, answer.accepted && "text-maroon-700")}
           >
-            <CheckCircle2 className="size-4" aria-hidden="true" />
+            <CheckCircleIcon className="size-4" aria-hidden="true" />
             {answer.accepted ? "Remove acceptance" : "Accept answer"}
           </button>
         ) : null}
         <button type="button" onClick={toggleSaved} disabled={pending} aria-pressed={saved} aria-label={saved ? "Remove answer from saved" : "Save this answer"} className={cn(button, "ml-auto", saved && "text-maroon-700")}>
-          <Bookmark className={cn("size-4", saved && "fill-maroon-700")} aria-hidden="true" />
+          {saved ? <SavedIcon className="size-4" aria-hidden="true" /> : <SaveIcon className="size-4" aria-hidden="true" />}
         </button>
         {answer.isMine ? (
           confirm ? (
@@ -237,7 +238,7 @@ function Answer({ answer, questionId, canAccept }: { answer: AnswerEntry; questi
             </>
           ) : (
             <button type="button" onClick={() => setConfirm(true)} className={button} aria-label="Delete your answer">
-              <Trash2 className="size-4" aria-hidden="true" />
+              <DeleteIcon className="size-4" aria-hidden="true" />
             </button>
           )
         ) : (

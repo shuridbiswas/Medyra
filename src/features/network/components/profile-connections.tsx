@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { UsersRound } from "lucide-react";
+import { ConnectionsIcon } from "@/components/icons";
 import { EmptyState } from "@/components/layout/empty-state";
 import { MemberCard } from "@/features/network/components/member-card";
 import { listConnections } from "@/features/network/queries";
@@ -28,7 +28,7 @@ export async function ProfileConnections({
   if (members.length === 0) {
     return (
       <EmptyState
-        icon={UsersRound}
+        icon={ConnectionsIcon}
         title={isOwner ? "No connections yet" : `${firstName} has no connections yet`}
         description={
           isOwner

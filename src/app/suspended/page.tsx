@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { ShieldAlert } from "lucide-react";
+import { SafetyIcon } from "@/components/icons";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { getMemberStatus, requireMember } from "@/lib/auth/session";
@@ -34,7 +34,7 @@ async function SuspendedContent() {
   return (
     <>
       <div className="flex gap-3 rounded-2xl border border-maroon-200 bg-maroon-50 p-5">
-        <ShieldAlert className="mt-0.5 size-5 shrink-0 text-maroon-700" aria-hidden="true" />
+        <SafetyIcon className="mt-0.5 size-5 shrink-0 text-maroon-700" aria-hidden="true" />
         <div>
           <h1 className="text-xl font-bold text-maroon-900">Your account is suspended</h1>
           <p className="mt-1 text-sm text-maroon-900/85">

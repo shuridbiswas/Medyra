@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Users } from "lucide-react";
+import { MembersIcon } from "@/components/icons";
 import { MemberAvatar } from "@/components/member-avatar";
 import { RelativeTime } from "@/components/relative-time";
 import { avatarUrl } from "@/lib/storage-url";
@@ -25,7 +25,7 @@ export function ConversationList({ items, activeId }: { items: ConversationSumma
             >
               {c.kind === "group" ? (
                 <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-maroon-100 text-maroon-700">
-                  <Users className="size-5" />
+                  <MembersIcon className="size-5" />
                 </span>
               ) : (
                 <MemberAvatar name={first?.first_name ?? "?"} src={avatarUrl(first?.avatar_path ?? null)} className="size-11" />

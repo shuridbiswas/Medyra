@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { CheckCircle2, EyeOff } from "lucide-react";
+import { EyeOff } from "lucide-react";
+import { CheckCircleIcon } from "@/components/icons";
 import { RelativeTime } from "@/components/relative-time";
 import { chipClass } from "@/components/forms/controls";
 import { ANONYMOUS_AUTHOR } from "@/features/forums/content";
@@ -43,7 +44,7 @@ export function QuestionCard({ question, topics }: { question: QuestionSummary; 
           <span>{kindLabel(question.kind)}</span>
           {question.accepted ? (
             <span className="inline-flex items-center gap-1 font-medium text-maroon-700">
-              <CheckCircle2 className="size-3.5" aria-hidden="true" />
+              <CheckCircleIcon className="size-3.5" aria-hidden="true" />
               Accepted answer
             </span>
           ) : null}

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { VolumeX } from "lucide-react";
+import { MutedIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { setMute } from "@/features/safety/actions";
 
@@ -45,7 +45,7 @@ export function MuteButton({
           aria-label={`${muted ? "Unmute" : "Mute"} ${name}`}
           className="inline-flex items-center gap-1.5 rounded-md text-muted-foreground transition-colors hover:text-maroon-900 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60"
         >
-          <VolumeX className="size-3.5" aria-hidden="true" />
+          <MutedIcon className="size-3.5" aria-hidden="true" />
           {muted ? "Unmute this member" : "Mute this member"}
         </button>
       )}

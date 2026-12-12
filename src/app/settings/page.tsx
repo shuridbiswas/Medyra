@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Eye, EyeOff, LogOut, Mail, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { AuthenticatorIcon, BlockedIcon, EducationIcon, EmailIcon, MutedIcon, NotificationsIcon, PasswordIcon, PrivacyIcon, ProfileIcon, SignOutIcon } from "@/components/icons";
 import { createClient } from "@/lib/supabase/server";
 import { EmailPreferencesForm } from "@/features/settings/components/email-preferences-form";
 import { InAppPreferencesForm } from "@/features/notifications/components/in-app-preferences-form";
@@ -85,12 +86,13 @@ async function SettingsContent() {
           aria-labelledby="account"
           className="rounded-2xl border border-border bg-surface p-5 sm:p-7"
         >
-          <h2 id="account" className="text-xl font-bold text-maroon-900">
+          <h2 id="account" className="flex items-center gap-2 text-xl font-bold text-maroon-900">
+            <ProfileIcon className="size-5 text-maroon-600" />
             Account
           </h2>
           <dl className="mt-4 space-y-4 text-sm">
             <div className="flex items-start gap-3">
-              <Mail
+              <EmailIcon
                 className="mt-0.5 size-4 text-maroon-600"
                 aria-hidden="true"
               />
@@ -131,7 +133,8 @@ async function SettingsContent() {
           aria-labelledby="security-privacy"
           className="rounded-2xl border border-border bg-surface p-5 sm:p-7"
         >
-          <h2 id="security-privacy" className="text-xl font-bold text-maroon-900">
+          <h2 id="security-privacy" className="flex items-center gap-2 text-xl font-bold text-maroon-900">
+            <AuthenticatorIcon className="size-5 text-maroon-600" />
             Security and privacy
           </h2>
           <ul className="mt-3 space-y-2 text-sm">
@@ -154,7 +157,8 @@ async function SettingsContent() {
           aria-labelledby="student-verification"
           className="rounded-2xl border border-border bg-surface p-5 sm:p-7"
         >
-          <h2 id="student-verification" className="text-xl font-bold text-maroon-900">
+          <h2 id="student-verification" className="flex items-center gap-2 text-xl font-bold text-maroon-900">
+            <EducationIcon className="size-5 text-maroon-600" />
             Student verification
           </h2>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -185,7 +189,8 @@ async function SettingsContent() {
           aria-labelledby="password"
           className="rounded-2xl border border-border bg-surface p-5 sm:p-7"
         >
-          <h2 id="password" className="text-xl font-bold text-maroon-900">
+          <h2 id="password" className="flex items-center gap-2 text-xl font-bold text-maroon-900">
+            <PasswordIcon className="size-5 text-maroon-600" />
             Change password
           </h2>
           <p className="mb-5 mt-1 text-sm text-muted-foreground">
@@ -206,7 +211,8 @@ async function SettingsContent() {
           id="notifications"
           className="scroll-mt-24 rounded-2xl border border-border bg-surface p-5 sm:p-7"
         >
-          <h2 id="in-app" className="text-xl font-bold text-maroon-900">
+          <h2 id="in-app" className="flex items-center gap-2 text-xl font-bold text-maroon-900">
+            <NotificationsIcon className="size-5 text-maroon-600" />
             Notifications
           </h2>
           <p className="mb-5 mt-1 text-sm text-muted-foreground">
@@ -222,7 +228,8 @@ async function SettingsContent() {
           aria-labelledby="notifications-email"
           className="rounded-2xl border border-border bg-surface p-5 sm:p-7"
         >
-          <h2 id="notifications-email" className="text-xl font-bold text-maroon-900">
+          <h2 id="notifications-email" className="flex items-center gap-2 text-xl font-bold text-maroon-900">
+            <EmailIcon className="size-5 text-maroon-600" />
             Email notifications
           </h2>
           <p className="mb-5 mt-1 text-sm text-muted-foreground">
@@ -235,7 +242,8 @@ async function SettingsContent() {
           aria-labelledby="privacy"
           className="rounded-2xl border border-border bg-surface p-5 sm:p-7"
         >
-          <h2 id="privacy" className="text-xl font-bold text-maroon-900">
+          <h2 id="privacy" className="flex items-center gap-2 text-xl font-bold text-maroon-900">
+            <PrivacyIcon className="size-5 text-maroon-600" />
             Privacy
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -272,7 +280,8 @@ async function SettingsContent() {
           aria-labelledby="blocked"
           className="rounded-2xl border border-border bg-surface p-5 sm:p-7"
         >
-          <h2 id="blocked" className="text-xl font-bold text-maroon-900">
+          <h2 id="blocked" className="flex items-center gap-2 text-xl font-bold text-maroon-900">
+            <BlockedIcon className="size-5 text-maroon-600" />
             Blocked members
           </h2>
           <p className="mb-4 mt-1 text-sm text-muted-foreground">
@@ -282,7 +291,10 @@ async function SettingsContent() {
           <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
             <BlockedMembers viewerId={user.id} />
           </Suspense>
-          <h3 className="mt-6 text-base font-semibold text-maroon-900">Muted members</h3>
+          <h3 className="mt-6 flex items-center gap-2 text-base font-semibold text-maroon-900">
+            <MutedIcon className="size-4 text-maroon-600" />
+            Muted members
+          </h3>
           <p className="mb-3 mt-1 text-sm text-muted-foreground">
             Muting hides a member&apos;s posts and comments from you and silences their notifications. They can
             still connect with you, and they aren&apos;t told.
@@ -294,7 +306,7 @@ async function SettingsContent() {
 
         <form action={signOut}>
           <Button type="submit" variant="outline" className="h-10 px-4">
-            <LogOut className="size-4" aria-hidden="true" />
+            <SignOutIcon className="size-4" aria-hidden="true" />
             Sign out
           </Button>
         </form>

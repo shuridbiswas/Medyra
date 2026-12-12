@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus, Search, Users } from "lucide-react";
+import { Plus } from "lucide-react";
+import { CommunitiesIcon, SearchIcon } from "@/components/icons";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppPage } from "@/components/layout/app-page";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -95,7 +96,7 @@ async function CommunitiesContent({ searchParams }: Props) {
               Search by name, description or institution
             </label>
             <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <input id="community-q" name="q" type="search" defaultValue={filters.q} maxLength={60} className={`${controlClass} pl-9`} />
             </div>
           </div>
@@ -144,7 +145,7 @@ async function CommunitiesContent({ searchParams }: Props) {
           </p>
         ) : result.items.length === 0 ? (
           <EmptyState
-            icon={Users}
+            icon={CommunitiesIcon}
             title={filters.scope === "mine" ? "You haven't joined a community yet" : "No communities found"}
             description={
               filters.scope === "mine"

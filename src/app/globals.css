@@ -142,3 +142,9 @@
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-6px); }
 }
+
+/* Medyra icons (components/icons): the PNG is the shape, the text colour is the paint. */
+.icon-mask {
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
