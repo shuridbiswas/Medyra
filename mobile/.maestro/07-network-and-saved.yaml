@@ -1,0 +1,48 @@
+# The directory filters, a connection request, and saving a post.
+appId: ca.medyra.app
+env:
+  EMAIL: ${MAESTRO_EMAIL}
+  PASSWORD: ${MAESTRO_PASSWORD}
+---
+- runFlow: 01-sign-in.yaml
+
+- tapOn: "Network"
+- assertVisible: "Your network"
+- assertVisible: "Discover"
+
+# Filters: field, member type, mentorship.
+- assertVisible: "Every field"
+- assertVisible: "Everyone"
+- assertVisible: "Anyone"
+
+# Picking a mentorship filter must bring up the self-reported warning. A mentorship chip that
+# looked like a credential would be the one thing this screen must never do.
+- tapOn: "Open to mentoring"
+- assertVisible:
+    text: ".*self-reported.*"
+- takeScreenshot: artifacts/network-mentorship-filter
+- tapOn: "Anyone"
+
+# Both directions of pending requests.
+- tapOn:
+    text: "Requests.*"
+- assertVisible: "Waiting for you"
+- assertVisible: "Sent by you"
+- assertVisible:
+    text: ".*other member is not told.*"
+
+- tapOn: "Connections"
+- takeScreenshot: artifacts/network-connections
+
+# Saving: bookmark a post in the feed, then find it under Saved.
+- tapOn: "Home"
+- extendedWaitUntil:
+    visible: "Save"
+    timeout: 15000
+- tapOn: "Save"
+- tapOn: "You"
+- tapOn: "Saved"
+- assertVisible: "Saved"
+- assertVisible:
+    text: ".*Only you can see what you have saved.*"
+- takeScreenshot: artifacts/saved

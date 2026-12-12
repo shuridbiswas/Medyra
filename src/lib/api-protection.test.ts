@@ -29,6 +29,14 @@ const ROUTES: Record<string, { protection: string; mustContain: string[] }> = {
     protection: "signed-in member only; the state must match an attempt that member started; the ID token is fully validated in processSsoCallback",
     mustContain: ["requireMember", "processSsoCallback", "no-store"],
   },
+  "api/auth/step-up/start/route.ts": {
+    protection: "the caller's own Supabase access token only, validated by Supabase in authenticateBearer; the member and session come from that token, never the request; POST only, never cached; sending limits are in the database",
+    mustContain: ["authenticateBearer", "no-store", "405"],
+  },
+  "api/auth/step-up/verify/route.ts": {
+    protection: "the caller's own Supabase access token only, validated by Supabase in authenticateBearer; wrong guesses are counted in the database; POST only, never cached",
+    mustContain: ["authenticateBearer", "no-store", "405"],
+  },
   "settings/privacy/export/route.ts": {
     protection: "signed-in member only, recent sign-in, POST only, rate limited, never cached",
     mustContain: ["requireMember", "isRecentAuth", "checkRateLimit", "no-store", "405"],

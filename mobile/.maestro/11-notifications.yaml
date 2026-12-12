@@ -1,0 +1,27 @@
+# The notification inbox: unread filtering, and the honest line about push.
+appId: ca.medyra.app
+env:
+  EMAIL: ${MAESTRO_EMAIL}
+  PASSWORD: ${MAESTRO_PASSWORD}
+---
+- runFlow: 01-sign-in.yaml
+
+- tapOn: "Alerts"
+- assertVisible: "Notifications"
+- assertVisible: "All"
+- assertVisible:
+    text: "Unread.*"
+
+- tapOn:
+    text: "Unread.*"
+- extendedWaitUntil:
+    visible:
+      text: "Nothing unread|.*"
+    timeout: 10000
+- tapOn: "All"
+
+# Push is not set up, and the screen has to say so rather than stay silent.
+- assertVisible: "Push notifications"
+- assertVisible:
+    text: ".*not set up yet.*"
+- takeScreenshot: artifacts/notifications

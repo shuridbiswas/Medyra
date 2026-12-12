@@ -190,3 +190,36 @@ describe("the requirement", () => {
     expect(await actions.setReviewerRequirement(idle, form({ required: "off" }))).toMatchObject({ status: "error" });
   });
 });
+
+describe("requiring the second step of every client", () => {
+  it("is not switched on without the acknowledgement", async () => {
+    expect(await actions.setMemberStepUpRequirement(idle, form({ required: "on" }))).toMatchObject({ status: "error" });
+    expect(did("set_member_mfa_required")).toEqual([]);
+  });
+
+  it("is for administrators only", async () => {
+    await redirectOf(() => actions.setMemberStepUpRequirement(idle, form({ required: "off" })));
+    expect(did("requireAdmin")).toHaveLength(1);
+  });
+
+  it("asks the database, which has the final say", async () => {
+    expect(
+      await redirectOf(() => actions.setMemberStepUpRequirement(idle, form({ required: "on", acknowledge: "yes" }))),
+    ).toBe("/admin/security?done=members_required");
+    expect(did("set_member_mfa_required")).toEqual([{ p_required: true }]);
+  });
+
+  it("passes the database's refusal on in words an administrator can act on", async () => {
+    rpcError = { message: "Confirm this sign-in with a code first (sign out and in again if you just did)." };
+    const state = await actions.setMemberStepUpRequirement(idle, form({ required: "on", acknowledge: "yes" }));
+    expect(state).toMatchObject({ status: "error" });
+    expect(state.message).toMatch(/confirm this sign-in/i);
+  });
+
+  it("can always be switched off", async () => {
+    expect(await redirectOf(() => actions.setMemberStepUpRequirement(idle, form({ required: "off" })))).toBe(
+      "/admin/security?done=members_not_required",
+    );
+    expect(did("set_member_mfa_required")).toEqual([{ p_required: false }]);
+  });
+});

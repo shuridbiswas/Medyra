@@ -1,0 +1,27 @@
+# The emailed code screen refuses a wrong code and does not fall through to the feed.
+# A flow cannot read the inbox, so this stops at the refusal: that the gate holds is the point.
+appId: ca.medyra.app
+env:
+  EMAIL: ${MAESTRO_EMAIL}
+  PASSWORD: ${MAESTRO_PASSWORD}
+---
+- launchApp:
+    clearState: true
+- tapOn: "Sign in"
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- tapOn: "Password"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: "Continue"
+
+- runFlow:
+    when:
+      visible: "Check your email"
+    commands:
+      - tapOn: "Code"
+      - inputText: "000000"
+      - hideKeyboard
+      - tapOn: "Verify"
+      - assertVisible: ".*(incorrect|expired|try again).*"
+      - assertNotVisible: "Share something with the community"

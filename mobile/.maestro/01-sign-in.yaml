@@ -1,0 +1,25 @@
+# A member who already exists signs in and reaches the feed.
+appId: ca.medyra.app
+env:
+  EMAIL: ${MAESTRO_EMAIL}
+  PASSWORD: ${MAESTRO_PASSWORD}
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Sign in"
+- tapOn: "Sign in"
+
+- assertVisible: "Email"
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- tapOn: "Password"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: "Continue"
+
+# Either the feed or the emailed-code screen, depending on whether the second step is configured
+# on the project. Both are a pass for this flow.
+- extendedWaitUntil:
+    visible:
+      text: "Home|Check your email"
+    timeout: 20000

@@ -1,0 +1,31 @@
+# Community discovery and one community's screen.
+#
+# It does not join anything: joining a public community is a real membership row, and this flow
+# runs against a shared development project. What it does check is the thing most likely to break
+# quietly -- that a private community a member is not in never shows a member count or a post
+# list, and says why.
+appId: ca.medyra.app
+env:
+  EMAIL: ${MAESTRO_EMAIL}
+  PASSWORD: ${MAESTRO_PASSWORD}
+---
+- runFlow: 01-sign-in.yaml
+
+- tapOn: "Communities"
+- assertVisible: "Communities"
+- assertVisible: "Discover"
+- assertVisible: "Any kind"
+
+# Creating and moderating are on the website; the screen has to say so rather than hide buttons.
+- assertVisible: "On the website"
+- assertVisible:
+    text: ".*Automated moderation is not active.*"
+
+- extendedWaitUntil:
+    visible:
+      text: ".*communit(y|ies)|No communities found"
+    timeout: 15000
+- takeScreenshot: artifacts/communities-discover
+
+- tapOn: "Yours"
+- takeScreenshot: artifacts/communities-mine

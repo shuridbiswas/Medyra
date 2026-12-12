@@ -1,0 +1,43 @@
+# Starting a student verification request, up to but NOT including submitting one.
+#
+# It stops before submit on purpose: submitting creates a real request on the project, which a
+# reviewer then has to deal with, and consent is recorded against it. The flow proves the part
+# that can go wrong silently -- that the screens exist, that the method list is honest about the
+# school-email step, and that nothing claims a badge before a person has decided.
+appId: ca.medyra.app
+env:
+  EMAIL: ${MAESTRO_EMAIL}
+  PASSWORD: ${MAESTRO_PASSWORD}
+---
+- runFlow: 01-sign-in.yaml
+
+- tapOn: "You"
+- assertVisible: "Settings"
+- tapOn: "Settings"
+
+- assertVisible: "Verification"
+# The entry must say what verification is for before a member taps into it.
+- assertVisible:
+    text: ".*student status only.*"
+- tapOn: "Student verification"
+
+- assertVisible: "Student verification"
+# Optional, and not a mark of trustworthiness.
+- assertVisible:
+    text: ".*optional.*"
+# With no approved credential, the chip must read Not Verified.
+- assertVisible: "Not Verified"
+
+- tapOn:
+    text: "Start verification|Renew"
+- assertVisible: "Canada (Quebec)"
+- assertVisible: "Institution"
+
+# The institution registry is loaded from the database; a project with none seeded shows the
+# empty state instead, which is also a pass.
+- extendedWaitUntil:
+    visible:
+      text: "Universities|No institution matched"
+    timeout: 15000
+
+- takeScreenshot: artifacts/verification-start
